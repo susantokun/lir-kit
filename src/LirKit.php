@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Lir\Kit\Models\MenuSetting;
 use Lir\Kit\Services\Access;
+use Lir\Kit\Services\Locales;
 use Lir\Kit\Services\LoginMethod;
 use Lir\Kit\Services\SiteSettings;
 use Lir\Kit\Support\Licensing\LicenseState;
@@ -47,6 +48,25 @@ class LirKit
     public static function features(): array
     {
         return Features::all();
+    }
+
+    /**
+     * The language of this request and the ones on offer, to share with every page (e.g. as the Inertia prop
+     * `lirLocale`): the kit's React texts follow `current`, and the language switch shows `available`.
+     *
+     * @return array{current: string, available: list<array{code: string, label: string}>}
+     */
+    public static function locale(): array
+    {
+        $available = [];
+
+        if (Features::enabled(Features::LOCALE)) {
+            foreach (app(Locales::class)->available() as $code => $label) {
+                $available[] = ['code' => (string) $code, 'label' => (string) $label];
+            }
+        }
+
+        return ['current' => app()->getLocale(), 'available' => $available];
     }
 
     /**

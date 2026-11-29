@@ -22,6 +22,8 @@ class HandleInertiaRequests extends Middleware
                 'avatar' => $request->user()->avatar_path ? url('/avatar/'.$request->user()->id).'?v='.md5($request->user()->avatar_path) : null,
             ] : null],
             // Site name, logo and favicon from Pengaturan > Situs (shared with every page, also the sign-in ones).
+            // The language of this request and the ones to choose from (README, "Bahasa per pengguna").
+            'lirLocale' => fn () => LirKit::locale(),
             'site' => fn () => LirKit::site(),
             // The license strip: quiet until LIR_LICENSE_ENFORCE is on and the license is about to expire or has lapsed.
             'license' => fn () => LirKit::license(),

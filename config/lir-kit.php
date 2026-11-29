@@ -8,6 +8,7 @@ return [
     |   menu    : editor menu                              access : pengguna, peran, hak akses
     |   audit   : log audit                                site   : pengaturan situs
     |   license : license aplikasi (tetap tidak membatasi apa pun sebelum `license.enforce` dinyalakan)
+    |   locale  : pilihan bahasa per pengguna
     | Tabel `lir_*` tetap dibuat oleh migrasi walau bagiannya dimatikan (kosong dan tidak berbahaya).
     */
     'features' => [
@@ -18,7 +19,17 @@ return [
         'audit' => true,
         'site' => true,
         'license' => true,
+        'locale' => true,
     ],
+
+    /*
+    | Bahasa yang bisa dipilih pengguna: kode => nama dalam bahasanya sendiri. Kit membawa terjemahan Indonesia dan
+    | Inggris; bahasa lain perlu terjemahan Anda sendiri (lihat README, "Bahasa per pengguna").
+    */
+    'locales' => ['id' => 'Bahasa Indonesia', 'en' => 'English'],
+
+    // True = pilihan pengguna diterapkan ke semua rute grup `web`. Matikan bila ingin memasang middleware `lir.locale` sendiri.
+    'locale_middleware' => true,
 
     /*
     | Model pengguna dan nama guard yang dipakai untuk masuk dengan kode email.
@@ -107,6 +118,7 @@ return [
         'role_user' => 'lir_role_user',
         'audit_logs' => 'lir_audit_logs',
         'audit_checkpoints' => 'lir_audit_checkpoints',
+        'preferences' => 'lir_user_preferences',
     ],
 
     /*

@@ -3,12 +3,14 @@
 namespace Lir\Kit;
 
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Lir\Kit\Console\GrantRoleCommand;
 use Lir\Kit\Console\InstallCommand;
 use Lir\Kit\Console\LicenseCheckCommand;
 use Lir\Kit\Console\VerifyAuditCommand;
+use Lir\Kit\Http\Middleware\ApplyLocale;
 use Lir\Kit\Http\Middleware\EnsureLicenseWritable;
 use Lir\Kit\Support\Licensing\LicenseState;
 use Lir\Kit\Contracts\LoginHooks;
@@ -42,6 +44,19 @@ class LirKitServiceProvider extends ServiceProvider
 
         $this->app['router']->aliasMiddleware('lir.password-allowed', EnsurePasswordLoginAllowed::class);
         $this->app['router']->aliasMiddleware('lir.license-writable', EnsureLicenseWritable::class);
+        $this->app['router']->aliasMiddleware('lir.locale', ApplyLocale::class);
+
+        // Harmless until someone chooses a language: without a choice the application's locale is left alone.
+        if (Features::enabled(Features::LOCALE) && config('lir-kit.locale_middleware', true)) {
+            // Through the HTTP kernel: groups pushed on the router alone are overwritten when the kernel is built.
+            $this->app->booted(function () {
+                $kernel = $this->app->make(Kernel::class);
+
+                if (method_exists($kernel, 'appendMiddlewareToGroup') && isset($kernel->getMiddlewareGroups()['web'])) {
+                    $kernel->appendMiddlewareToGroup('web', ApplyLocale::class);
+                }
+            });
+        }
 
         // The sender email saved in the app takes over from the .env one (also for queue workers, which boot the app too).
         // Left alone when the mail part is off, so .env keeps deciding.

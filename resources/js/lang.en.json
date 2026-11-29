@@ -1,4 +1,7 @@
 {
+    "Bahasa": "Language",
+    "Disimpan di akun Anda dan berlaku di perangkat mana pun Anda masuk.": "Saved on your account and used on any device you sign in on.",
+    "Pilih tema dan bahasa aplikasi.": "Choose the theme and language of the app.",
     "Memproses…": "Processing…",
     "Mengunggah…": "Uploading…",
     "Ukuran berkas terlalu besar. Maksimal {size}.": "The file is too large. The maximum is {size}.",
@@ -47,7 +50,7 @@
     "Kotak berisi kode ditampilkan otomatis di bawah isi. Pisahkan paragraf dengan baris kosong. Isian yang bisa dipakai:": "The box with the code is shown automatically below the text. Separate paragraphs with a blank line. Placeholders you can use:",
     "Lanjutkan dan akhiri sesi lain": "Continue and end the other session",
     "Lokasi": "Location",
-    "Masuk": "Signed in",
+    "Masuk": "Sign in",
     "Masukkan kode {count} digit yang dikirim ke {email}.": "Enter the {count}-digit code sent to {email}.",
     "Memeriksa…": "Checking…",
     "Mengirim…": "Sending…",

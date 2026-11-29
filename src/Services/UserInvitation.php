@@ -14,7 +14,7 @@ use Lir\Kit\Notifications\UserInvitationNotification;
  */
 class UserInvitation
 {
-    public function __construct(private LoginMethod $method) {}
+    public function __construct(private LoginMethod $method, private Locales $locales) {}
 
     public function send(Model $user, ?Authenticatable $inviter = null): void
     {
@@ -27,11 +27,17 @@ class UserInvitation
             $passwordUrl = route('password.reset', ['token' => $token, 'email' => $user->getAttribute('email')]);
         }
 
-        $user->notify(new UserInvitationNotification(
+        $notification = new UserInvitationNotification(
             $loginUrl,
             $passwordUrl,
             $inviter?->name ?? null,
             $viaCode,
-        ));
+        );
+
+        if (($locale = $this->locales->ofUser($user)) !== null) {
+            $notification->locale($locale);
+        }
+
+        $user->notify($notification);
     }
 }

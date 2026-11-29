@@ -2,6 +2,7 @@ import { Head } from '@inertiajs/react';
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { BrandMark } from '../shell/brand-mark';
+import { LanguageSwitch } from '../shell/language';
 
 /** Entrance animation for each block of an auth page; give blocks a growing delay with enter(). */
 export const enter = (delay: number) => ({ animationDelay: `${delay}ms` });
@@ -97,7 +98,8 @@ export function AuthSplitLayout({
           </p>
         </aside>
 
-        <main className="flex items-center justify-center bg-muted/40 p-4 sm:p-10 lg:bg-background">
+        <main className="relative flex items-center justify-center bg-muted/40 p-4 py-16 sm:p-10 sm:py-16 lg:bg-background">
+          <LanguageSwitch className="absolute top-3 right-3" />
           <div className="flex w-full max-w-md flex-col gap-7 rounded-2xl border bg-card p-7 shadow-sm sm:p-9 lg:max-w-sm lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
             <div
               className={`flex items-center gap-3 text-lg font-semibold lg:hidden ${ENTER}`}

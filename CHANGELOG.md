@@ -3,7 +3,26 @@
 Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis dengan bagian
 **Backend**, **Frontend** (apakah perlu `vendor:publish --tag=lir-kit-js --force`), dan **Upgrade** (langkah khusus).
 
-## [0.4.1] - 2026-11-29: toast bawaan dan loading saat unggah
+## [0.5.0] - 2026-11-29: pilihan bahasa per pengguna
+
+### Backend
+- Baru: bagian `locale`. `PUT /lir-kit/locale` (juga untuk tamu, dibatasi 30 per menit) menyimpan pilihan bahasa ke tabel baru `lir_user_preferences` (migrasi baru) dan cookie `lir_locale`.
+- Middleware `lir.locale` dipasang di grup `web`; hanya mengubah bahasa bila orangnya sudah memilih. Email kode masuk dan undangan mengikuti bahasa pilihan penerima.
+- `LirKit::locale()` untuk dibagikan sebagai prop Inertia `lirLocale`. Config baru: `locales`, `locale_middleware`, `tables.preferences` (semua punya nilai bawaan).
+
+### Frontend
+- Perlu `vendor:publish --tag=lir-kit-js --force`. Berkas baru `i18n.ts` dan `shell/language.tsx` (`LanguageCard`, `LanguageSwitch`, `LanguageMenuItems`). `t()` bawaan di `adapters.ts` sekarang menerjemahkan mengikuti prop `lirLocale`; tanpa prop itu teks tetap Indonesia. `i18n.ts` mengimpor `lang.en.json` (butuh `resolveJsonModule` di tsconfig, bawaan starter Laravel).
+- Pemilih bahasa tampil di menu akun dan halaman masuk bila `lirLocale` dibagikan.
+- Perbaikan terjemahan Inggris: tombol "Masuk" menjadi "Sign in" (sebelumnya "Signed in").
+
+### Upgrade
+- `composer update susantokun/lir-kit`, `php artisan migrate`, lalu `vendor:publish --tag=lir-kit-js --force`. Proyek dengan batas `^0.4` perlu menaikkannya: `composer require susantokun/lir-kit:^0.5`.
+- Untuk memakai pilihan bahasa: bagikan `'lirLocale' => fn () => \Lir\Kit\LirKit::locale()` dan setel `APP_LOCALE=id` bila bahasa awalnya Indonesia (README 6e). Tanpa langkah ini tampilan tidak berubah.
+- `adapters.ts`: bila Anda memulihkan versi lama, panggil `translate()` dari `./i18n` di `t()` Anda agar teks kit ikut diterjemahkan.
+- Starter milik proyek: salin `pages/settings/appearance.tsx` (atau tambahkan `<LanguageCard />`) bila ingin pilihan bahasa di halaman Tampilan.
+- Tidak ingin fitur ini: setel `features.locale` ke `false`.
+
+## [0.4.1] -2026-11-29: toast bawaan dan loading saat unggah
 
 ### Backend
 - Tidak ada perubahan.

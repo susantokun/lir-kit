@@ -11,7 +11,7 @@ Paket Laravel + Inertia + React yang berisi tiga fitur siap pakai:
 
 Lupa perintahnya? Buka [contekan cara pakai](docs/CARA_PAKAI.md): mengembangkan kit, merilis, memasang, dan memperbarui.
 
-Di kode kit, teks sumber ditulis Bahasa Indonesia (`__()` dan `t()`); terjemahan Inggris ikut dikirim.
+Di kode kit, teks sumber ditulis Bahasa Indonesia (`__()` dan `t()`); terjemahan Inggris ikut dikirim, dan tiap pengguna bisa memilih bahasanya sendiri (bagian 6e).
 
 ## Isi paket
 
@@ -41,7 +41,7 @@ php artisan vendor:publish --tag=lir-kit-config
 php artisan vendor:publish --tag=lir-kit-js
 ```
 
-`migrate` membuat tabel berawalan `lir_`: `lir_login_codes`, `lir_settings`, `lir_menu_settings`, ditambah `lir_roles`, `lir_role_permissions`, `lir_role_user` (peran).
+`migrate` membuat tabel berawalan `lir_`: `lir_login_codes`, `lir_settings`, `lir_menu_settings`, ditambah `lir_roles`, `lir_role_permissions`, `lir_role_user` (peran), dan `lir_user_preferences` (bahasa pilihan).
 
 ## 1a. Pilih bagian yang dipakai (opsional)
 
@@ -61,6 +61,7 @@ php artisan lir-kit:install --only=otp,audit --starter         # tanpa tanya (un
 | `audit` | log audit tahan-ubah | perintah `lir-kit:audit-verify`; mati = aksi hanya masuk `Log::info` |
 | `site` | nama, logo, favicon | |
 | `license` | license aplikasi | perintah `lir-kit:license-check`; tetap tidak membatasi apa pun sebelum `license.enforce` |
+| `locale` | pilihan bahasa per pengguna | tidak mengubah apa pun sebelum ada yang memilih bahasa (bagian 6e) |
 
 Bagian yang dimatikan **tidak mendaftarkan rute dan perintah artisan** (jawabannya 404, bukan 403). Menunya hilang di starter bila Anda membagikan prop `features`
 (`'features' => fn () => \Lir\Kit\LirKit::features()` di middleware Inertia); tanpa prop itu semua menu tampil. Mode "OTP saja" yang pernah tersimpan diabaikan bila `otp` dimatikan.
@@ -250,6 +251,30 @@ Dengan `enforce`: tanpa license yang berlaku (belum aktif, habis lewat masa teng
 (tambahkan ke grup rute Anda; rute License kit dan `lir.otp.*` selalu terbuka, tambah lainnya di `license.exempt_routes`), batas user aktif dari license berlaku di layar Pengguna,
 dan `app(LicenseState::class)->allows('MODUL.fitur')` memeriksa modul. Bagikan `'license' => fn () => \Lir\Kit\LirKit::license()` agar starter menampilkan strip peringatan.
 Jadwalkan `Schedule::command('lir-kit:license-check --jitter=300')->daily();`. Butuh ekstensi PHP `sodium`.
+
+## 6e. Bahasa per pengguna
+
+Kit membawa Bahasa Indonesia dan Inggris. Pilihan pengguna yang sudah masuk disimpan di tabel `lir_user_preferences` (tabel pengguna Anda tidak diubah) dan berlaku di perangkat mana pun;
+tamu di halaman masuk hanya disimpan di cookie. **Selama belum ada pilihan, `locale` aplikasi Anda dibiarkan.**
+
+1. Jalankan `php artisan migrate`.
+2. Bagikan bahasa ke semua halaman (middleware Inertia):
+   ```php
+   'lirLocale' => fn () => \Lir\Kit\LirKit::locale(),
+   ```
+3. Pastikan tampilan Blade menulis bahasanya (bawaan Laravel): `<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">`.
+
+> Setelah `lirLocale` dibagikan, teks React mengikuti `app()->getLocale()`. Bawaan Laravel adalah `APP_LOCALE=en`, jadi **setel `APP_LOCALE=id`** bila bahasa awal aplikasi Anda Indonesia.
+> Tanpa `lirLocale`, teks React tetap Indonesia seperti sebelumnya.
+
+Pemilih bahasa muncul sendiri di menu akun (`AppShell`) dan di halaman masuk (`AuthSplitLayout`) bila pilihannya lebih dari satu. Untuk halaman Tampilan, pakai `<LanguageCard />` dari `@/lir-kit/shell/language`
+(starter `pages/settings/appearance.tsx` sudah memakainya). Mengganti bahasa memuat ulang halaman.
+
+- **Server:** middleware `lir.locale` otomatis dipasang di grup `web` (`locale_middleware => false` untuk memasangnya sendiri). Email kode masuk dan undangan dikirim dalam bahasa pilihan penerima.
+  Template email yang sudah ditulis ulang admin dipakai apa adanya untuk semua bahasa. Pesan validasi bawaan Laravel dalam Bahasa Indonesia butuh berkas `lang/id` milik aplikasi.
+- **Teks aplikasi Anda:** tambahkan terjemahannya sebelum aplikasi dirender: `addTranslations('en', { 'Laporan': 'Reports' })` dari `@/lir-kit/i18n`. Teks di PHP memakai `lang/en.json` aplikasi.
+- **Bahasa lain:** tambahkan di config `locales`, lalu sediakan terjemahannya lewat `addTranslations()` dan `lang/<kode>.json`. Teks yang belum diterjemahkan tampil dalam Bahasa Indonesia.
+- **Sudah punya i18n sendiri:** biarkan `t()` di `adapters.ts` memakai milik Anda, atau matikan bagian `locale`.
 
 ## 7. Sesuaikan tampilan ke aplikasi Anda: `adapters.ts`
 

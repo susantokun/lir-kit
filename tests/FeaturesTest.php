@@ -13,6 +13,7 @@ const FEATURE_ROUTES = [
     Features::AUDIT => ['lir-kit.audit-log.index', 'lir-kit.audit-log.verify'],
     Features::SITE => ['lir-kit.site.show', 'lir-kit.site.asset'],
     Features::LICENSE => ['lir-kit.license.show', 'lir-kit.license.activate'],
+    Features::LOCALE => ['lir-kit.locale.update'],
 ];
 
 it('has every part on when nothing is configured', function () {
@@ -43,7 +44,7 @@ it('resolves a chosen list to the full map and reports what it added', function 
     $result = Features::resolve(['otp', 'audit']);
 
     expect($result['features'])->toBe([
-        'otp' => true, 'mail' => true, 'menu' => false, 'access' => false, 'audit' => true, 'site' => false, 'license' => false,
+        'otp' => true, 'mail' => true, 'menu' => false, 'access' => false, 'audit' => true, 'site' => false, 'license' => false, 'locale' => false,
     ])->and($result['added'])->toBe(['mail']);
 
     expect(Features::resolve(['mail', 'nama-ngawur'])['features']['mail'])->toBeTrue()

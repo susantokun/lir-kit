@@ -2,21 +2,27 @@
  * The one place the kit's React files touch your app. Edit this file to plug in your own translation function,
  * toast and HTTP client; nothing else in resources/js/lir-kit needs to change.
  */
+import { translate } from './i18n';
 import { showToast } from './toast';
 
 /** Base path of the kit's settings routes (config 'lir-kit.routes.api_prefix'). */
 export const KIT_API = '/lir-kit';
 
-/** Texts are written in Indonesian; replace with your i18n. Placeholders look like {name}. */
+/**
+ * Texts are written in Indonesian and follow the language in i18n.ts; replace with your own i18n if you have one.
+ * Placeholders look like {name}.
+ */
 export function t(
   text: string,
   vars?: Record<string, string | number | null | undefined>,
 ): string {
+  const translated = translate(text);
+
   if (!vars) {
-    return text;
+    return translated;
   }
 
-  return text.replace(/\{(\w+)\}/g, (_, name: string) =>
+  return translated.replace(/\{(\w+)\}/g, (_, name: string) =>
     vars[name] === undefined || vars[name] === null ? '' : String(vars[name]),
   );
 }

@@ -17,7 +17,7 @@ use function Laravel\Prompts\multiselect;
 class InstallCommand extends Command
 {
     protected $signature = 'lir-kit:install
-        {--only= : Bagian yang dipasang, dipisah koma (otp,mail,menu,access,audit,site,license)}
+        {--only= : Bagian yang dipasang, dipisah koma (otp,mail,menu,access,audit,site,license,locale)}
         {--all : Pasang semua bagian}
         {--starter : Terbitkan halaman starter untuk bagian yang dipilih}
         {--no-migrate : Jangan jalankan migrasi}
@@ -273,6 +273,10 @@ class InstallCommand extends Command
 
         if ($features[Features::LICENSE]) {
             $steps[] = 'License: isi LIR_LICENSE_SERVER_URL dan LIR_LICENSE_PUBLIC_KEY di .env bila dipakai (README bagian 6d).';
+        }
+
+        if ($features[Features::LOCALE]) {
+            $steps[] = "Bahasa: bagikan 'lirLocale' => fn () => \\Lir\\Kit\\LirKit::locale() (README bagian 6e).";
         }
 
         $steps[] = 'Bila config di-cache: php artisan config:clear. Lalu build frontend (pnpm run build).';

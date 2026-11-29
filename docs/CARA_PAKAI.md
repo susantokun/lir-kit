@@ -118,7 +118,7 @@ composer require susantokun/lir-kit
 php artisan lir-kit:install --starter
 ```
 
-Installer menanyakan bagian yang mau dipakai (login OTP, email, menu, pengguna dan peran, audit, situs, license).
+Installer menanyakan bagian yang mau dipakai (login OTP, email, menu, pengguna dan peran, audit, situs, license, bahasa).
 Tanpa pertanyaan: tambahkan `--all`, atau pilih sendiri, misalnya `--only=otp,audit`. Boleh dijalankan lagi untuk mengubah pilihan.
 
 Installer **tidak** mengerjakan semuanya. Lanjutkan [PENERAPAN](PENERAPAN.md) bagian A, langkah 2 sampai 9:
@@ -126,7 +126,7 @@ Installer **tidak** mengerjakan semuanya. Lanjutkan [PENERAPAN](PENERAPAN.md) ba
 - [ ] Fortify: arahkan view ke halaman starter
 - [ ] Gate `lir-kit.manage` (tanpa ini layar pengaturan 403)
 - [ ] Trait `HasLirRoles` di model User
-- [ ] Prop di `share()` middleware Inertia
+- [ ] Prop di `share()` middleware Inertia (untuk pilihan bahasa: `lirLocale`, dan `APP_LOCALE=id`)
 - [ ] Superadmin pertama: `php artisan lir-kit:grant email@anda.co.id`
 - [ ] Sesuaikan `brand.ts`, `nav.ts`, `adapters.ts`, dan impor CSS starter
 

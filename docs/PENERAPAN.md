@@ -102,6 +102,7 @@ class User extends Authenticatable
 'permissions'   => fn () => \Lir\Kit\LirKit::permissions($request->user()),
 'features'      => fn () => \Lir\Kit\LirKit::features(),   // menu starter mengikuti bagian yang aktif
 'site'          => fn () => \Lir\Kit\LirKit::site(),
+'lirLocale'     => fn () => \Lir\Kit\LirKit::locale(),     // pilihan bahasa; setel APP_LOCALE=id (README 6e)
 'license'       => fn () => \Lir\Kit\LirKit::license(),
 'twoFactor'     => fn () => ['enabled' => /* ... */ false, 'pending' => /* ... */ false],
 ```

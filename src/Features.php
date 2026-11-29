@@ -25,6 +25,8 @@ final class Features
 
     public const LICENSE = 'license';
 
+    public const LOCALE = 'locale';
+
     /**
      * Name => short description (what the installer shows).
      *
@@ -38,6 +40,7 @@ final class Features
         self::AUDIT => 'Log audit tahan-ubah',
         self::SITE => 'Pengaturan situs (nama, logo, favicon)',
         self::LICENSE => 'License aplikasi',
+        self::LOCALE => 'Pilihan bahasa per pengguna',
     ];
 
     /**

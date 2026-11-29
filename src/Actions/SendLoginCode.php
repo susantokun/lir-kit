@@ -9,6 +9,7 @@ use Illuminate\Validation\ValidationException;
 use Lir\Kit\Contracts\LoginHooks;
 use Lir\Kit\Models\LoginCode;
 use Lir\Kit\Notifications\LoginCodeNotification;
+use Lir\Kit\Services\Locales;
 use Lir\Kit\Services\LoginMethod;
 
 /**
@@ -17,7 +18,7 @@ use Lir\Kit\Services\LoginMethod;
  */
 class SendLoginCode
 {
-    public function __construct(private LoginMethod $method, private LoginHooks $hooks) {}
+    public function __construct(private LoginMethod $method, private LoginHooks $hooks, private Locales $locales) {}
 
     /**
      * @return string|null the code that was sent, or null when nothing was sent (no usable account)
@@ -55,7 +56,13 @@ class SendLoginCode
             'user_agent' => $userAgent === null ? null : Str::limit($userAgent, 255, ''),
         ]);
 
-        $user->notify(new LoginCodeNotification($code, $rules['ttl_minutes']));
+        $notification = new LoginCodeNotification($code, $rules['ttl_minutes']);
+
+        if (($locale = $this->locales->ofUser($user)) !== null) {
+            $notification->locale($locale);
+        }
+
+        $user->notify($notification);
 
         return $code;
     }

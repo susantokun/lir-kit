@@ -8,6 +8,7 @@ import {
   DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import { t } from '../adapters';
+import { LanguageMenuItems, useLanguage } from './language';
 import { NoticeDialog } from './notice-dialog';
 
 /** The signed-in person as the shell needs them. */
@@ -65,6 +66,8 @@ export function UserMenuItems({
   links?: UserMenuLink[];
   children?: ReactNode;
 }) {
+  const hasLanguages = useLanguage().locales.length > 0;
+
   return (
     <>
       <div className="flex items-center gap-2 px-1 py-1.5">
@@ -92,6 +95,14 @@ export function UserMenuItems({
                 {label}
               </DropdownMenuItem>
             ))}
+          </DropdownMenuGroup>
+        </>
+      )}
+      {hasLanguages && (
+        <>
+          <DropdownMenuSeparator className="-mx-1" />
+          <DropdownMenuGroup>
+            <LanguageMenuItems className={ITEM} />
           </DropdownMenuGroup>
         </>
       )}
