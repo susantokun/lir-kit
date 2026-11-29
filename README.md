@@ -254,7 +254,7 @@ Jadwalkan `Schedule::command('lir-kit:license-check --jitter=300')->daily();`. B
 ## 7. Sesuaikan tampilan ke aplikasi Anda: `adapters.ts`
 
 `resources/js/lir-kit/adapters.ts` adalah **satu-satunya** file kit yang sebaiknya Anda ubah: isi `t()` dengan sistem terjemahan Anda,
-`notify()` dengan toast Anda, dan `KIT_API` bila awalan rute berbeda. Terjemahan Inggris kit ada di `resources/js/lang.en.json` (gabungkan ke kamus Anda).
+`notify()` dengan toast Anda bila punya (bawaannya sudah memakai toast kit, `toast.tsx`), dan `KIT_API` bila awalan rute berbeda. Terjemahan Inggris kit ada di `resources/js/lang.en.json` (gabungkan ke kamus Anda).
 
 ## Cara update (penting)
 

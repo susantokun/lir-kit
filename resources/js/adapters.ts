@@ -2,6 +2,7 @@
  * The one place the kit's React files touch your app. Edit this file to plug in your own translation function,
  * toast and HTTP client; nothing else in resources/js/lir-kit needs to change.
  */
+import { showToast } from './toast';
 
 /** Base path of the kit's settings routes (config 'lir-kit.routes.api_prefix'). */
 export const KIT_API = '/lir-kit';
@@ -20,14 +21,9 @@ export function t(
   );
 }
 
-/** Replace with your toast, e.g. sonner's toast.error / toast.success. */
+/** Shows the kit's own toast. Replace with yours if you have one, e.g. sonner's toast.error / toast.success. */
 export function notify(message: string, isError = false): void {
-  if (isError) {
-    console.error(message);
-    window.alert(message);
-  } else {
-    console.info(message);
-  }
+  showToast(message, { isError, closeLabel: t('Tutup') });
 }
 
 export class ApiError extends Error {

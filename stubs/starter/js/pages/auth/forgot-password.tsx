@@ -47,6 +47,7 @@ export default function ForgotPassword() {
       )}
 
       <form
+        noValidate
         className={ENTER}
         style={enter(160)}
         onSubmit={(e) => {

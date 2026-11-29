@@ -59,7 +59,7 @@ export function FormCard({
 
   return (
     <Card>
-      <form onSubmit={submit} className="contents">
+      <form noValidate onSubmit={submit} className="contents">
         <CardHeader>
           <CardTitle>{title}</CardTitle>
           {description && <CardDescription>{description}</CardDescription>}

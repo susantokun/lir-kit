@@ -46,6 +46,7 @@ function EmailStep() {
 
   return (
     <form
+      noValidate
       onSubmit={(e) => {
         e.preventDefault();
         form.post('/login/otp/send');
@@ -126,6 +127,7 @@ function CodeStep({
   return (
     <>
       <form
+        noValidate
         onSubmit={(e) => {
           e.preventDefault();
           submit();

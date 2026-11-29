@@ -122,7 +122,10 @@ Route::middleware(['web', HandleInertiaRequests::class])->group(function () {
         // Fortify's account endpoints, in a few lines: profile, password and a pretend authenticator (session only).
         // The profile photo: the app's own route (the kit only gives the picker). Served back through a route, kept off the public disk.
         Route::post('profile/avatar', function (Request $request) {
-            $data = $request->validate(['avatar' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048']]);
+            $data = $request->validate(
+                ['avatar' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048']],
+                ['avatar.max' => 'Ukuran foto maksimal 2 MB.', 'avatar.image' => 'Berkas harus berupa gambar.', 'avatar.mimes' => 'Foto harus JPG, PNG, atau WebP.'],
+            );
             $user = $request->user();
             $user->avatar_path && Storage::disk('local')->delete($user->avatar_path);
             $user->forceFill(['avatar_path' => $data['avatar']->store('avatars', 'local')])->save();

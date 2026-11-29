@@ -145,6 +145,7 @@ export default function Login({
           </div>
         )}
         <form
+          noValidate
           hidden={showOtp}
           className={ENTER}
           style={enter(160)}

@@ -3,6 +3,23 @@
 Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis dengan bagian
 **Backend**, **Frontend** (apakah perlu `vendor:publish --tag=lir-kit-js --force`), dan **Upgrade** (langkah khusus).
 
+## [0.4.1] - 2026-11-29: toast bawaan dan loading saat unggah
+
+### Backend
+- Tidak ada perubahan.
+
+### Frontend
+- Perlu `vendor:publish --tag=lir-kit-js --force`.
+- Galat tidak lagi tampil sebagai dialog `alert()` bawaan browser. `notify()` bawaan di `adapters.ts` sekarang memakai toast kit (berkas baru `toast.tsx`) di pojok bawah, untuk pesan sukses maupun galat. Toast hilang sendiri, bisa ditutup, tidak perlu dipasang di layout, dan tidak menambah dependensi.
+- `ImagePicker`: saat `busy`, pratinjau tertutup spinner dan tombol bertuliskan "Memproses…". Prop baru yang opsional: `progress` (persen unggah), `disabled`, dan `maxKb` (menolak berkas terlalu besar sebelum dikirim).
+- `SiteSettingsCard`: logo dan favicon menampilkan loading saat disimpan, dan ukurannya diperiksa sebelum dikirim (2 MB dan 512 KB). `LicensePanel`: tombol bertuliskan "Mengunggah…" saat mengirim file.
+- Form kit (`FormCard`, `FormDialog`, `FormDrawer`, `OtpLoginForm`) memakai `noValidate`, sehingga gelembung validasi bawaan browser tidak muncul dan validasi mengikuti server. Bila Anda memakai `FormCard`, `FormDialog`, atau `FormDrawer` untuk form sendiri dan mengandalkan validasi browser (`required`, `type="email"`), pastikan server memvalidasinya.
+
+### Upgrade
+- `composer update susantokun/lir-kit` lalu `vendor:publish --tag=lir-kit-js --force`.
+- `adapters.ts`: bila `notify()` sudah Anda ganti dengan toast sendiri, pulihkan seperti biasa. Bila belum pernah diubah, pakai versi baru; mengembalikan versi lama akan memunculkan `alert()` lagi.
+- Halaman starter milik proyek tidak diperbarui otomatis. Untuk persentase dan pratinjau saat unggah foto, serta tanpa validasi bawaan browser di halaman auth, salin perubahan `pages/settings/profile.tsx` (`file`, `progress`, `maxKb` pada `ImagePicker`) dan tambahkan `noValidate` pada `<form>` di halaman auth dan keamanan.
+
 ## [0.4.0] - 2026-11-29: bagian menu buatan sendiri
 
 ### Backend

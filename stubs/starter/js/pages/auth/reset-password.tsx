@@ -52,6 +52,7 @@ export default function ResetPassword({
       </div>
 
       <form
+        noValidate
         className={ENTER}
         style={enter(160)}
         onSubmit={(e) => {

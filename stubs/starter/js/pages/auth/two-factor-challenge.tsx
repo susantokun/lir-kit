@@ -46,6 +46,7 @@ export default function TwoFactorChallenge() {
       </div>
 
       <form
+        noValidate
         className={ENTER}
         style={enter(160)}
         onSubmit={(e) => {

@@ -42,7 +42,7 @@ export function FormDrawer({
   return (
     <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
       <SheetContent className="w-full data-[side=right]:sm:max-w-lg">
-        <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
+        <form noValidate onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
           <SheetHeader className="border-b pr-12">
             <SheetTitle>{title}</SheetTitle>
             {description && <SheetDescription>{description}</SheetDescription>}

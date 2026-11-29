@@ -1,4 +1,7 @@
 {
+    "Memproses…": "Processing…",
+    "Mengunggah…": "Uploading…",
+    "Ukuran berkas terlalu besar. Maksimal {size}.": "The file is too large. The maximum is {size}.",
     "Ada perubahan yang belum disimpan.": "There are unsaved changes.",
     "Akun ini sedang aktif di perangkat lain": "This account is active on another device",
     "Alamat": "Address",

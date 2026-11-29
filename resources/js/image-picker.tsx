@@ -1,13 +1,16 @@
 import { ImageUpIcon, Trash2Icon } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
-import { t } from './adapters';
+import { Spinner } from '@/components/ui/spinner';
+import { notify, t } from './adapters';
 import { NoticeDialog } from './shell/notice-dialog';
 
 /**
  * Pick-and-preview control for a picture (profile photo, logo, favicon): a preview, a button to choose a file,
  * and one to remove it. `current` is what is saved now; `fallback` shows when there is nothing. The control does
  * not upload anything: `onFile` hands you the chosen file, `onRemove` tells you to delete the saved one.
+ * While `busy`, a spinner covers the preview (with the percentage when you pass `progress`). With `maxKb`, a
+ * bigger file is refused here with a message and never reaches `onFile`.
  */
 export function ImagePicker({
   current,
@@ -16,6 +19,9 @@ export function ImagePicker({
   onFile,
   onRemove,
   busy = false,
+  progress = null,
+  disabled = false,
+  maxKb,
   shape = 'square',
   accept = 'image/png,image/jpeg,image/webp',
   hint,
@@ -26,6 +32,11 @@ export function ImagePicker({
   onFile: (file: File | null) => void;
   onRemove?: () => void;
   busy?: boolean;
+  /** Upload progress, 0 to 100. */
+  progress?: number | null;
+  /** Locks the buttons without showing the spinner. */
+  disabled?: boolean;
+  maxKb?: number;
   shape?: 'square' | 'round';
   accept?: string;
   hint?: string;
@@ -46,6 +57,22 @@ export function ImagePicker({
     return () => URL.revokeObjectURL(url);
   }, [file]);
 
+  const choose = (chosen: File | null) => {
+    if (chosen && maxKb !== undefined && chosen.size > maxKb * 1024) {
+      notify(
+        t('Ukuran berkas terlalu besar. Maksimal {size}.', {
+          size: maxKb >= 1024 ? `${maxKb / 1024} MB` : `${maxKb} KB`,
+        }),
+        true,
+      );
+
+      return;
+    }
+
+    onFile(chosen);
+  };
+
+  const locked = busy || disabled;
   const shown = preview ?? current ?? null;
   const [confirming, setConfirming] = useState(false);
 
@@ -58,12 +85,23 @@ export function ImagePicker({
   return (
     <div className="flex items-center gap-4">
       <div
-        className={`flex size-20 shrink-0 items-center justify-center overflow-hidden border bg-muted ${shape === 'round' ? 'rounded-full' : 'rounded-2xl'}`}
+        aria-busy={busy}
+        className={`relative flex size-20 shrink-0 items-center justify-center overflow-hidden border bg-muted ${shape === 'round' ? 'rounded-full' : 'rounded-2xl'}`}
       >
         {shown ? (
           <img src={shown} alt="" className="size-full object-cover" />
         ) : (
           fallback
+        )}
+        {busy && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-background/70 backdrop-blur-[1px] motion-safe:animate-in motion-safe:fade-in">
+            <Spinner className="size-6" />
+            {progress !== null && (
+              <span className="text-xs font-medium tabular-nums">
+                {Math.round(progress)}%
+              </span>
+            )}
+          </div>
         )}
       </div>
       <div className="flex flex-col gap-2">
@@ -72,18 +110,18 @@ export function ImagePicker({
             type="button"
             variant="outline"
             size="sm"
-            disabled={busy}
+            disabled={locked}
             onClick={() => input.current?.click()}
           >
-            <ImageUpIcon />
-            {shown ? t('Ganti gambar') : t('Pilih gambar')}
+            {busy ? <Spinner /> : <ImageUpIcon />}
+            {busy ? t('Memproses…') : shown ? t('Ganti gambar') : t('Pilih gambar')}
           </Button>
           {(shown || file) && onRemove && (
             <Button
               type="button"
               variant="destructive"
               size="sm"
-              disabled={busy}
+              disabled={locked}
               onClick={() => (current ? setConfirming(true) : remove())}
             >
               <Trash2Icon />
@@ -101,7 +139,7 @@ export function ImagePicker({
         accept={accept}
         className="hidden"
         onChange={(e) => {
-          onFile(e.target.files?.[0] ?? null);
+          choose(e.target.files?.[0] ?? null);
           e.target.value = '';
         }}
       />

@@ -16,7 +16,10 @@ import SettingsPage from '@/layouts/settings-page';
  */
 export default function Profile() {
   const { auth } = usePage<{ auth: { user: ShellUser | null } }>().props;
-  const [uploading, setUploading] = useState(false);
+  const [busy, setBusy] = useState(false);
+  /** The photo being sent: shown as the preview while it uploads. */
+  const [pending, setPending] = useState<File | null>(null);
+  const [progress, setProgress] = useState<number | null>(null);
   const form = useForm({
     name: auth.user?.name ?? '',
     email: auth.user?.email ?? '',
@@ -33,8 +36,16 @@ export default function Profile() {
       {
         forceFormData: true,
         preserveScroll: true,
-        onStart: () => setUploading(true),
-        onFinish: () => setUploading(false),
+        onStart: () => {
+          setBusy(true);
+          setPending(file);
+        },
+        onProgress: (event) => setProgress(event?.percentage ?? null),
+        onFinish: () => {
+          setBusy(false);
+          setPending(null);
+          setProgress(null);
+        },
         onSuccess: () => notify(t('Foto profil diperbarui.')),
         onError: (errors) => notify(Object.values(errors).join(' '), true),
       },
@@ -44,6 +55,8 @@ export default function Profile() {
   const removeAvatar = () =>
     router.delete('/profile/avatar', {
       preserveScroll: true,
+      onStart: () => setBusy(true),
+      onFinish: () => setBusy(false),
       onSuccess: () => notify(t('Foto profil dihapus.')),
     });
 
@@ -66,7 +79,10 @@ export default function Profile() {
             current={auth.user?.avatar}
             onFile={uploadAvatar}
             onRemove={auth.user?.avatar ? removeAvatar : undefined}
-            busy={uploading}
+            file={pending}
+            busy={busy}
+            progress={progress}
+            maxKb={2048}
             fallback={<UserAvatar user={auth.user} className="size-full" />}
           />
         </CardContent>

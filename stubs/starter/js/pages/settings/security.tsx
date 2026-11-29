@@ -100,6 +100,7 @@ function TwoFactorCard({ twoFactor }: { twoFactor: TwoFactor }) {
             </div>
           )}
           <form
+            noValidate
             className="flex max-w-xs items-start gap-2"
             onSubmit={(e) => {
               e.preventDefault();

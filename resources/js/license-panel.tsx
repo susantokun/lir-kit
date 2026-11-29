@@ -284,7 +284,7 @@ export function LicensePanel() {
                     onClick={() => fileInput.current?.click()}
                   >
                     {busy === 'upload' ? <Spinner data-icon="inline-start" /> : <UploadIcon data-icon="inline-start" />}
-                    {t('Unggah file .lic')}
+                    {busy === 'upload' ? t('Mengunggah…') : t('Unggah file .lic')}
                   </Button>
                   <FieldDescription>{t('Ukuran maksimal 64 KB.')}</FieldDescription>
                 </Field>

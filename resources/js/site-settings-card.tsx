@@ -199,6 +199,9 @@ export function SiteSettingsCard() {
                 <ImagePicker
                   current={logo.removed ? null : saved.logo}
                   file={logo.file}
+                  busy={saving && logo.file !== null}
+                  disabled={saving}
+                  maxKb={2048}
                   onFile={(file) => setLogo({ file, removed: false })}
                   onRemove={() => setLogo({ file: null, removed: true })}
                   fallback={<GlobeIcon className="size-8 text-muted-foreground" />}
@@ -210,6 +213,9 @@ export function SiteSettingsCard() {
                 <ImagePicker
                   current={favicon.removed ? null : saved.favicon}
                   file={favicon.file}
+                  busy={saving && favicon.file !== null}
+                  disabled={saving}
+                  maxKb={512}
                   accept="image/png,image/x-icon,image/vnd.microsoft.icon,image/jpeg,image/webp"
                   hint={t('PNG atau ICO persegi, maksimal 512 KB.')}
                   onFile={(file) => setFavicon({ file, removed: false })}
