@@ -19,6 +19,11 @@ function linkRow(array $override = []): array
     return $override + ['key' => 'custom.abcdef12', 'kind' => 'link', 'title' => 'Wiki', 'url' => 'https://wiki.contoh.co.id', 'parent_key' => 'group.a', 'is_visible' => true];
 }
 
+function groupRow(array $override = []): array
+{
+    return $override + ['key' => 'custom.group001', 'kind' => 'group', 'title' => 'Tim Saya', 'url' => null, 'parent_key' => null, 'is_visible' => true];
+}
+
 it('keeps every settings route closed until the ability is defined and held', function () {
     $user = TestUser::query()->create(['name' => 'Biasa', 'email' => 'biasa@contoh.co.id']);
 
@@ -90,6 +95,32 @@ it('limits custom folders to three levels', function () {
     $items = [$folder('custom.aaaaaa01', 'group.a'), $folder('custom.aaaaaa02', 'custom.aaaaaa01'), $folder('custom.aaaaaa03', 'custom.aaaaaa02'), linkRow(['key' => 'custom.aaaaaa04', 'parent_key' => 'custom.aaaaaa03'])];
 
     $this->actingAs($this->manager())->putJson('/lir-kit/menu', ['items' => $items])->assertUnprocessable();
+});
+
+it('saves a section of its own together with the entries inside it', function () {
+    $items = [groupRow(), linkRow(['parent_key' => 'custom.group001'])];
+
+    $this->actingAs($this->manager())->putJson('/lir-kit/menu', ['items' => $items])->assertOk()->assertJsonCount(2, 'items');
+
+    expect(collect(LirKit::menuOverrides())->firstWhere('key', 'custom.group001'))
+        ->toMatchArray(['title' => 'Tim Saya', 'parent_key' => null, 'kind' => 'group', 'url' => null])
+        ->and(collect(LirKit::menuOverrides())->firstWhere('key', 'custom.abcdef12')['parent_key'])->toBe('custom.group001');
+});
+
+it('refuses a section that is untitled, nested, or reuses a built-in key', function (array $override, string $message) {
+    $this->actingAs($this->manager())->putJson('/lir-kit/menu', ['items' => [groupRow($override)]])
+        ->assertUnprocessable()->assertJsonPath('errors.items.0', $message);
+})->with([
+    'no title' => [['title' => ''], 'A custom menu entry needs a title.'],
+    'inside another section' => [['parent_key' => 'group.a'], 'A section cannot sit inside another section or folder.'],
+    'built-in key' => [['key' => 'group.a'], 'Built-in menu entries cannot be moved or given a kind.'],
+]);
+
+it('does not count a section of its own as one of the three menu levels', function () {
+    $folder = fn (string $key, string $parent) => linkRow(['key' => $key, 'kind' => 'folder', 'url' => null, 'parent_key' => $parent]);
+    $items = [groupRow(), $folder('custom.aaaaaa01', 'custom.group001'), $folder('custom.aaaaaa02', 'custom.aaaaaa01'), linkRow(['key' => 'custom.aaaaaa03', 'parent_key' => 'custom.aaaaaa02'])];
+
+    $this->actingAs($this->manager())->putJson('/lir-kit/menu', ['items' => $items])->assertOk()->assertJsonCount(4, 'items');
 });
 
 it('keeps a tenant\'s menu away from another tenant', function () {

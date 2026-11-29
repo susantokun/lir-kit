@@ -7,7 +7,7 @@ Paket Laravel + Inertia + React yang berisi tiga fitur siap pakai:
 2. **Email pengirim dari UI**: server SMTP, alamat pengirim, kata sandi terenkripsi, tombol kirim email uji, dan
    **template email kode** (subjek + isi) yang bisa diubah, dengan layout HTML yang sudah rapi.
 3. **Editor menu sidebar**: ganti judul dan ikon, ubah urutan, sembunyikan, tambah tautan atau folder sendiri
-   (sampai tiga level), per tenant bila aplikasi Anda multi-tenant.
+   (sampai tiga level) serta bagian menu baru, per tenant bila aplikasi Anda multi-tenant.
 
 Di kode kit, teks sumber ditulis Bahasa Indonesia (`__()` dan `t()`); terjemahan Inggris ikut dikirim.
 
@@ -76,7 +76,8 @@ php artisan vendor:publish --tag=lir-kit-js        # komponen dan layout inti: r
 php artisan vendor:publish --tag=lir-kit-starter   # halaman, layout aplikasi, config merek dan menu: milik Anda
 ```
 
-Tag `lir-kit-starter` menaruh berkas ini (tidak menimpa berkas yang sudah ada kecuali dengan `--force`):
+Tag `lir-kit-starter` menaruh berkas ini (tidak menimpa berkas yang sudah ada kecuali dengan `--force`; proyek dari starter kit React Laravel
+sudah punya sebagian berkas ini, jadi baca peringatan di [panduan penerapan](docs/PENERAPAN.md) langkah A1):
 
 | Berkas | Isi |
 |---|---|
@@ -204,6 +205,9 @@ Menyimpan mode OTP ditolak di server produksi bila email belum bisa terkirim (ma
    <MenuEditor base={buildMyNav(ALL_PERMISSIONS)} onSaved={() => router.reload({ only: ['menuOverrides'] })} />
    ```
    `base` adalah menu bawaan **lengkap** (semua izin dianggap ada) supaya editor melihat semua entri.
+
+Di editor, **Tambah bagian** membuat bagian menu baru (disimpan sebagai baris `kind: group`, tanpa migrasi). Isinya tautan dan folder buatan sendiri
+(tetap sampai tiga level); menu bawaan tidak bisa dipindah ke sana. Bagian kosong tidak tampil di sidebar, dan hanya bagian buatan sendiri yang bisa dihapus.
 
 Menyembunyikan menu hanya soal tampilan; rute dan izin tetap menjadi pagar yang sebenarnya.
 Tautan buatan sendiri hanya menerima `https://`, `http://`, atau alamat internal berawalan `/` (tidak `javascript:`, tidak `//host`).

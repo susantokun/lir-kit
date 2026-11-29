@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One change to a sidebar entry (title, icon, order, shown or hidden), or an entry of its own (a link or a folder).
+ * One change to a sidebar entry (title, icon, order, shown or hidden), or something of its own (a section, a link or a folder).
  * Only differences from the built-in menu are kept. Scoped to the tenant given by `lir-kit.tenant_resolver`, if any.
  */
 class MenuSetting extends Model

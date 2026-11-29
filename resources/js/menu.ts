@@ -27,7 +27,7 @@ export const setLockedKeys = (keys: string[]) => {
   lockedKeys = keys;
 };
 
-/** A tenant's change to one entry, or an entry of its own (key starts with "custom."). */
+/** A tenant's change to one entry, or a section or entry of its own (key starts with "custom."). */
 export type MenuOverride = {
   key: string;
   title: string | null;
@@ -35,7 +35,7 @@ export type MenuOverride = {
   is_visible: boolean;
   order_column: number | null;
   parent_key: string | null;
-  kind: 'link' | 'folder' | null;
+  kind: 'link' | 'folder' | 'group' | null;
   url: string | null;
   new_tab: boolean;
 };
@@ -64,6 +64,8 @@ export type ArrGroup = {
   label: string;
   defaultLabel: string;
   hidden: boolean;
+  /** A section added in the editor, not one from the built-in menu. */
+  custom: boolean;
   items: ArrNode[];
 };
 
@@ -84,7 +86,7 @@ type Defaults = {
 
 /**
  * The built-in menu with a tenant's changes laid over it: titles, icons and order applied, hidden entries kept
- * (flagged) and the tenant's own links and folders added where it put them. The editor works on this tree;
+ * (flagged) and the tenant's own sections, links and folders added where it put them. The editor works on this tree;
  * the sidebar uses visibleNav() of it.
  */
 export function arrangeNav(
@@ -165,7 +167,8 @@ export function arrangeNav(
         icon: o.kind === 'folder' ? FolderIcon : LinkIcon,
         href: o.url ?? '#',
         custom: true,
-        kind: o.kind,
+        // Sections have no parent, so they never come through here.
+        kind: o.kind === 'group' ? null : o.kind,
         url: o.url ?? '',
         newTab: o.new_tab,
       },
@@ -174,24 +177,44 @@ export function arrangeNav(
       undefined,
     );
 
-  return sortByOrder(
-    groups.map((group, i) => {
-      const ov = byKey.get(group.key);
-      const kids = group.items.map((item, n) => fromSource(item, n, 1));
-      const customKids = customsUnder(group.key).map((o, n) =>
-        fromCustom(o, 5000 + n, 1),
-      );
-      const arranged: ArrGroup = {
-        key: group.key,
-        label: ov?.title || group.label,
-        defaultLabel: group.label,
-        hidden: ov !== undefined && !ov.is_visible,
-        items: sortByOrder([...kids, ...customKids]).map((k) => k.node),
-      };
+  const arrangeGroup = (
+    key: string,
+    label: string,
+    sources: Source[],
+    position: number,
+    custom: boolean,
+  ): { order: number; group: ArrGroup } => {
+    const ov = byKey.get(key);
+    const kids = sources.map((item, n) => fromSource(item, n, 1));
+    const customKids = customsUnder(key).map((o, n) =>
+      fromCustom(o, 5000 + n, 1),
+    );
 
-      return { order: ov?.order_column ?? i, group: arranged };
-    }),
-  ).map((g) => g.group);
+    return {
+      order: ov?.order_column ?? position,
+      group: {
+        key,
+        label: ov?.title || label,
+        defaultLabel: label,
+        hidden: ov !== undefined && !ov.is_visible,
+        custom,
+        items: sortByOrder([...kids, ...customKids]).map((k) => k.node),
+      },
+    };
+  };
+
+  const customGroups = overrides.filter(
+    (o) => o.kind === 'group' && o.key.startsWith('custom.'),
+  );
+
+  return sortByOrder([
+    ...groups.map((group, i) =>
+      arrangeGroup(group.key, group.label, group.items, i, false),
+    ),
+    ...customGroups.map((o, i) =>
+      arrangeGroup(o.key, o.title ?? '', [], 5000 + i, true),
+    ),
+  ]).map((g) => g.group);
 }
 
 /** What the sidebar shows: hidden entries gone, folders left empty gone, each folder opening at its first page. */
@@ -266,12 +289,12 @@ export function overridesFromTree(tree: ArrGroup[]): MenuOverride[] {
   tree.forEach((g, i) => {
     rows.push({
       key: g.key,
-      title: g.label !== g.defaultLabel ? g.label : null,
+      title: g.custom || g.label !== g.defaultLabel ? g.label : null,
       icon: null,
       is_visible: !g.hidden,
       order_column: i,
       parent_key: null,
-      kind: null,
+      kind: g.custom ? 'group' : null,
       url: null,
       new_tab: false,
     });

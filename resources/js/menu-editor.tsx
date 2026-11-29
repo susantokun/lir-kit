@@ -409,6 +409,9 @@ export function MenuEditor({
   const [saving, setSaving] = useState(false);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
+  /** The title typed for a new section; null while the dialog is closed. */
+  const [groupTitle, setGroupTitle] = useState<string | null>(null);
+  const [removingGroup, setRemovingGroup] = useState<ArrGroup | null>(null);
   const [dragging, setDragging] = useState<Path | null>(null);
   const [over, setOver] = useState<Path | null>(null);
   const [draggingGroup, setDraggingGroup] = useState<number | null>(null);
@@ -523,6 +526,29 @@ export function MenuEditor({
         list.filter((_, i) => i !== path[path.length - 1]),
       ),
     );
+
+  const submitGroup = () => {
+    const title = groupTitle?.trim();
+
+    if (!title) {
+      notify(t('Bagian baru harus punya judul.'), true);
+
+      return;
+    }
+
+    change([
+      ...tree,
+      {
+        key: newKey(),
+        label: title,
+        defaultLabel: title,
+        hidden: false,
+        custom: true,
+        items: [],
+      },
+    ]);
+    setGroupTitle(null);
+  };
 
   const openAdd = (parent: Path) =>
     setDraft({
@@ -708,6 +734,9 @@ export function MenuEditor({
                       )
                     }
                   />
+                  {group.custom && (
+                    <Badge variant="secondary">{t('Buatan sendiri')}</Badge>
+                  )}
                   <div className="ml-auto flex items-center gap-1">
                     <Button
                       type="button"
@@ -759,10 +788,26 @@ export function MenuEditor({
                     >
                       {group.hidden ? <EyeOffIcon /> : <EyeIcon />}
                     </Button>
+                    {group.custom && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label={t('Hapus bagian')}
+                        title={t('Hapus bagian')}
+                        onClick={() => setRemovingGroup(group)}
+                      >
+                        <Trash2Icon />
+                      </Button>
+                    )}
                   </div>
                 </div>
                 <CardDescription>
-                  {group.hidden ? t('Bagian ini disembunyikan.') : null}
+                  {group.hidden
+                    ? t('Bagian ini disembunyikan.')
+                    : group.custom && group.items.length === 0
+                      ? t('Bagian kosong tidak tampil di sidebar.')
+                      : null}
                 </CardDescription>
               </CardHeader>
               <CardContent className="flex flex-col gap-2">
@@ -796,6 +841,18 @@ export function MenuEditor({
               </CardContent>
             </Card>
           ))
+        )}
+
+        {overrides !== null && (
+          <Button
+            type="button"
+            variant="outline"
+            className="self-start"
+            onClick={() => setGroupTitle('')}
+          >
+            <PlusIcon data-icon="inline-start" />
+            {t('Tambah bagian')}
+          </Button>
         )}
 
         {overrides !== null && (
@@ -907,11 +964,51 @@ export function MenuEditor({
       </FormDialog>
 
       <FormDialog
+        open={groupTitle !== null}
+        onClose={() => setGroupTitle(null)}
+        title={t('Tambah bagian')}
+        description={t(
+          'Bagian baru diisi dengan tautan dan folder buatan sendiri. Menu bawaan tetap di bagian asalnya.',
+        )}
+        submitLabel={t('Tambah')}
+        onSubmit={submitGroup}
+      >
+        <Field>
+          <FieldLabel htmlFor="menu-group-title">{t('Judul bagian')}</FieldLabel>
+          <Input
+            id="menu-group-title"
+            maxLength={60}
+            autoFocus
+            value={groupTitle ?? ''}
+            onChange={(e) => setGroupTitle(e.target.value)}
+          />
+        </Field>
+      </FormDialog>
+
+      <NoticeDialog
+        open={removingGroup !== null}
+        tone="danger"
+        icon={Trash2Icon}
+        title={t('Hapus "{nama}"?', { nama: removingGroup?.label })}
+        description={
+          (removingGroup?.items.length ?? 0) > 0
+            ? t('Bagian ini dan semua menu di dalamnya akan dihapus dari susunan. Perubahan baru tersimpan saat Anda menekan Simpan.')
+            : t('Bagian ini akan dihapus dari susunan. Perubahan baru tersimpan saat Anda menekan Simpan.')
+        }
+        confirmLabel={t('Ya, hapus')}
+        onConfirm={() => {
+          change(tree.filter((g) => g.key !== removingGroup?.key));
+          setRemovingGroup(null);
+        }}
+        onCancel={() => setRemovingGroup(null)}
+      />
+
+      <FormDialog
         open={confirmReset}
         onClose={() => setConfirmReset(false)}
         title={t('Kembalikan menu ke bawaan?')}
         description={t(
-          'Semua perubahan judul, ikon, urutan, dan menu buatan sendiri akan dihapus.',
+          'Semua perubahan judul, ikon, urutan, serta bagian dan menu buatan sendiri akan dihapus.',
         )}
         submitLabel={t('Kembalikan')}
         busy={saving}

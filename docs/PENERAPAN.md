@@ -50,6 +50,18 @@ php artisan vendor:publish --tag=lir-kit-starter
 
 (Atau `php artisan lir-kit:install --starter` untuk memilih bagian dan hanya menyalin halaman yang perlu.)
 
+> **Perhatian: berkas yang sudah ada dilewati.** Proyek yang dibuat dari starter kit React Laravel sudah punya sebagian berkas starter lir-kit,
+> misalnya `pages/auth/login.tsx`, `pages/settings/profile.tsx`, dan `layouts/app-layout.tsx`. `vendor:publish` maupun `lir-kit:install`
+> **tidak menimpanya**, sehingga starter terpasang setengah: sebagian halaman masih versi lama, dan halaman baru lir-kit memanggil
+> `<AppLayout title="...">`, padahal `app-layout.tsx` bawaan Laravel menerima `breadcrumbs`. Pilih salah satu:
+>
+> - **Pakai tampilan lir-kit** (hanya bila berkas itu belum Anda ubah): commit dulu, jalankan `php artisan vendor:publish --tag=lir-kit-starter --force`,
+>   lalu tinjau `git diff`. `--force` menimpa **semua** berkas starter yang namanya sama.
+> - **Pertahankan berkas Anda:** salin halaman yang dibutuhkan satu per satu (lihat bagian B6) dan sesuaikan pemakaian `AppLayout`.
+>
+> Periksa juga komponen shadcn Anda: kit memerlukan gaya **base-nova (Base UI)**. Starter kit React Laravel memakai shadcn berbasis Radix
+> (cek `components.json` dan `package.json`), sedangkan komponen kit memakai prop `render` khas Base UI.
+
 ### 2. Fortify: arahkan view ke halaman starter
 
 ```php
@@ -198,6 +210,8 @@ Aturan: hanya ubah `adapters.ts` di folder kit; sisanya dibungkus di berkas Anda
 |---|---|---|
 | Layar pengaturan 403 | Gate `lir-kit.manage` belum didefinisikan | Definisikan Gate (langkah A3/B3) |
 | Komponen kit error impor | Komponen shadcn belum ada | `npx shadcn@latest add <nama>` |
+| Sebagian halaman starter masih tampilan lama | Berkas sudah ada sehingga dilewati | Lihat peringatan di langkah A1 |
+| Cek tipe gagal pada prop `render` | Komponen shadcn berbasis Radix | Kit memerlukan shadcn base-nova (Base UI) |
 | Setelah update, `adapters.ts` kembali bawaan | `--force` menimpanya | Pulihkan dari git |
 | Tidak bisa menyimpan mode OTP | Mailer masih `log`/`array` di produksi | Atur SMTP dan kirim email uji dulu |
 | Menu tidak ikut hak akses | `permissions` belum dibagikan | Tambah ke `share()` (langkah A5) |

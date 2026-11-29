@@ -3,6 +3,20 @@
 Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis dengan bagian
 **Backend**, **Frontend** (apakah perlu `vendor:publish --tag=lir-kit-js --force`), dan **Upgrade** (langkah khusus).
 
+## [0.4.0] - 2026-11-29: bagian menu buatan sendiri
+
+### Backend
+- Baru: `PUT /lir-kit/menu` menerima `kind: "group"` untuk **bagian menu buatan sendiri** (kunci `custom.*`, wajib berjudul, tanpa `parent_key`). Bagian tidak dihitung dalam batas tiga level. Tanpa migrasi dan tanpa config baru.
+
+### Frontend
+- Perlu `vendor:publish --tag=lir-kit-js --force` (lalu pulihkan `adapters.ts`): editor menu punya tombol **Tambah bagian**; bagian buatan sendiri bisa diganti judulnya, diurutkan, disembunyikan, dan dihapus (dengan konfirmasi). Isinya tautan dan folder buatan sendiri; menu bawaan tidak bisa dipindah ke sana. Bagian kosong tidak tampil di sidebar. `menu.ts`: `MenuOverride.kind` bertambah `'group'` dan `ArrGroup` punya field `custom`. `adapters.ts` tidak berubah. Terjemahan Inggris baru ada di `lang.en.json`.
+
+### Tooling
+- Panduan penerapan memperingatkan bahwa berkas starter kit React Laravel yang sudah ada dilewati saat memasang starter, dan bahwa kit memerlukan shadcn Base UI.
+
+### Upgrade
+- `composer update susantokun/lir-kit` lalu `vendor:publish --tag=lir-kit-js --force`. Selama komponen React belum diterbitkan ulang, jangan membuat bagian baru: editor lama tidak mengenalnya, dan menyimpan dari editor lama akan menghapus bagian tersebut. Proyek dengan batas `^0.3` perlu menaikkannya: `composer require susantokun/lir-kit:^0.4`.
+
 ## [0.3.0] - 2026-11-19: starter kit, pengguna dan peran, audit, situs, license, pilih bagian
 
 ### Backend

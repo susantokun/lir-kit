@@ -15,7 +15,7 @@ use Lir\Kit\Models\MenuSetting;
 /**
  * How a tenant (or the whole application) arranges its sidebar on top of the built-in menu: title, icon, order, shown or hidden, and
  * entries of its own (a link to any URL, or a folder). The whole arrangement is sent each time and replaces the
- * saved one. Hiding is cosmetic only: routes and permissions still decide what a person can open.
+ * saved one. It can also add sections of its own (kind "group") that hold those entries. Hiding is cosmetic only: routes and permissions still decide what a person can open.
  */
 class MenuController extends Controller
 {
@@ -43,13 +43,15 @@ class MenuController extends Controller
             'items.*.is_visible' => ['required', 'boolean'],
             'items.*.order_column' => ['nullable', 'integer', 'between:0,10000'],
             'items.*.parent_key' => ['nullable', 'string', $keyPattern],
-            'items.*.kind' => ['nullable', Rule::in(['link', 'folder'])],
+            'items.*.kind' => ['nullable', Rule::in(['link', 'folder', 'group'])],
             'items.*.url' => ['nullable', 'string', 'max:500'],
             'items.*.new_tab' => ['nullable', 'boolean'],
         ]);
 
         $custom = collect($data['items'])->filter(fn (array $i) => str_starts_with($i['key'], MenuSetting::CUSTOM_PREFIX));
         $customKeys = $custom->pluck('key')->all();
+        // A custom section holds entries but is not one of the three menu levels.
+        $entryKeys = $custom->reject(fn (array $i) => ($i['kind'] ?? null) === 'group')->pluck('key')->all();
 
         foreach ($data['items'] as $item) {
             $isCustom = in_array($item['key'], $customKeys, true);
@@ -74,6 +76,14 @@ class MenuController extends Controller
                 $this->fail(__('Menu buatan sendiri harus punya judul.'));
             }
 
+            if (($item['kind'] ?? null) === 'group') {
+                if (($item['parent_key'] ?? null) !== null) {
+                    $this->fail(__('Bagian tidak bisa berada di dalam bagian atau folder lain.'));
+                }
+
+                continue;
+            }
+
             if (blank($item['parent_key'] ?? null) || $item['parent_key'] === $item['key']) {
                 $this->fail(__('Menu buatan sendiri harus berada di dalam bagian atau folder.'));
             }
@@ -90,7 +100,7 @@ class MenuController extends Controller
             $depth = 0;
             $cursor = $item;
 
-            while ($cursor !== null && in_array($cursor['parent_key'] ?? null, $customKeys, true)) {
+            while ($cursor !== null && in_array($cursor['parent_key'] ?? null, $entryKeys, true)) {
                 $cursor = $custom->firstWhere('key', $cursor['parent_key']);
                 $depth++;
 

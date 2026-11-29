@@ -3,6 +3,7 @@
     "Email ini dikirim otomatis oleh :app. Jangan membalas email ini.": "This email was sent automatically by :app. Do not reply to it.",
     "Email uji dikirim ke :email.": "Test email sent to :email.",
     "Halo {nama},\n\nGunakan kode di bawah ini untuk masuk ke {aplikasi}. Kode berlaku {menit} menit dan hanya bisa dipakai sekali.\n\nJika bukan Anda yang meminta kode ini, abaikan email ini dan jangan bagikan kode kepada siapa pun.": "Hello {nama},\n\nUse the code below to sign in to {aplikasi}. The code is valid for {menit} minutes and can be used once.\n\nIf you did not ask for this code, ignore this email and do not share the code with anyone.",
+    "Bagian tidak bisa berada di dalam bagian atau folder lain.": "A section cannot sit inside another section or folder.",
     "Jenis menu harus tautan atau folder.": "The menu kind must be a link or a folder.",
     "Jika email terdaftar, kode baru sudah dikirim.": "If the email is registered, a new code has been sent.",
     "Jika email terdaftar, kode masuk sudah dikirim. Periksa kotak masuk Anda.": "If the email is registered, a sign-in code has been sent. Check your inbox.",
