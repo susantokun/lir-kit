@@ -20,6 +20,7 @@ import {
   SidebarTrigger,
 } from '@/components/ui/sidebar';
 import { t } from '../adapters';
+import { useDesign } from '../design';
 import type { KitNavGroup } from '../menu';
 import { breadcrumbTrail } from '../nav';
 import { AppSidebar, type ShellBrand } from '../shell/app-sidebar';
@@ -110,12 +111,20 @@ export function AppShell({
   toaster?: ReactNode;
   children: ReactNode;
 }) {
+  // The design chosen in Pengaturan > Desain (part of the shared prop `site`).
+  const design = useDesign();
+  const variant =
+    design.sidebar_variant === 'floating' || design.sidebar_variant === 'inset'
+      ? design.sidebar_variant
+      : 'sidebar';
+
   return (
     <SidebarProvider>
       <Head title={title} />
       {toaster}
       <LogoutConfirm appName={brand.name} onLogout={onLogout} />
       <AppSidebar
+        variant={variant}
         groups={groups}
         brand={brand}
         header={sidebarHeader}
@@ -124,7 +133,7 @@ export function AppShell({
         userMenuExtra={userMenuExtra}
       />
       <SidebarInset className="min-w-0">
-        <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 border-b bg-background/80 px-4 backdrop-blur md:px-6">
+        <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 rounded-t-[inherit] border-b bg-background/80 px-4 backdrop-blur md:px-6">
           <SidebarTrigger className="-ml-1" />
           <PageCrumbs groups={groups} title={title} />
           <div className="flex shrink-0 items-center gap-1">
@@ -154,7 +163,7 @@ export function AppShell({
         </header>
         <main
           aria-label={title}
-          className="flex w-full flex-1 flex-col gap-6 p-4 motion-safe:animate-in motion-safe:duration-300 motion-safe:fade-in sm:p-6 lg:p-8"
+          className={`flex w-full flex-1 flex-col gap-6 p-4 motion-safe:animate-in motion-safe:duration-300 motion-safe:fade-in sm:p-6 lg:p-8 ${design.content_width === 'boxed' ? 'mx-auto max-w-6xl' : ''}`}
         >
           {children}
         </main>

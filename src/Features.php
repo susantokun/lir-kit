@@ -27,6 +27,8 @@ final class Features
 
     public const LOCALE = 'locale';
 
+    public const DESIGN = 'design';
+
     /**
      * Name => short description (what the installer shows).
      *
@@ -41,6 +43,7 @@ final class Features
         self::SITE => 'Pengaturan situs (nama, logo, favicon)',
         self::LICENSE => 'License aplikasi',
         self::LOCALE => 'Pilihan bahasa per pengguna',
+        self::DESIGN => 'Desain aplikasi (warna, huruf, tata letak)',
     ];
 
     /**

@@ -3,6 +3,26 @@
 Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis dengan bagian
 **Backend**, **Frontend** (apakah perlu `vendor:publish --tag=lir-kit-js --force`), dan **Upgrade** (langkah khusus).
 
+## [0.6.0] - 2026-11-29: menu Desain
+
+### Backend
+- Baru: bagian `design` dengan `GET/PUT /lir-kit/design` (ability `lir-kit.manage`, tercatat di audit sebagai `ubah_desain`). Disimpan di tabel `lir_settings` kunci `design`; tanpa migrasi.
+- Config baru `design.*`: `color` (`LIR_THEME_COLOR`), `font`, `font_size`, `radius`, `appearance`, `sidebar_style`, `sidebar_variant`, `content_width`, `auth_layout`, `auth_background`. Semuanya kosong secara bawaan sehingga tampilan tidak berubah (daftar pilihan di README 6f).
+- `lir-kit:install` punya opsi `--color` dan menanyakan warna utama.
+- `LirKit::site()` bertambah kunci `design`; ada juga `LirKit::design()`. Garis atas email kode dan undangan mengikuti warna utama (tanpa warna tetap seperti sebelumnya).
+
+### Frontend
+- Perlu `vendor:publish --tag=lir-kit-js --force`. Berkas baru `design.ts`, `design-settings-card.tsx`, `design-options.tsx`, `theme-color.ts`, `theme-color-picker.tsx`, dan `layouts/auth-decoration.tsx`.
+- Halaman Desain: tema siap pakai, warna, jenis huruf dan ukuran teks, lengkung sudut, mode awal, warna dan bentuk menu samping, lebar isi, serta tata letak dan latar halaman masuk, dengan pratinjau langsung.
+- `AppShell` dan `AuthSplitLayout` menerapkan `site.design`; `AuthSplitLayout` punya tata letak panel kanan dan form di tengah. `AppSidebar` menerima prop opsional `variant`. `useAppearance()` memakai mode awal dari desain bila pengguna belum memilih.
+- Huruf selain Sistem dimuat dari Google Fonts, hanya bila dipilih.
+
+### Upgrade
+- `composer update susantokun/lir-kit` lalu `vendor:publish --tag=lir-kit-js --force`. Proyek dengan batas versi `0.x` lama perlu menaikkannya: `composer require susantokun/lir-kit:^0.6`.
+- Menu Desain: `config/nav.ts` dan halaman starter milik proyek tidak diperbarui otomatis. Salin `pages/settings/design.tsx`, buat rute `settings/design`, lalu tambahkan di `nav.ts` baris menu `{ href: '/settings/design', label: t('Desain'), icon: PaintbrushIcon }`, juga `'/settings/design': 'lir-kit.manage'` di `REQUIRES` dan `'/settings/design': 'design'` di `FEATURE`.
+- Pastikan prop `site` dibagikan (`LirKit::site()`), karena desain dibawa di dalamnya.
+- Aplikasi dengan CSP ketat perlu mengizinkan `fonts.googleapis.com` dan `fonts.gstatic.com`, atau tidak memakai huruf Google.
+
 ## [0.5.0] - 2026-11-29: pilihan bahasa per pengguna
 
 ### Backend
@@ -22,7 +42,7 @@ Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis d
 - Starter milik proyek: salin `pages/settings/appearance.tsx` (atau tambahkan `<LanguageCard />`) bila ingin pilihan bahasa di halaman Tampilan.
 - Tidak ingin fitur ini: setel `features.locale` ke `false`.
 
-## [0.4.1] -2026-11-29: toast bawaan dan loading saat unggah
+## [0.4.1] - 2026-11-29: toast bawaan dan loading saat unggah
 
 ### Backend
 - Tidak ada perubahan.

@@ -62,6 +62,7 @@ php artisan lir-kit:install --only=otp,audit --starter         # tanpa tanya (un
 | `site` | nama, logo, favicon | |
 | `license` | license aplikasi | perintah `lir-kit:license-check`; tetap tidak membatasi apa pun sebelum `license.enforce` |
 | `locale` | pilihan bahasa per pengguna | tidak mengubah apa pun sebelum ada yang memilih bahasa (bagian 6e) |
+| `design` | desain aplikasi (warna, huruf, sudut, sidebar, halaman masuk) di Pengaturan > Desain | warna dari `design.color` saat pemasangan tetap berlaku walau bagiannya mati (bagian 6f) |
 
 Bagian yang dimatikan **tidak mendaftarkan rute dan perintah artisan** (jawabannya 404, bukan 403). Menunya hilang di starter bila Anda membagikan prop `features`
 (`'features' => fn () => \Lir\Kit\LirKit::features()` di middleware Inertia); tanpa prop itu semua menu tampil. Mode "OTP saja" yang pernah tersimpan diabaikan bila `otp` dimatikan.
@@ -276,6 +277,40 @@ Pemilih bahasa muncul sendiri di menu akun (`AppShell`) dan di halaman masuk (`A
 - **Bahasa lain:** tambahkan di config `locales`, lalu sediakan terjemahannya lewat `addTranslations()` dan `lang/<kode>.json`. Teks yang belum diterjemahkan tampil dalam Bahasa Indonesia.
 - **Sudah punya i18n sendiri:** biarkan `t()` di `adapters.ts` memakai milik Anda, atau matikan bagian `locale`.
 
+## 6f. Desain aplikasi
+
+Tiap proyek bisa punya tampilannya sendiri. Admin (ability `lir-kit.manage`) mengaturnya di **Pengaturan > Desain** (`<DesignSettingsCard />` dari `@/lir-kit/design-settings-card`;
+starter: `pages/settings/design.tsx`). Perubahan langsung terlihat sebelum disimpan. **Tema siap pakai** (Korporat, Modern, Segar, Elegan, Berani) mengisi semua pengaturan sekali klik.
+
+| Kunci config `design.*` | Pilihan |
+|---|---|
+| `color` | `blue`, `green`, `teal`, `violet`, `rose`, `red`, `orange`, `#rrggbb`, atau `default` |
+| `font` | `system`, `inter`, `jakarta`, `poppins`, `nunito` |
+| `font_size` | `small`, `normal`, `large` |
+| `radius` | `none`, `small`, `medium`, `large` |
+| `appearance` | `light`, `dark`, `system`: mode awal bagi yang belum memilih sendiri |
+| `sidebar_style` | `plain`, `tinted`, `dark`, `brand` |
+| `sidebar_variant` | `sidebar`, `floating`, `inset` |
+| `content_width` | `full`, `boxed` |
+| `auth_layout` | `split`, `split-right`, `centered` |
+| `auth_background` | `dots`, `grid`, `aurora`, `plain` |
+
+Semua bawaannya `null`, artinya halaman memakai tampilannya sendiri. Nilai di config adalah bawaan pemasangan; admin boleh menimpanya, dan pilihan **Bawaan** kembali ke config.
+
+**Warna saat pemasangan:**
+
+```bash
+php artisan lir-kit:install --color=blue          # atau --color="#0ea5e9"; tanpa --color, installer bertanya
+```
+
+Nilainya disimpan di `config/lir-kit.php` (`design.color`); `LIR_THEME_COLOR` di `.env` didahulukan. Pengaturan lain diisi langsung di config. Bila config di-cache, jalankan `php artisan config:clear`.
+
+> **Google Fonts:** selain `system`, huruf dimuat peramban pengunjung dari `fonts.googleapis.com` (permintaan ke pihak ketiga). Untuk aplikasi tertutup, tanpa internet, atau dengan CSP ketat,
+> pakai `system` atau biarkan kosong.
+
+Syaratnya prop `site` dibagikan (`LirKit::site()`, lihat 6c) dan halaman memakai `AppShell` atau `AuthSplitLayout`. Untuk bingkai buatan sendiri, panggil `useDesign()` dari `@/lir-kit/design`
+(mengembalikan desain yang berlaku; huruf, warna, dan sudut diterapkan otomatis). Warna utama juga dipakai pada garis atas email kit. Untuk kode warna sendiri, warna teks tombol dipilih otomatis,
+tetapi periksa sendiri warna yang sangat terang di mode terang.
 ## 7. Sesuaikan tampilan ke aplikasi Anda: `adapters.ts`
 
 `resources/js/lir-kit/adapters.ts` adalah **satu-satunya** file kit yang sebaiknya Anda ubah: isi `t()` dengan sistem terjemahan Anda,

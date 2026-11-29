@@ -118,7 +118,8 @@ composer require susantokun/lir-kit
 php artisan lir-kit:install --starter
 ```
 
-Installer menanyakan bagian yang mau dipakai (login OTP, email, menu, pengguna dan peran, audit, situs, license, bahasa).
+Installer menanyakan bagian yang mau dipakai (login OTP, email, menu, pengguna dan peran, audit, situs, license, bahasa, desain) dan **warna utama** proyek.
+Tanpa ditanya soal warna: `--color=blue` atau `--color="#0ea5e9"`. Warna, huruf, sidebar, dan halaman masuk bisa diatur nanti di **Pengaturan > Desain** (ada tema siap pakai).
 Tanpa pertanyaan: tambahkan `--all`, atau pilih sendiri, misalnya `--only=otp,audit`. Boleh dijalankan lagi untuk mengubah pilihan.
 
 Installer **tidak** mengerjakan semuanya. Lanjutkan [PENERAPAN](PENERAPAN.md) bagian A, langkah 2 sampai 9:

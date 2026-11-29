@@ -79,7 +79,7 @@ class LoginCodeEmail
             'subject' => strtr(filled($custom['subject']) ? $custom['subject'] : $default['subject'], $values),
             'body' => strtr(filled($custom['body']) ? $custom['body'] : $default['body'], $values),
             'code' => $code,
-            'accent' => '#2563eb',
+            'accent' => app(DesignSettings::class)->mailAccent(),
             'app' => (string) config('app.name'),
         ];
     }

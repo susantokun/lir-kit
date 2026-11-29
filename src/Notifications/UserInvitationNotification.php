@@ -4,6 +4,7 @@ namespace Lir\Kit\Notifications;
 
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use Lir\Kit\Services\DesignSettings;
 
 /**
  * The email that invites a new user: where to sign in and, when signing in with an emailed code is not on,
@@ -48,7 +49,7 @@ class UserInvitationNotification extends Notification
             'title' => __('Anda diundang'),
             'body' => implode("\n\n", $lines),
             'code' => null,
-            'accent' => '#2563eb',
+            'accent' => app(DesignSettings::class)->mailAccent(),
             'app' => $app,
         ];
 

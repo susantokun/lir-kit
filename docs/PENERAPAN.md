@@ -29,7 +29,7 @@ Installer menampilkan daftar bagian (login OTP, email, menu, pengguna dan peran,
 menjalankan `migrate`, menyalin komponen React, dan (bila Anda setuju) hanya halaman starter milik bagian yang dipilih. Di akhir ia mencetak langkah manual
 yang relevan (Gate, `share()`, dan lainnya). Aman diulang untuk mengubah pilihan.
 
-Tanpa pertanyaan (skrip, CI): `php artisan lir-kit:install --only=otp,audit --starter` atau `--all`. Opsi lain: `--no-migrate`, `--no-js`, `--force`.
+Tanpa pertanyaan (skrip, CI): `php artisan lir-kit:install --only=otp,audit --starter` atau `--all`. Opsi lain: `--color=blue` (warna utama, README 6f), `--no-migrate`, `--no-js`, `--force`.
 Bagian yang dimatikan tidak mendaftarkan rute dan perintahnya (404). `otp` otomatis membawa `mail`.
 
 Langkah manual di bawah tetap berlaku; installer hanya menggantikan perintah publish dan pemilihan bagian.

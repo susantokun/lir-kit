@@ -115,7 +115,7 @@ Route::middleware(['web', HandleInertiaRequests::class])->group(function () {
         Route::get('akses/peran', fn () => Inertia::render('access/roles'));
         Route::get('akses/audit', fn () => Inertia::render('access/audit'));
         Route::redirect('settings', '/settings/site');
-        foreach (['site', 'login-method', 'mail', 'menu', 'license', 'profile', 'security', 'appearance'] as $page) {
+        foreach (['site', 'design', 'login-method', 'mail', 'menu', 'license', 'profile', 'security', 'appearance'] as $page) {
             Route::get('settings/'.$page, fn () => Inertia::render('settings/'.$page))->name('playground.settings.'.$page);
         }
 

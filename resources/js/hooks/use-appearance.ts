@@ -19,7 +19,9 @@ function stored(): Appearance {
         return 'light';
     }
 
-    const value = localStorage.getItem(KEY);
+    // Without a pick of their own, people get the default set in Pengaturan > Desain (see design.ts).
+    const value =
+        localStorage.getItem(KEY) ?? document.documentElement.dataset.lirAppearance;
 
     return value === 'dark' || value === 'system' ? value : 'light';
 }

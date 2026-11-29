@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Lir\Kit\Models\MenuSetting;
 use Lir\Kit\Services\Access;
+use Lir\Kit\Services\DesignSettings;
 use Lir\Kit\Services\Locales;
 use Lir\Kit\Services\LoginMethod;
 use Lir\Kit\Services\SiteSettings;
@@ -83,11 +84,30 @@ class LirKit
     /**
      * How the site presents itself (Pengaturan > Situs), to share with every page, also the sign-in ones (e.g. as the
      * Inertia prop `site`): the name (the app's own name until one is saved), a short line, a contact email, and the
-     * URLs of the logo and favicon (null until uploaded).
+     * URLs of the logo and favicon (null until uploaded), and the design (see design()), which the kit's page frames apply.
      *
-     * @return array{name: string, tagline: ?string, contact_email: ?string, logo: ?string, favicon: ?string}
+     * @return array{name: string, tagline: ?string, contact_email: ?string, logo: ?string, favicon: ?string, design: array<string, ?string>}
      */
     public static function site(): array
+    {
+        return self::identity() + ['design' => self::design()];
+    }
+
+    /**
+     * How the application looks (Pengaturan > Desain, falling back to config 'lir-kit.design'). Already part of site().
+     * A null setting means the page keeps its own look.
+     *
+     * @return array<string, ?string>
+     */
+    public static function design(): array
+    {
+        return app(DesignSettings::class)->effective();
+    }
+
+    /**
+     * @return array{name: string, tagline: ?string, contact_email: ?string, logo: ?string, favicon: ?string}
+     */
+    private static function identity(): array
     {
         if (! Features::enabled(Features::SITE)) {
             return ['name' => (string) config('app.name'), 'tagline' => null, 'contact_email' => null, 'logo' => null, 'favicon' => null];

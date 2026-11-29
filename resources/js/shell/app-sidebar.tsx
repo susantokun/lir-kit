@@ -340,6 +340,7 @@ export function AppSidebar({
   user,
   userLinks,
   userMenuExtra,
+  variant = 'sidebar',
 }: {
   groups: KitNavGroup[];
   brand: ShellBrand;
@@ -347,11 +348,12 @@ export function AppSidebar({
   user: ShellUser | null;
   userLinks?: UserMenuLink[];
   userMenuExtra?: ReactNode;
+  variant?: 'sidebar' | 'floating' | 'inset';
 }) {
   const path = usePage().url.split('?')[0];
 
   return (
-    <Sidebar collapsible="icon">
+    <Sidebar collapsible="icon" variant={variant}>
       <SidebarHeader>{header ?? <BrandHeader brand={brand} />}</SidebarHeader>
       <SidebarContent>
         {groups.map((group) => (

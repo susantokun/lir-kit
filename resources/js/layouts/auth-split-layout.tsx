@@ -3,6 +3,8 @@ import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { BrandMark } from '../shell/brand-mark';
 import { LanguageSwitch } from '../shell/language';
+import { useDesign } from '../design';
+import { AuthDecoration } from './auth-decoration';
 
 /** Entrance animation for each block of an auth page; give blocks a growing delay with enter(). */
 export const enter = (delay: number) => ({ animationDelay: `${delay}ms` });
@@ -20,8 +22,9 @@ export type AuthBrand = {
 };
 
 /**
- * The sign-in frame: a branded panel on the left (hidden on small screens, where the brand sits above the form)
- * and the form on the right. Every auth page of the starter uses it, so the whole flow looks the same.
+ * The sign-in frame: a branded panel beside the form (hidden on small screens, where the brand sits above the form),
+ * or the form alone in the middle, as chosen in Pengaturan > Desain. Every auth page of the starter uses it, so the
+ * whole flow looks the same.
  */
 export function AuthSplitLayout({
   brand,
@@ -33,23 +36,44 @@ export function AuthSplitLayout({
   title: string;
   children: ReactNode;
 }) {
+  // The design chosen in Pengaturan > Desain (part of the shared prop `site`).
+  const design = useDesign();
+  const centered = design.auth_layout === 'centered';
+  const reversed = design.auth_layout === 'split-right';
+  const background = design.auth_background ?? 'dots';
+
+  if (centered) {
+    return (
+      <>
+        <Head title={title} />
+        <main className="relative flex min-h-screen flex-col items-center justify-center gap-6 overflow-hidden bg-muted/40 p-4 py-16 sm:p-10 sm:py-16">
+          <AuthDecoration variant={background} onPage />
+          <LanguageSwitch className="absolute top-3 right-3" />
+          <div className={`relative flex items-center gap-3 text-lg font-semibold ${ENTER}`}>
+            <BrandMark src={brand.logo} className="size-9" />
+            {brand.name}
+          </div>
+          <div className="relative flex w-full max-w-md flex-col gap-7 rounded-2xl border bg-card p-7 shadow-lg sm:p-9">
+            {children}
+          </div>
+          {brand.tagline && (
+            <p className="relative max-w-md text-center text-sm text-muted-foreground">
+              {brand.tagline}
+            </p>
+          )}
+        </main>
+      </>
+    );
+  }
+
   return (
     <>
       <Head title={title} />
       <div className="grid min-h-screen lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
-        <aside className="relative hidden overflow-hidden bg-primary p-12 text-primary-foreground lg:flex lg:flex-col lg:justify-between">
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-0 [background-image:radial-gradient(currentColor_1px,transparent_1px)] [background-size:22px_22px] opacity-15"
-          />
-          <div
-            aria-hidden
-            className="animate-float-slow pointer-events-none absolute -top-24 -right-16 size-96 rounded-full bg-white/15 blur-3xl"
-          />
-          <div
-            aria-hidden
-            className="animate-float-slower pointer-events-none absolute -bottom-32 -left-20 size-[28rem] rounded-full bg-black/20 blur-3xl"
-          />
+        <aside
+          className={`relative hidden overflow-hidden bg-primary p-12 text-primary-foreground lg:flex lg:flex-col lg:justify-between ${reversed ? 'lg:order-last' : ''}`}
+        >
+          <AuthDecoration variant={background} />
 
           <div
             className={`relative flex items-center gap-2.5 text-lg font-semibold ${ENTER}`}

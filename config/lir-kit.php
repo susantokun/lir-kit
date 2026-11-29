@@ -8,7 +8,7 @@ return [
     |   menu    : editor menu                              access : pengguna, peran, hak akses
     |   audit   : log audit                                site   : pengaturan situs
     |   license : license aplikasi (tetap tidak membatasi apa pun sebelum `license.enforce` dinyalakan)
-    |   locale  : pilihan bahasa per pengguna
+    |   locale  : pilihan bahasa per pengguna            design : desain aplikasi
     | Tabel `lir_*` tetap dibuat oleh migrasi walau bagiannya dimatikan (kosong dan tidak berbahaya).
     */
     'features' => [
@@ -20,6 +20,7 @@ return [
         'site' => true,
         'license' => true,
         'locale' => true,
+        'design' => true,
     ],
 
     /*
@@ -30,6 +31,35 @@ return [
 
     // True = pilihan pengguna diterapkan ke semua rute grup `web`. Matikan bila ingin memasang middleware `lir.locale` sendiri.
     'locale_middleware' => true,
+
+    /*
+    | Desain bawaan aplikasi ini. Admin bisa menggantinya di Pengaturan > Desain.
+    |   color : warna utama: blue, green, teal, violet, rose, red, orange, kode "#rrggbb", atau "default".
+    |           Kosong atau "default" = warna dari CSS aplikasi sendiri.
+    |           Diisi lewat `php artisan lir-kit:install --color=blue`, di sini, atau LIR_THEME_COLOR di .env.
+    | Pengaturan lain bernilai null = tampilan bawaan halaman:
+    |   font            : system, inter, jakarta, poppins, nunito (selain system dimuat dari Google Fonts)
+    |   font_size       : small, normal, large
+    |   radius          : none, small, medium, large (kelengkungan sudut)
+    |   appearance      : light, dark, system (mode awal bagi yang belum memilih)
+    |   sidebar_style   : plain, tinted, dark, brand
+    |   sidebar_variant : sidebar, floating, inset
+    |   content_width   : full, boxed
+    |   auth_layout     : split, split-right, centered
+    |   auth_background : dots, grid, aurora, plain
+    */
+    'design' => [
+        'color' => env('LIR_THEME_COLOR'),
+        'font' => null,
+        'font_size' => null,
+        'radius' => null,
+        'appearance' => null,
+        'sidebar_style' => null,
+        'sidebar_variant' => null,
+        'content_width' => null,
+        'auth_layout' => null,
+        'auth_background' => null,
+    ],
 
     /*
     | Model pengguna dan nama guard yang dipakai untuk masuk dengan kode email.

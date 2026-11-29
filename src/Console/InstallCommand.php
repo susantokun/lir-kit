@@ -5,9 +5,12 @@ namespace Lir\Kit\Console;
 use Illuminate\Console\Command;
 use Illuminate\Filesystem\Filesystem;
 use Lir\Kit\Features;
+use Lir\Kit\Support\ThemeColor;
 
 use function Laravel\Prompts\confirm;
 use function Laravel\Prompts\multiselect;
+use function Laravel\Prompts\select;
+use function Laravel\Prompts\text;
 
 /**
  * Chooses which parts of the kit this application uses, then sets it up: writes `features` into config/lir-kit.php,
@@ -17,8 +20,9 @@ use function Laravel\Prompts\multiselect;
 class InstallCommand extends Command
 {
     protected $signature = 'lir-kit:install
-        {--only= : Bagian yang dipasang, dipisah koma (otp,mail,menu,access,audit,site,license,locale)}
+        {--only= : Bagian yang dipasang, dipisah koma (otp,mail,menu,access,audit,site,license,locale,design)}
         {--all : Pasang semua bagian}
+        {--color= : Warna utama (blue,green,teal,violet,rose,red,orange, "#rrggbb", atau default)}
         {--starter : Terbitkan halaman starter untuk bagian yang dipilih}
         {--no-migrate : Jangan jalankan migrasi}
         {--no-js : Jangan salin komponen React}
@@ -45,10 +49,17 @@ class InstallCommand extends Command
         Features::AUDIT => ['pages/access/audit.tsx'],
         Features::SITE => ['pages/settings/site.tsx'],
         Features::LICENSE => ['pages/settings/license.tsx'],
+        Features::DESIGN => ['pages/settings/design.tsx'],
     ];
 
     public function handle(Filesystem $files): int
     {
+        if ($this->option('color') !== null && ThemeColor::normalize($this->option('color')) === null) {
+            $this->components->error('Warna tidak dikenal. Pilihan: '.implode(', ', array_keys(ThemeColor::PRESETS)).', default, atau kode seperti "#1d4ed8".');
+
+            return self::FAILURE;
+        }
+
         $chosen = $this->chosen();
 
         if ($chosen === null) {
@@ -63,6 +74,10 @@ class InstallCommand extends Command
 
         if (! $this->writeConfig($files, $features)) {
             return self::FAILURE;
+        }
+
+        if (($color = $this->chosenColor()) !== null) {
+            $this->writeColor($files, $color);
         }
 
         // The rest of this run sees the choice too.
@@ -125,6 +140,94 @@ class InstallCommand extends Command
             default: array_keys(array_filter($current)),
             hint: 'Spasi untuk memilih, Enter untuk lanjut. Bisa diubah lagi dengan menjalankan perintah ini.',
         ));
+    }
+
+    /**
+     * The color from --color, or from the question; null leaves the setting as it is (also without anyone to ask).
+     */
+    private function chosenColor(): ?string
+    {
+        if ($this->option('color') !== null) {
+            return ThemeColor::normalize($this->option('color'));
+        }
+
+        if (! $this->input->isInteractive() || $this->option('all') || $this->option('only') !== null) {
+            return null;
+        }
+
+        $current = ThemeColor::configured() ?? ThemeColor::DEFAULT;
+        $options = [ThemeColor::DEFAULT => 'Bawaan (warna dari CSS aplikasi)'];
+
+        foreach (ThemeColor::PRESETS as $name => $hex) {
+            $options[$name] = ucfirst($name).' ('.$hex.')';
+        }
+
+        $options['custom'] = 'Kode warna sendiri';
+
+        $choice = (string) select(
+            label: 'Warna utama aplikasi?',
+            options: $options,
+            default: isset($options[$current]) ? $current : 'custom',
+            scroll: count($options),
+            hint: 'Admin masih bisa menggantinya di Pengaturan > Desain.',
+        );
+
+        if ($choice === 'custom') {
+            $choice = text(
+                label: 'Kode warna',
+                placeholder: '#1d4ed8',
+                default: str_starts_with($current, '#') ? $current : '',
+                validate: fn (string $value) => str_starts_with($value, '#') && ThemeColor::normalize($value) !== null ? null : 'Tulis seperti #1d4ed8.',
+            );
+        }
+
+        return ThemeColor::normalize($choice);
+    }
+
+    private function writeColor(Filesystem $files, string $color): void
+    {
+        $path = config_path('lir-kit.php');
+        $updated = self::applyColorToConfig($files->get($path), $color);
+
+        if ($updated === null) {
+            $this->components->warn("Warna belum disimpan. Tambahkan ke .env: LIR_THEME_COLOR=\"{$color}\"");
+
+            return;
+        }
+
+        $files->put($path, $updated);
+        config(['lir-kit.design.color' => $color]);
+        $this->components->info("config/lir-kit.php: warna utama \"{$color}\" disimpan (LIR_THEME_COLOR di .env tetap didahulukan).");
+    }
+
+    /**
+     * The config file's text with the design color set (the line, or the whole `design` group, is added when a config
+     * published earlier has none); null when the text is not a config array it can go into. LIR_THEME_COLOR keeps winning.
+     */
+    public static function applyColorToConfig(string $contents, string $color): ?string
+    {
+        $color = ThemeColor::normalize($color);
+
+        if ($color === null) {
+            return null;
+        }
+
+        $line = "'color' => env('LIR_THEME_COLOR', '{$color}'),";
+        $existing = "/'color'\s*=>\s*env\('LIR_THEME_COLOR'[^\r\n]*,/";
+
+        if (preg_match($existing, $contents) === 1) {
+            return preg_replace_callback($existing, fn () => $line, $contents, 1);
+        }
+
+        if (preg_match("/'design'\s*=>\s*\[\R/", $contents) === 1) {
+            return preg_replace_callback("/'design'\s*=>\s*\[\R/", fn (array $m) => $m[0].'        '.$line."\n", $contents, 1);
+        }
+
+        if (preg_match('/return \[\R/', $contents) === 1) {
+            return preg_replace_callback('/return \[\R/', fn (array $m) => $m[0]."    'design' => [\n        {$line}\n    ],\n\n", $contents, 1);
+        }
+
+        return null;
     }
 
     private function wantsStarter(): bool

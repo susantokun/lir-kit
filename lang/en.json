@@ -4,6 +4,7 @@
     "Email uji dikirim ke :email.": "Test email sent to :email.",
     "Halo {nama},\n\nGunakan kode di bawah ini untuk masuk ke {aplikasi}. Kode berlaku {menit} menit dan hanya bisa dipakai sekali.\n\nJika bukan Anda yang meminta kode ini, abaikan email ini dan jangan bagikan kode kepada siapa pun.": "Hello {nama},\n\nUse the code below to sign in to {aplikasi}. The code is valid for {menit} minutes and can be used once.\n\nIf you did not ask for this code, ignore this email and do not share the code with anyone.",
     "Bagian tidak bisa berada di dalam bagian atau folder lain.": "A section cannot sit inside another section or folder.",
+    "Warna harus salah satu pilihan atau kode seperti #1d4ed8.": "The color must be one of the choices or a code like #1d4ed8.",
     "Bahasa ini tidak tersedia.": "This language is not available.",
     "Jenis menu harus tautan atau folder.": "The menu kind must be a link or a folder.",
     "Jika email terdaftar, kode baru sudah dikirim.": "If the email is registered, a new code has been sent.",

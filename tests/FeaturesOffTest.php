@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Artisan;
 use Lir\Kit\Contracts\LoginHooks;
 use Lir\Kit\Features;
 use Lir\Kit\LirKit;
+use Lir\Kit\Services\DesignSettings;
 use Lir\Kit\Models\AuditLog;
 use Lir\Kit\Services\LoginMethod;
 use Lir\Kit\Tests\TestCase;
@@ -53,7 +54,7 @@ it('falls back to the password whatever mode was saved', function () {
 it('shares quiet defaults for the parts that are off', function () {
     expect(LirKit::features())->each->toBeFalse()
         ->and(LirKit::menuOverrides())->toBe([])
-        ->and(LirKit::site())->toBe(['name' => 'Contoh App', 'tagline' => null, 'contact_email' => null, 'logo' => null, 'favicon' => null])
+        ->and(LirKit::site())->toBe(['name' => 'Contoh App', 'tagline' => null, 'contact_email' => null, 'logo' => null, 'favicon' => null, 'design' => array_fill_keys(DesignSettings::keys(), null)])
         ->and(LirKit::license()['read_only'])->toBeFalse();
 });
 

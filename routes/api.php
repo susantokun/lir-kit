@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use Lir\Kit\Features;
 use Lir\Kit\Http\Controllers\AuditLogController;
+use Lir\Kit\Http\Controllers\DesignSettingsController;
 use Lir\Kit\Http\Controllers\LicenseController;
 use Lir\Kit\Http\Controllers\LoginSettingsController;
 use Lir\Kit\Http\Controllers\MailSettingsController;
@@ -52,6 +53,11 @@ Route::middleware(config('lir-kit.routes.api_middleware'))->prefix(config('lir-k
     if (Features::enabled(Features::SITE)) {
         Route::get('site', [SiteSettingsController::class, 'show'])->name('site.show');
         Route::post('site', [SiteSettingsController::class, 'update'])->middleware('throttle:30,1')->name('site.update');
+    }
+
+    if (Features::enabled(Features::DESIGN)) {
+        Route::get('design', [DesignSettingsController::class, 'show'])->name('design.show');
+        Route::put('design', [DesignSettingsController::class, 'update'])->name('design.update');
     }
 
     if (Features::enabled(Features::LICENSE)) {
