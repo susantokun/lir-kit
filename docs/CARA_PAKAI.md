@@ -1,0 +1,216 @@
+# Cara pakai lir-kit (contekan)
+
+Buka halaman ini bila lupa. Cari situasi Anda, lalu jalankan perintahnya berurutan.
+
+| Saya mau... | Buka bagian |
+|---|---|
+| Mengubah atau menambah fitur kit | [1. Mengembangkan kit](#1-mengembangkan-kit) |
+| Merilis versi baru | [2. Merilis versi](#2-merilis-versi) |
+| Memasang kit di proyek baru | [3. Pasang di proyek baru](#3-pasang-di-proyek-baru) |
+| Memasang kit di proyek yang sudah berjalan | [4. Pasang di proyek berjalan](#4-pasang-di-proyek-berjalan) |
+| Memperbarui kit di suatu proyek | [5. Update di proyek](#5-update-di-proyek) |
+| Mengatasi error | [6. Kalau bermasalah](#6-kalau-bermasalah) |
+
+Rujukan lengkap: [README](../README.md) (fitur dan konfigurasi), [PENERAPAN](PENERAPAN.md) (langkah pasang dengan checklist), [CHANGELOG](../CHANGELOG.md) (perubahan per versi).
+
+## Ingat dulu
+
+- Ubah kit **di repo lir-kit ini**, bukan di proyek pemakai.
+- Backend ada di `vendor/` proyek dan ikut `composer update`. Komponen React **disalin** ke `resources/js/lir-kit` dan harus diterbitkan ulang bila berubah.
+- Di folder `resources/js/lir-kit` milik proyek, ubah hanya `adapters.ts`.
+- Halaman starter (`pages/`, `layouts/app-layout.tsx`, `config/brand.ts`, `config/nav.ts`) disalin sekali dan menjadi milik proyek.
+
+---
+
+## 1. Mengembangkan kit
+
+Pertama kali di komputer baru:
+
+```powershell
+composer install
+```
+
+```powershell
+pnpm install
+```
+
+```powershell
+composer build
+```
+
+Setiap mau bekerja (backend dan Vite sekaligus):
+
+```powershell
+composer run dev
+```
+
+Buka <http://127.0.0.1:8000>.
+
+| Akun | Kata sandi | Kegunaan |
+|---|---|---|
+| `demo@lir-kit.test` | `password` | akun demo |
+| `nonaktif@lir-kit.test` | `password` | mencoba akun yang tidak boleh masuk |
+
+Di playground, kode OTP tampil di layar dan kode 2FA demo adalah `123456`.
+
+Tempat mengubah:
+
+| Yang diubah | Folder |
+|---|---|
+| PHP (rute, controller, model, layanan) | `src/`, `routes/` |
+| Skema database | `database/migrations/` (**selalu file baru**, jangan ubah yang lama) |
+| Konfigurasi | `config/lir-kit.php` (kunci baru wajib punya nilai bawaan) |
+| Komponen React | `resources/js/` |
+| Halaman starter | `stubs/starter/` |
+| Terjemahan Inggris | `lang/en.json` (server), `resources/js/lang.en.json` (React) |
+| Tes | `tests/` |
+
+Sebelum commit, keduanya harus bersih:
+
+```powershell
+vendor/bin/pest
+```
+
+```powershell
+pnpm types:check
+```
+
+Format commit: `Prefix(scope): deskripsi`, misalnya `Feat(menu): tambah bagian menu buatan sendiri di editor`.
+Tanpa `Co-Authored-By`. Scope: `kit`, `auth`, `mail`, `menu`, `playground`, `docs`.
+
+---
+
+## 2. Merilis versi
+
+Hanya perlu bila perubahan ikut terpasang ke proyek lain. Perubahan di `workbench/`, `tests/`, atau dokumentasi saja tidak perlu rilis.
+
+1. Tentukan nomor versi: perbaikan menaikkan patch (`0.4.1`), fitur baru yang kompatibel menaikkan minor (`0.5.0`).
+   Selama masih `0.x`, perubahan yang memecah kompatibilitas juga menaikkan minor dan ditandai jelas di **Upgrade**.
+2. Tulis catatannya di paling atas `CHANGELOG.md` (bagian Backend, Frontend, Tooling bila ada, Upgrade).
+3. Jalankan tes dan cek tipe (bagian 1), lalu commit.
+4. Dorong, buat tag, dorong tag. Contoh untuk `0.4.1` (ganti nomornya):
+
+```powershell
+git push origin main
+```
+
+```powershell
+git tag v0.4.1
+```
+
+```powershell
+git push origin v0.4.1
+```
+
+Packagist membaca tag baru secara otomatis. Tag yang sudah terbit **jangan dipindahkan**; bila ada yang salah, rilis patch baru.
+
+---
+
+## 3. Pasang di proyek baru
+
+Jalankan di folder proyek tujuan:
+
+```powershell
+composer require susantokun/lir-kit
+```
+
+```powershell
+php artisan lir-kit:install --starter
+```
+
+Installer menanyakan bagian yang mau dipakai (login OTP, email, menu, pengguna dan peran, audit, situs, license).
+Tanpa pertanyaan: tambahkan `--all`, atau pilih sendiri, misalnya `--only=otp,audit`. Boleh dijalankan lagi untuk mengubah pilihan.
+
+Installer **tidak** mengerjakan semuanya. Lanjutkan [PENERAPAN](PENERAPAN.md) bagian A, langkah 2 sampai 9:
+
+- [ ] Fortify: arahkan view ke halaman starter
+- [ ] Gate `lir-kit.manage` (tanpa ini layar pengaturan 403)
+- [ ] Trait `HasLirRoles` di model User
+- [ ] Prop di `share()` middleware Inertia
+- [ ] Superadmin pertama: `php artisan lir-kit:grant email@anda.co.id`
+- [ ] Sesuaikan `brand.ts`, `nav.ts`, `adapters.ts`, dan impor CSS starter
+
+> Berkas yang sudah ada **dilewati**. Kit juga butuh shadcn **base-nova (Base UI)**, sedangkan starter kit React Laravel memakai Radix.
+> Baca peringatan di [PENERAPAN](PENERAPAN.md) langkah A1 sebelum memasang.
+
+---
+
+## 4. Pasang di proyek berjalan
+
+Cadangkan database dan buat branch baru dulu. **Jangan** langsung menerbitkan starter.
+
+```powershell
+composer require susantokun/lir-kit
+```
+
+```powershell
+php artisan lir-kit:install
+```
+
+Pilih hanya bagian yang dibutuhkan. Saat ditanya soal halaman starter, **jawab tidak** (pilihan bawaannya ya).
+Lanjutkan [PENERAPAN](PENERAPAN.md) bagian B: Gate, `LoginHooks` (aturan akun nonaktif, SSO, sesi, 2FA), lalu nyalakan fitur satu per satu.
+
+---
+
+## 5. Update di proyek
+
+1. Baca bagian **Upgrade** di [CHANGELOG](../CHANGELOG.md) untuk **setiap versi** yang dilewati.
+2. Cek versi terpasang:
+
+```powershell
+composer show susantokun/lir-kit
+```
+
+3. Ambil versi baru. Bila masih di seri yang sama (misalnya `0.4.0` ke `0.4.1`):
+
+```powershell
+composer update susantokun/lir-kit
+```
+
+Bila naik seri (misalnya dari `0.2` atau `0.3` ke `0.4`), `composer update` saja tidak cukup:
+
+```powershell
+composer require susantokun/lir-kit:^0.4
+```
+
+4. Jalankan migrasi:
+
+```powershell
+php artisan migrate
+```
+
+5. Bila CHANGELOG menyebut komponen React berubah, commit dulu pekerjaan Anda, lalu terbitkan ulang:
+
+```powershell
+php artisan vendor:publish --tag=lir-kit-js --force
+```
+
+6. Tinjau perubahan dan kembalikan penyesuaian di `adapters.ts` yang tertimpa:
+
+```powershell
+git diff resources/js/lir-kit
+```
+
+7. Uji:
+
+```powershell
+php artisan test
+```
+
+```powershell
+pnpm run build
+```
+
+Halaman starter tidak ikut diperbarui. Bila ada perbaikan starter yang diinginkan, salin dari `vendor/susantokun/lir-kit/stubs/starter` secara manual.
+
+---
+
+## 6. Kalau bermasalah
+
+Masalah di proyek pemakai ada di tabel [Masalah umum](PENERAPAN.md#masalah-umum). Masalah di playground:
+
+| Gejala | Solusi |
+|---|---|
+| Error 500 `Target [Inertia\Ssr\Gateway] is not instantiable` | Cek folder `vendor/orchestra/testbench-core/laravel/vendor`. Bila berupa folder biasa yang **kosong**, hapus, lalu `composer run prepare` |
+| Perubahan React tidak tampil | Pastikan Vite jalan (`composer run dev`, atau `pnpm dev` di terminal kedua) |
+| Data demo kacau atau migrasi baru belum masuk | Jalankan ulang `composer build` |

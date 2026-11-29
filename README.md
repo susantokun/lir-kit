@@ -9,6 +9,8 @@ Paket Laravel + Inertia + React yang berisi tiga fitur siap pakai:
 3. **Editor menu sidebar**: ganti judul dan ikon, ubah urutan, sembunyikan, tambah tautan atau folder sendiri
    (sampai tiga level) serta bagian menu baru, per tenant bila aplikasi Anda multi-tenant.
 
+Lupa perintahnya? Buka [contekan cara pakai](docs/CARA_PAKAI.md): mengembangkan kit, merilis, memasang, dan memperbarui.
+
 Di kode kit, teks sumber ditulis Bahasa Indonesia (`__()` dan `t()`); terjemahan Inggris ikut dikirim.
 
 ## Isi paket
