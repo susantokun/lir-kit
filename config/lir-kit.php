@@ -9,6 +9,7 @@ return [
     |   audit   : log audit                                site   : pengaturan situs
     |   license : license aplikasi (tetap tidak membatasi apa pun sebelum `license.enforce` dinyalakan)
     |   locale  : pilihan bahasa per pengguna            design : desain aplikasi
+    |   sso     : masuk dengan SSO (tetap tersembunyi sampai diatur)
     | Tabel `lir_*` tetap dibuat oleh migrasi walau bagiannya dimatikan (kosong dan tidak berbahaya).
     */
     'features' => [
@@ -21,6 +22,7 @@ return [
         'license' => true,
         'locale' => true,
         'design' => true,
+        'sso' => true,
     ],
 
     /*
@@ -59,6 +61,31 @@ return [
         'content_width' => null,
         'auth_layout' => null,
         'auth_background' => null,
+    ],
+
+    /*
+    | Masuk dengan SSO lewat penyedia OpenID Connect (Google, Microsoft Entra, Keycloak, Okta, dan lainnya).
+    | Isi lewat .env di sini, atau di Pengaturan > Metode Masuk; setelah disimpan di layar itu, isian layar yang dipakai.
+    | Alamat callback yang didaftarkan di penyedia: {APP_URL}/login/sso/callback
+    |   issuer                 : alamat penyedia, mis. https://accounts.google.com,
+    |                            https://login.microsoftonline.com/{tenant-id}/v2.0, https://sso.perusahaan.id/realms/utama
+    |   allowed_domains        : domain email yang boleh masuk, dipisah koma; kosong = semua akun yang sudah terdaftar
+    |   auto_create            : buat akun otomatis bagi yang belum terdaftar (hanya bila allowed_domains diisi)
+    |   require_verified_email : tolak email yang belum diverifikasi penyedia. Matikan hanya untuk penyedia yang tidak
+    |                            mengirim "email_verified" DAN yang emailnya dikendalikan organisasi Anda sendiri
+    |                            (mis. Microsoft Entra satu tenant); selain itu akun bisa diambil alih.
+    */
+    'sso' => [
+        'enabled' => env('LIR_SSO_ENABLED', false),
+        'label' => env('LIR_SSO_LABEL', 'SSO'),
+        'issuer' => env('LIR_SSO_ISSUER'),
+        'client_id' => env('LIR_SSO_CLIENT_ID'),
+        'client_secret' => env('LIR_SSO_CLIENT_SECRET'),
+        'scopes' => env('LIR_SSO_SCOPES', 'openid email profile'),
+        'allowed_domains' => env('LIR_SSO_DOMAINS', ''),
+        'auto_create' => env('LIR_SSO_AUTO_CREATE', false),
+        'require_verified_email' => env('LIR_SSO_REQUIRE_VERIFIED_EMAIL', true),
+        'timeout' => 10,
     ],
 
     /*
@@ -149,6 +176,7 @@ return [
         'audit_logs' => 'lir_audit_logs',
         'audit_checkpoints' => 'lir_audit_checkpoints',
         'preferences' => 'lir_user_preferences',
+        'sso_identities' => 'lir_sso_identities',
     ],
 
     /*

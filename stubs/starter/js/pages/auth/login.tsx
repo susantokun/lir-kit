@@ -27,6 +27,7 @@ import {
   SessionConflictDialog,
   type SessionConflict,
 } from '@/lir-kit/session-conflict-dialog';
+import { SsoLogin, type SsoProps } from '@/lir-kit/sso-login';
 import { authBrand } from '@/config/brand';
 
 type Props = {
@@ -36,6 +37,9 @@ type Props = {
   otpLength?: number;
   resendIn?: number;
   devCode?: string | null;
+  /** Also from LirKit::loginProps(): the single sign-on button, when it is set up. */
+  ssoLogin?: SsoProps['ssoLogin'];
+  ssoConflict?: SsoProps['ssoConflict'];
   /** Optional: shows a box with a demo account and a button that fills the form (the kit's playground uses it). */
   demo?: { email: string; password: string };
 };
@@ -47,6 +51,8 @@ export default function Login({
   otpLength = 6,
   resendIn = 0,
   devCode = null,
+  ssoLogin = null,
+  ssoConflict = null,
   demo,
 }: Props) {
   const form = useForm({ email: '', password: '', takeover: false });
@@ -225,6 +231,8 @@ export default function Login({
             )}
           </FieldGroup>
         </form>
+
+        <SsoLogin ssoLogin={ssoLogin} ssoConflict={ssoConflict} />
 
         <p
           className={`border-t pt-5 text-center text-xs text-muted-foreground ${ENTER}`}

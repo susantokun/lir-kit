@@ -22,7 +22,7 @@ use function Laravel\Prompts\text;
 class InstallCommand extends Command
 {
     protected $signature = 'lir-kit:install
-        {--only= : Bagian yang dipasang, dipisah koma (otp,mail,menu,access,audit,site,license,locale,design)}
+        {--only= : Bagian yang dipasang, dipisah koma (otp,mail,menu,access,audit,site,license,locale,design,sso)}
         {--all : Pasang semua bagian}
         {--color= : Warna utama (blue,green,teal,violet,rose,red,orange, "#rrggbb", atau default)}
         {--starter : Terbitkan halaman starter untuk bagian yang dipilih}
@@ -429,18 +429,22 @@ class InstallCommand extends Command
             $steps[] = 'License: isi LIR_LICENSE_SERVER_URL dan LIR_LICENSE_PUBLIC_KEY di .env bila dipakai (README bagian 6d).';
         }
 
+        if ($features[Features::SSO]) {
+            $steps[] = 'SSO (bila dipakai): atur di Pengaturan > Metode Masuk atau LIR_SSO_* di .env, lalu tampilkan tombolnya di halaman masuk (README bagian 4a).';
+        }
+
         if ($features[Features::LOCALE]) {
             $steps[] = "Bahasa: bagikan 'lirLocale' => fn () => \\Lir\\Kit\\LirKit::locale() (README bagian 6e).";
+        }
+
+        if (is_file(base_path('routes/lir-kit-pages.php'))) {
+            $steps[] = "Rute halaman starter: tambahkan require __DIR__.'/lir-kit-pages.php'; di routes/web.php.";
         }
 
         $steps[] = 'Bila config di-cache: php artisan config:clear. Lalu build frontend (pnpm run build).';
 
         $this->newLine();
         $this->components->info('Langkah yang masih perlu Anda kerjakan:');
-        if (is_file(base_path('routes/lir-kit-pages.php'))) {
-            $steps[] = "Rute halaman starter: tambahkan require __DIR__.'/lir-kit-pages.php'; di routes/web.php.";
-        }
-
         foreach ($steps as $i => $step) {
             $this->line('  '.($i + 1).'. '.$step);
         }

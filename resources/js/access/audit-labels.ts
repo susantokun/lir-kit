@@ -2,6 +2,8 @@ import { t } from '../adapters';
 
 const ACTIONS: Record<string, () => string> = {
   masuk_otp: () => t('Masuk dengan kode email'),
+  masuk_sso: () => t('Masuk dengan SSO'),
+  ubah_sso: () => t('Ubah pengaturan SSO'),
   tambah_pengguna: () => t('Tambah pengguna'),
   ubah_pengguna: () => t('Ubah pengguna'),
   hapus_pengguna: () => t('Hapus pengguna'),

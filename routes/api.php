@@ -10,6 +10,7 @@ use Lir\Kit\Http\Controllers\MailSettingsController;
 use Lir\Kit\Http\Controllers\MenuController;
 use Lir\Kit\Http\Controllers\RolesController;
 use Lir\Kit\Http\Controllers\SiteSettingsController;
+use Lir\Kit\Http\Controllers\SsoSettingsController;
 use Lir\Kit\Http\Controllers\UsersController;
 
 /*
@@ -53,6 +54,12 @@ Route::middleware(config('lir-kit.routes.api_middleware'))->prefix(config('lir-k
     if (Features::enabled(Features::SITE)) {
         Route::get('site', [SiteSettingsController::class, 'show'])->name('site.show');
         Route::post('site', [SiteSettingsController::class, 'update'])->middleware('throttle:30,1')->name('site.update');
+    }
+
+    if (Features::enabled(Features::SSO)) {
+        Route::get('sso', [SsoSettingsController::class, 'show'])->name('sso.show');
+        Route::put('sso', [SsoSettingsController::class, 'update'])->name('sso.update');
+        Route::post('sso/test', [SsoSettingsController::class, 'test'])->middleware('throttle:10,1')->name('sso.test');
     }
 
     if (Features::enabled(Features::DESIGN)) {

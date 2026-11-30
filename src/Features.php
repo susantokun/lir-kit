@@ -29,6 +29,8 @@ final class Features
 
     public const DESIGN = 'design';
 
+    public const SSO = 'sso';
+
     /**
      * Name => short description (what the installer shows).
      *
@@ -44,6 +46,7 @@ final class Features
         self::LICENSE => 'License aplikasi',
         self::LOCALE => 'Pilihan bahasa per pengguna',
         self::DESIGN => 'Desain aplikasi (warna, huruf, tata letak)',
+        self::SSO => 'Masuk dengan SSO (OpenID Connect)',
     ];
 
     /**

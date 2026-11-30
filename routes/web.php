@@ -5,6 +5,7 @@ use Lir\Kit\Features;
 use Lir\Kit\Http\Controllers\LocaleController;
 use Lir\Kit\Http\Controllers\OtpLoginController;
 use Lir\Kit\Http\Controllers\SiteSettingsController;
+use Lir\Kit\Http\Controllers\SsoLoginController;
 
 /*
 | Langkah masuk dengan kode email. Halaman login milik aplikasi menampilkannya (lihat LirKit::loginProps()).
@@ -15,6 +16,18 @@ if (Features::enabled(Features::OTP)) {
         Route::post('verify', [OtpLoginController::class, 'verify'])->middleware('throttle:10,1')->name('verify');
         Route::post('resend', [OtpLoginController::class, 'resend'])->middleware('throttle:10,1')->name('resend');
         Route::post('cancel', [OtpLoginController::class, 'cancel'])->name('cancel');
+    });
+}
+
+/*
+| Masuk dengan SSO (OpenID Connect). Callback-nya yang didaftarkan di penyedia.
+*/
+if (Features::enabled(Features::SSO)) {
+    Route::middleware(config('lir-kit.routes.web_middleware'))->prefix('login/sso')->name('lir.sso.')->group(function () {
+        Route::get('redirect', [SsoLoginController::class, 'redirect'])->middleware('throttle:20,1')->name('redirect');
+        Route::get('callback', [SsoLoginController::class, 'callback'])->middleware('throttle:20,1')->name('callback');
+        Route::post('continue', [SsoLoginController::class, 'takeover'])->middleware('throttle:10,1')->name('continue');
+        Route::post('cancel', [SsoLoginController::class, 'cancel'])->name('cancel');
     });
 }
 

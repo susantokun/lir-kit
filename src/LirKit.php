@@ -5,12 +5,14 @@ namespace Lir\Kit;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
+use Lir\Kit\Http\Controllers\SsoLoginController;
 use Lir\Kit\Models\MenuSetting;
 use Lir\Kit\Services\Access;
 use Lir\Kit\Services\DesignSettings;
 use Lir\Kit\Services\Locales;
 use Lir\Kit\Services\LoginMethod;
 use Lir\Kit\Services\SiteSettings;
+use Lir\Kit\Services\SsoSettings;
 use Lir\Kit\Support\Licensing\LicenseState;
 
 /**
@@ -23,7 +25,7 @@ class LirKit
      *   Inertia::render('auth/login', [...] + LirKit::loginProps($request))
      * The page then shows the password form, the emailed-code form, or a switch between them.
      *
-     * @return array{loginMode: string, otpEmail: ?string, otpLength: int, resendIn: int, devCode: ?string}
+     * @return array{loginMode: string, otpEmail: ?string, otpLength: int, resendIn: int, devCode: ?string, ssoLogin: ?array{label: string, url: string}, ssoConflict: ?array<string, mixed>}
      */
     public static function loginProps(Request $request): array
     {
@@ -37,6 +39,28 @@ class LirKit
             'otpLength' => $method->all()['length'],
             'resendIn' => $email === null ? 0 : RateLimiter::availableIn('lir-code:wait:'.$email),
             'devCode' => $email !== null && $method->showsCodeLocally() ? $request->session()->get('lir_otp_dev_code') : null,
+        ] + self::ssoProps($request);
+    }
+
+    /**
+     * The SSO button (null while SSO is off or not fully set up), and the other session a person coming back from the
+     * provider is asked to end.
+     *
+     * @return array{ssoLogin: ?array{label: string, url: string}, ssoConflict: ?array<string, mixed>}
+     */
+    private static function ssoProps(Request $request): array
+    {
+        $settings = app(SsoSettings::class);
+
+        if (! Features::enabled(Features::SSO) || ! $settings->ready()) {
+            return ['ssoLogin' => null, 'ssoConflict' => null];
+        }
+
+        $pending = $request->session()->get(SsoLoginController::PENDING);
+
+        return [
+            'ssoLogin' => ['label' => $settings->all()['label'], 'url' => route('lir.sso.redirect', [], false)],
+            'ssoConflict' => is_array($pending) ? $pending['conflict'] : null,
         ];
     }
 

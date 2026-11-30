@@ -30,11 +30,11 @@ class AuditTrail
     public static function entityFor(string $action): string
     {
         return match (true) {
-            $action === 'masuk_otp' => 'sesi',
+            in_array($action, ['masuk_otp', 'masuk_sso'], true) => 'sesi',
             str_ends_with($action, '_pengguna') => 'user',
             str_ends_with($action, '_peran') => 'role',
             str_ends_with($action, '_menu') => 'menu',
-            $action === 'ubah_metode_masuk' => 'login_method',
+            in_array($action, ['ubah_metode_masuk', 'ubah_sso'], true) => 'login_method',
             $action === 'ubah_situs' => 'site',
             $action === 'ubah_desain' => 'design',
             in_array($action, ['aktivasi_license', 'unggah_file_license'], true) => 'license',
