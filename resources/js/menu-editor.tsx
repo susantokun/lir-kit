@@ -1,6 +1,9 @@
 import {
   ArrowDownIcon,
   ArrowUpIcon,
+  ChevronRightIcon,
+  ChevronsDownUpIcon,
+  ChevronsUpDownIcon,
   EyeIcon,
   EyeOffIcon,
   GripVerticalIcon,
@@ -192,12 +195,60 @@ function Grip({ onPress }: { onPress: (on: boolean) => void }) {
   );
 }
 
+/** Which sections and folders are open, by key, so they stay open while entries move around. All start closed. */
+type Folds = {
+  isOpen: (key: string) => boolean;
+  toggle: (key: string) => void;
+};
+
+/** Opens and closes a section or a folder. */
+function FoldButton({
+  open,
+  name,
+  onClick,
+}: {
+  open: boolean;
+  name: string;
+  onClick: () => void;
+}) {
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon"
+      className="size-7 shrink-0"
+      aria-expanded={open}
+      aria-label={open ? t('Tutup {name}', { name }) : t('Buka {name}', { name })}
+      onClick={onClick}
+    >
+      <ChevronRightIcon
+        className={cn('transition-transform duration-200', open && 'rotate-90')}
+      />
+    </Button>
+  );
+}
+
+/** How many entries sit inside, at every level. */
+const countEntries = (nodes: ArrNode[]): number =>
+  nodes.reduce((sum, node) => sum + 1 + countEntries(node.children ?? []), 0);
+
+/** The keys of everything that can be opened: every section, and every folder inside it. */
+function foldableKeys(tree: ArrGroup[]): string[] {
+  const folders = (nodes: ArrNode[]): string[] =>
+    nodes.flatMap((node) =>
+      node.children ? [node.key, ...folders(node.children)] : [],
+    );
+
+  return tree.flatMap((group) => [group.key, ...folders(group.items)]);
+}
+
 function Row({
   node,
   path,
   index,
   count,
   dnd,
+  folds,
   onTitle,
   onIcon,
   onToggle,
@@ -211,6 +262,7 @@ function Row({
   index: number;
   count: number;
   dnd: Dnd;
+  folds: Folds;
   onTitle: (path: Path, title: string) => void;
   onIcon: (path: Path, icon: string | null) => void;
   onToggle: (path: Path) => void;
@@ -220,6 +272,7 @@ function Row({
   onRemove: (path: Path) => void;
 }) {
   const isFolder = node.children !== undefined;
+  const open = isFolder && folds.isOpen(node.key);
   const depth = path.length;
   const [armed, setArmed] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState(false);
@@ -262,6 +315,13 @@ function Row({
         style={{ marginLeft: (depth - 2) * 20 }}
       >
         <Grip onPress={setArmed} />
+        {isFolder && (
+          <FoldButton
+            open={open}
+            name={node.label}
+            onClick={() => folds.toggle(node.key)}
+          />
+        )}
         <IconPicker
           value={node.iconName}
           fallback={node.icon}
@@ -283,6 +343,11 @@ function Row({
         )}
         {!node.custom && isFolder && (
           <Badge variant="outline">{t('Folder')}</Badge>
+        )}
+        {isFolder && !open && (
+          <span className="text-xs text-muted-foreground">
+            {t('{count} menu', { count: countEntries(node.children ?? []) })}
+          </span>
         )}
         <div className="ml-auto flex items-center gap-1">
           <Button
@@ -371,7 +436,7 @@ function Row({
         }}
         onCancel={() => setConfirmRemove(false)}
       />
-      {node.children?.map((child, i) => (
+      {open && node.children?.map((child, i) => (
         <Row
           key={child.key}
           node={child}
@@ -379,6 +444,7 @@ function Row({
           index={i}
           count={node.children!.length}
           dnd={dnd}
+          folds={folds}
           onTitle={onTitle}
           onIcon={onIcon}
           onToggle={onToggle}
@@ -416,6 +482,7 @@ export function MenuEditor({
   const [over, setOver] = useState<Path | null>(null);
   const [draggingGroup, setDraggingGroup] = useState<number | null>(null);
   const [armedGroup, setArmedGroup] = useState<number | null>(null);
+  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
   const [overGroup, setOverGroup] = useState<number | null>(null);
 
   useEffect(() => {
@@ -435,6 +502,24 @@ export function MenuEditor({
     setTree(next);
     setDirty(true);
   };
+
+  const open = (...keys: string[]) =>
+    setOpened((current) => new Set([...current, ...keys]));
+  const folds: Folds = {
+    isOpen: (key) => opened.has(key),
+    toggle: (key) =>
+      setOpened((current) => {
+        const next = new Set(current);
+
+        if (!next.delete(key)) {
+          next.add(key);
+        }
+
+        return next;
+      }),
+  };
+  const foldable = foldableKeys(tree);
+  const allOpen = foldable.every((key) => opened.has(key));
 
   const onTitle = (path: Path, title: string) =>
     change(
@@ -536,10 +621,13 @@ export function MenuEditor({
       return;
     }
 
+    const key = newKey();
+
+    open(key);
     change([
       ...tree,
       {
-        key: newKey(),
+        key,
         label: title,
         defaultLabel: title,
         hidden: false,
@@ -550,7 +638,13 @@ export function MenuEditor({
     setGroupTitle(null);
   };
 
-  const openAdd = (parent: Path) =>
+  const openAdd = (parent: Path) => {
+    const container = parent.length === 1 ? tree[parent[0]] : nodeAt(tree, parent);
+
+    if (container) {
+      open(container.key);
+    }
+
     setDraft({
       parent,
       editing: null,
@@ -562,6 +656,7 @@ export function MenuEditor({
       // The group and a first-level folder take folders; a second-level folder holds only pages.
       allowFolder: parent.length <= 2,
     });
+  };
 
   const openEdit = (path: Path) => {
     const node = nodeAt(tree, path);
@@ -638,6 +733,10 @@ export function MenuEditor({
       };
 
       if (draft.parent.length === 1 || parentNode) {
+        if (added.children) {
+          open(added.key);
+        }
+
         change(editList(tree, draft.parent, (list) => [...list, added]));
       }
     }
@@ -685,7 +784,22 @@ export function MenuEditor({
         {overrides === null ? (
           <Skeleton className="h-96 w-full" />
         ) : (
-          tree.map((group, g) => (
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="self-end"
+              onClick={() => setOpened(new Set(allOpen ? [] : foldable))}
+            >
+              {allOpen ? (
+                <ChevronsDownUpIcon data-icon="inline-start" />
+              ) : (
+                <ChevronsUpDownIcon data-icon="inline-start" />
+              )}
+              {allOpen ? t('Tutup semua') : t('Buka semua')}
+            </Button>
+          {tree.map((group, g) => (
             <Card
               key={group.key}
               draggable={armedGroup === g}
@@ -715,6 +829,11 @@ export function MenuEditor({
               <CardHeader>
                 <div className="flex flex-wrap items-center gap-2">
                   <Grip onPress={(on) => setArmedGroup(on ? g : null)} />
+                  <FoldButton
+                    open={folds.isOpen(group.key)}
+                    name={group.label}
+                    onClick={() => folds.toggle(group.key)}
+                  />
                   <Input
                     aria-label={t('Judul bagian')}
                     className="h-9 max-w-xs font-medium"
@@ -736,6 +855,15 @@ export function MenuEditor({
                   />
                   {group.custom && (
                     <Badge variant="secondary">{t('Buatan sendiri')}</Badge>
+                  )}
+                  {!folds.isOpen(group.key) && (
+                    <button
+                      type="button"
+                      className="text-sm text-muted-foreground hover:text-foreground"
+                      onClick={() => folds.toggle(group.key)}
+                    >
+                      {t('{count} menu', { count: countEntries(group.items) })}
+                    </button>
                   )}
                   <div className="ml-auto flex items-center gap-1">
                     <Button
@@ -810,6 +938,7 @@ export function MenuEditor({
                       : null}
                 </CardDescription>
               </CardHeader>
+              {folds.isOpen(group.key) && (
               <CardContent className="flex flex-col gap-2">
                 {group.items.map((item, i) => (
                   <Row
@@ -819,6 +948,7 @@ export function MenuEditor({
                     index={i}
                     count={group.items.length}
                     dnd={dnd}
+                    folds={folds}
                     onTitle={onTitle}
                     onIcon={onIcon}
                     onToggle={onToggle}
@@ -839,8 +969,10 @@ export function MenuEditor({
                   {t('Tambah menu')}
                 </Button>
               </CardContent>
+              )}
             </Card>
-          ))
+          ))}
+          </>
         )}
 
         {overrides !== null && (
