@@ -108,31 +108,32 @@ Packagist membaca tag baru secara otomatis. Tag yang sudah terbit **jangan dipin
 
 ## 3. Pasang di proyek baru
 
-Jalankan di folder proyek tujuan:
+> Untuk starter kit React Laravel, **ganti dulu shadcn ke Base UI** ([PENERAPAN](PENERAPAN.md) langkah A0). Tanpa itu build lolos tetapi tampilannya rusak.
+
+Setelah langkah A0, jalankan di folder proyek tujuan:
 
 ```powershell
 composer require susantokun/lir-kit
 ```
 
 ```powershell
-php artisan lir-kit:install --starter
+php artisan lir-kit:install --starter --force
 ```
 
-Installer menanyakan bagian yang mau dipakai (login OTP, email, menu, pengguna dan peran, audit, situs, license, bahasa, desain) dan **warna utama** proyek.
+`--force` hanya untuk proyek baru yang berkasnya belum diubah. Installer menanyakan bagian yang mau dipakai (login OTP, email, menu, pengguna dan peran, audit, situs, license, bahasa, desain) dan **warna utama** proyek.
 Tanpa ditanya soal warna: `--color=blue` atau `--color="#0ea5e9"`. Warna, huruf, sidebar, dan halaman masuk bisa diatur nanti di **Pengaturan > Desain** (ada tema siap pakai).
 Tanpa pertanyaan: tambahkan `--all`, atau pilih sendiri, misalnya `--only=otp,audit`. Boleh dijalankan lagi untuk mengubah pilihan.
 
-Installer **tidak** mengerjakan semuanya. Lanjutkan [PENERAPAN](PENERAPAN.md) bagian A, langkah 2 sampai 9:
+Installer **tidak** mengerjakan semuanya. Lanjutkan [PENERAPAN](PENERAPAN.md) bagian A, langkah 2 sampai 11:
 
-- [ ] Fortify: arahkan view ke halaman starter
-- [ ] Gate `lir-kit.manage` (tanpa ini layar pengaturan 403)
+- [ ] `app.tsx` dan Dashboard
+- [ ] `require __DIR__.'/lir-kit-pages.php';` di `routes/web.php`
+- [ ] Fortify: props halaman login dan pipeline login
+- [ ] Izin `lir-kit.manage` (tanpa ini layar pengaturan 403)
 - [ ] Trait `HasLirRoles` di model User
-- [ ] Prop di `share()` middleware Inertia (untuk pilihan bahasa: `lirLocale`, dan `APP_LOCALE=id`)
+- [ ] Prop di `share()` middleware Inertia (termasuk `lirLocale`, dan `APP_LOCALE=id`)
 - [ ] Superadmin pertama: `php artisan lir-kit:grant email@anda.co.id`
-- [ ] Sesuaikan `brand.ts`, `nav.ts`, `adapters.ts`, dan impor CSS starter
-
-> Berkas yang sudah ada **dilewati**. Kit juga butuh shadcn **base-nova (Base UI)**, sedangkan starter kit React Laravel memakai Radix.
-> Baca peringatan di [PENERAPAN](PENERAPAN.md) langkah A1 sebelum memasang.
+- [ ] Sesuaikan `brand.ts`, `nav.ts`, `account.ts`, `adapters.ts`, dan impor CSS starter
 
 ---
 

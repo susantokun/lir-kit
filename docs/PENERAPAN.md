@@ -11,6 +11,7 @@ Kit punya dua lapis:
 
 - [ ] PHP 8.3+, Laravel 12/13, Inertia (React), Tailwind v4
 - [ ] `lucide-react` terpasang
+- [ ] shadcn memakai **Base UI** (`"style": "base-nova"`) dan paket `@base-ui/react` terpasang. **Radix tidak didukung** (lihat A0)
 - [ ] Komponen shadcn (base-nova) ada di `@/components/ui`: `alert`, `avatar`, `badge`, `breadcrumb`, `button`, `card`, `collapsible`, `dialog`, `dropdown-menu`, `field`, `input`, `input-group`, `kbd`, `table`, `checkbox`, `popover`, `radio-group`, `scroll-area`, `separator`, `sheet`, `sidebar`, `skeleton`, `spinner`, `switch`, `textarea`, `tooltip`
   - Yang kurang: `npx shadcn@latest add <nama>` (`sidebar` ikut membawa `@/hooks/use-mobile`)
 - [ ] Ekstensi PHP `sodium` bila memakai License
@@ -38,103 +39,198 @@ Langkah manual di bawah tetap berlaku; installer hanya menggantikan perintah pub
 
 ## A. Proyek baru
 
+Langkah ini sudah diuji pada **starter kit React resmi Laravel** (Laravel 13, Fortify, Inertia 3), yaitu yang dibuat `laravel new` dengan pilihan React.
+Kerjakan berurutan, dan **commit dulu** sebelum mulai supaya perubahannya bisa ditinjau.
+
+### 0. Ganti shadcn ke Base UI
+
+Starter kit Laravel memakai shadcn berbasis **Radix**. Kit hanya bekerja dengan **Base UI**. Dengan Radix, build tetap lolos tetapi menu sidebar rusak dan tautannya tidak bisa diklik.
+
+1. Di `components.json`, ubah `"style"` menjadi `"base-nova"`.
+2. Pasang ulang semua komponen yang dipakai kit, lalu pasang paket Base UI (shadcn tidak selalu memasangnya):
+
+```powershell
+npx shadcn@latest add alert avatar badge breadcrumb button card checkbox collapsible dialog dropdown-menu field input input-group kbd popover radio-group scroll-area separator sheet sidebar skeleton spinner switch table textarea tooltip --overwrite
+```
+
+```powershell
+npm install @base-ui/react
+```
+
+3. Hapus berkas bawaan Laravel yang masih memakai gaya Radix (`asChild`) dan sudah digantikan kit (hanya bila belum Anda ubah):
+   - di `resources/js/components`: `app-header.tsx`, `app-sidebar.tsx`, `app-sidebar-header.tsx`, `breadcrumbs.tsx`, `delete-user.tsx`, `manage-passkeys.tsx`, `nav-footer.tsx`, `nav-main.tsx`, `nav-user.tsx`, `passkey-item.tsx`, `user-menu-content.tsx`
+   - folder `resources/js/layouts/app` dan `resources/js/layouts/settings`
+
+   > Yang ikut hilang: **hapus akun** dan **kelola passkey** dari halaman bawaan Laravel. Halaman Profil dan Keamanan kit belum menyediakannya. Bila Anda memerlukannya, pindahkan dulu komponennya ke Base UI.
+
+4. Di `resources/js/pages/auth/confirm-password.tsx`, tambahkan `type="submit"` pada tombol "Confirm password".
+   Tombol Base UI bertipe `button` secara bawaan; tanpa ini formulirnya tidak bisa dikirim, dan halaman Keamanan tidak bisa dibuka. Build dan cek tipe **tidak** menangkapnya.
+   Lakukan hal yang sama pada form buatan sendiri yang tombol kirimnya tidak menulis `type`.
+
 ### 1. Pasang paket dan starter
 
 ```powershell
 composer require susantokun/lir-kit
-php artisan migrate
-php artisan vendor:publish --tag=lir-kit-config
-php artisan vendor:publish --tag=lir-kit-js
-php artisan vendor:publish --tag=lir-kit-starter
 ```
 
-(Atau `php artisan lir-kit:install --starter` untuk memilih bagian dan hanya menyalin halaman yang perlu.)
+```powershell
+php artisan lir-kit:install --starter --force
+```
 
-> **Perhatian: berkas yang sudah ada dilewati.** Proyek yang dibuat dari starter kit React Laravel sudah punya sebagian berkas starter lir-kit,
-> misalnya `pages/auth/login.tsx`, `pages/settings/profile.tsx`, dan `layouts/app-layout.tsx`. `vendor:publish` maupun `lir-kit:install`
-> **tidak menimpanya**, sehingga starter terpasang setengah: sebagian halaman masih versi lama, dan halaman baru lir-kit memanggil
-> `<AppLayout title="...">`, padahal `app-layout.tsx` bawaan Laravel menerima `breadcrumbs`. Pilih salah satu:
->
-> - **Pakai tampilan lir-kit** (hanya bila berkas itu belum Anda ubah): commit dulu, jalankan `php artisan vendor:publish --tag=lir-kit-starter --force`,
->   lalu tinjau `git diff`. `--force` menimpa **semua** berkas starter yang namanya sama.
-> - **Pertahankan berkas Anda:** salin halaman yang dibutuhkan satu per satu (lihat bagian B6) dan sesuaikan pemakaian `AppLayout`.
->
-> Periksa juga komponen shadcn Anda: kit memerlukan gaya **base-nova (Base UI)**. Starter kit React Laravel memakai shadcn berbasis Radix
-> (cek `components.json` dan `package.json`), sedangkan komponen kit memakai prop `render` khas Base UI.
+Installer menanyakan bagian yang dipakai dan warna utama, menjalankan migrasi, menyalin komponen React dan halaman starter, serta `routes/lir-kit-pages.php`.
+Ia juga menulis alamat halaman Profil dan Keamanan ke `resources/js/config/account.ts` sesuai rute aplikasi Anda, dan **memperingatkan** bila langkah 0 belum beres.
 
-### 2. Fortify: arahkan view ke halaman starter
+> **`--force` menimpa** berkas starter yang namanya sama (halaman auth, halaman pengaturan, `app-layout.tsx`). Pakai hanya pada proyek baru yang berkasnya belum Anda ubah.
+> Tanpa `--force`, berkas itu **dilewati** dan starter terpasang setengah. Untuk proyek yang sudah berjalan, lihat bagian B.
+
+### 2. `app.tsx` dan Dashboard
+
+Halaman kit membawa layoutnya sendiri dan menolak layout bawaan. Layout bawaan cukup untuk halaman auth milik Laravel (Daftar dan Konfirmasi kata sandi).
+Di `resources/js/app.tsx`:
+
+- ganti seluruh isi `layout` menjadi satu baris:
+  ```tsx
+  layout: (name) => (name.startsWith('auth/') ? AuthLayout : null),
+  ```
+- hapus impor `AppLayout` dan `SettingsLayout`;
+- ganti `<TooltipProvider delayDuration={0}>` menjadi `<TooltipProvider delay={0}>`.
+
+Bungkus Dashboard dengan layout kit, `resources/js/pages/dashboard.tsx`:
+
+```tsx
+import AppLayout from '@/layouts/app-layout';
+
+export default function Dashboard() {
+    return (
+        <AppLayout title="Dashboard">
+            <p>Isi dashboard Anda.</p>
+        </AppLayout>
+    );
+}
+
+Dashboard.layout = [] as never[];
+```
+
+Halaman Anda sendiri mengikuti pola yang sama: bungkus dengan `<AppLayout title="...">`, lalu beri `NamaHalaman.layout = [] as never[];`.
+
+### 3. Rute halaman
+
+Di akhir `routes/web.php`:
 
 ```php
-Fortify::loginView(fn () => Inertia::render('auth/login', LirKit::loginProps(request())));
-// forgot-password, reset-password, two-factor-challenge, verify-email: pola yang sama
-Fortify::authenticateThrough(fn () => [
-    \Lir\Kit\Http\Middleware\EnsurePasswordLoginAllowed::class, // paling awal
-    // ... pipeline Fortify Anda
-]);
+require __DIR__.'/lir-kit-pages.php';
 ```
 
-### 3. Izin (wajib, tanpa ini semua layar pengaturan 403)
+Berkas itu mendaftarkan halaman Pengguna, Peran, Log Audit, dan Pengaturan untuk bagian yang aktif. Halaman akun (profil, keamanan, tampilan) memakai rute aplikasi Anda.
+Bila aplikasi Anda bukan dari starter kit Laravel, buat sendiri rute `settings/profile`, `settings/security`, dan `settings/appearance`.
 
-`AppServiceProvider::boot()`:
+### 4. Fortify
+
+Di `app/Providers/FortifyServiceProvider.php`, gabungkan props kit ke halaman login. Pertahankan props yang sudah ada:
 
 ```php
-Gate::define('lir-kit.manage', fn ($user) => $user->isSuperadmin());
+Fortify::loginView(fn (Request $request) => Inertia::render('auth/login', [
+    'canResetPassword' => Features::enabled(Features::resetPasswords()),
+    'status' => $request->session()->get('status'),
+] + \Lir\Kit\LirKit::loginProps($request)));
 ```
 
-Atau pakai peran bawaan kit: set `register_gate => true` di `config/lir-kit.php`.
+Di method `boot()` yang sama, tambahkan pipeline login. Isinya pipeline bawaan Fortify ditambah penjaga kit di paling awal, yang menutup login kata sandi saat mode "kode email saja".
+`Features` di sini adalah `Laravel\Fortify\Features`. Bila Anda sudah punya `authenticateThrough`, cukup sisipkan baris pertama.
 
-### 4. Model User
+```php
+Fortify::authenticateThrough(fn () => array_filter([
+    \Lir\Kit\Http\Middleware\EnsurePasswordLoginAllowed::class,
+    config('fortify.limiters.login') ? null : \Laravel\Fortify\Actions\EnsureLoginIsNotThrottled::class,
+    config('fortify.lowercase_usernames') ? \Laravel\Fortify\Actions\CanonicalizeUsername::class : null,
+    Features::enabled(Features::twoFactorAuthentication()) ? \Laravel\Fortify\Actions\RedirectIfTwoFactorAuthenticatable::class : null,
+    \Laravel\Fortify\Actions\AttemptToAuthenticate::class,
+    \Laravel\Fortify\Actions\PrepareAuthenticatedSession::class,
+]));
+```
+
+Halaman lupa kata sandi, atur ulang, 2FA, dan verifikasi email memakai view bawaan starter Laravel; tidak perlu diubah.
+
+### 5. Izin (wajib, tanpa ini semua layar pengaturan 403)
+
+Pilih salah satu.
+
+- **Peran bawaan kit (paling mudah):** di `config/lir-kit.php` setel `'register_gate' => env('LIR_REGISTER_GATE', true),`.
+- **Aturan sendiri:** di `AppServiceProvider::boot()`, sesuaikan syaratnya dengan aplikasi Anda:
+  ```php
+  Gate::define('lir-kit.manage', fn (User $user) => $user->email === 'admin@perusahaan.co.id');
+  ```
+
+### 6. Model User
 
 ```php
 use Lir\Kit\Concerns\HasLirRoles;
 
 class User extends Authenticatable
 {
-    use HasLirRoles;
+    use HasLirRoles; // di samping trait yang sudah ada
 }
 ```
 
-### 5. Middleware Inertia (`share()`)
+### 7. Middleware Inertia (`share()`)
+
+Tambahkan di `app/Http/Middleware/HandleInertiaRequests.php`:
 
 ```php
-'auth' => ['user' => $request->user() ? [/* ..., */ 'id' => $request->user()->id] : null],
 'menuOverrides' => fn () => $request->user() ? \Lir\Kit\LirKit::menuOverrides() : [],
 'permissions'   => fn () => \Lir\Kit\LirKit::permissions($request->user()),
 'features'      => fn () => \Lir\Kit\LirKit::features(),   // menu starter mengikuti bagian yang aktif
-'site'          => fn () => \Lir\Kit\LirKit::site(),
-'lirLocale'     => fn () => \Lir\Kit\LirKit::locale(),     // pilihan bahasa; setel APP_LOCALE=id (README 6e)
+'site'          => fn () => \Lir\Kit\LirKit::site(),       // identitas situs dan desain
 'license'       => fn () => \Lir\Kit\LirKit::license(),
-'twoFactor'     => fn () => ['enabled' => /* ... */ false, 'pending' => /* ... */ false],
+'lirLocale'     => fn () => \Lir\Kit\LirKit::locale(),     // pilihan bahasa; setel APP_LOCALE=id (README 6e)
+'twoFactor'     => fn () => [
+    'enabled' => (bool) $request->user()?->two_factor_confirmed_at,
+    'pending' => $request->user()?->two_factor_secret !== null && $request->user()?->two_factor_confirmed_at === null,
+],
 ```
 
-### 6. Superadmin pertama
+`auth.user` harus memuat `id`, `name`, dan `email` (starter Laravel sudah membagikannya).
+
+### 8. Superadmin pertama
+
+Buat dulu akunnya (misalnya lewat halaman Daftar), lalu:
 
 ```powershell
 php artisan lir-kit:grant email@anda.co.id
 ```
 
-### 7. Sesuaikan
+### 9. Sesuaikan
 
+- [ ] `resources/css/app.css`: tambahkan `@import './lir-kit-starter.css';` di bawah impor yang sudah ada
+- [ ] `.env`: `APP_LOCALE=id` bila bahasa awalnya Indonesia
 - [ ] `resources/js/config/brand.ts` (nama aplikasi, teks panel masuk)
 - [ ] `resources/js/config/nav.ts` (menu, satu baris per halaman; `REQUIRES` memetakan halaman ke hak akses)
+- [ ] `resources/js/config/account.ts` (alamat Profil dan Keamanan; `avatar` diisi bila Anda membuat rute `POST|DELETE /profile/avatar`)
 - [ ] `resources/js/lir-kit/adapters.ts` (`t()`, `notify()`, `KIT_API`)
-- [ ] `app.css`: `@import './lir-kit-starter.css';`
-- [ ] `config/lir-kit.php`: `permissions` aplikasi, `redirect_after_login`, `tenant_resolver` bila multi-tenant
+- [ ] `config/lir-kit.php`: `permissions` aplikasi, `redirect_after_login` (bawaan `/`; starter Laravel biasanya `/dashboard`), `tenant_resolver` bila multi-tenant
 
-### 8. Opsional
+### 10. Opsional
 
 - [ ] `LoginHooks` (akun nonaktif, SSO, sesi tunggal, 2FA, audit); lihat bagian "Hubungkan aturan aplikasi" di README
 - [ ] Jadwal: `Schedule::command('lir-kit:audit-verify')->dailyAt('03:00');`
+- [ ] SSO: daftarkan `{APP_URL}/login/sso/callback` di penyedia, lalu atur di Pengaturan > Metode Masuk atau `LIR_SSO_*` di `.env` (README 4a)
 - [ ] License: `LIR_LICENSE_SERVER_URL`, `LIR_LICENSE_PUBLIC_KEY`, `LIR_LICENSE_ENFORCE` di `.env`; jadwal `lir-kit:license-check --jitter=300`
 
-### 9. Verifikasi
+### 11. Verifikasi
+
+```powershell
+npm run types:check
+```
+
+```powershell
+npm run build
+```
 
 ```powershell
 php artisan test
-pnpm run build
 ```
 
-Buka `/login`, masuk sebagai Superadmin, lalu cek halaman Pengaturan (metode masuk, email, menu, pengguna, peran, audit).
+Lalu buka `/login`, masuk sebagai Superadmin, dan cek: menu sidebar bisa diklik, halaman Pengaturan terbuka (Desain, Email, Menu, Pengguna, Peran, Audit), serta Profil dan Keamanan bisa disimpan.
 
 ---
 
@@ -209,10 +305,17 @@ Aturan: hanya ubah `adapters.ts` di folder kit; sisanya dibungkus di berkas Anda
 
 | Gejala | Penyebab | Solusi |
 |---|---|---|
-| Layar pengaturan 403 | Gate `lir-kit.manage` belum didefinisikan | Definisikan Gate (langkah A3/B3) |
+| Layar pengaturan 403 | Gate `lir-kit.manage` belum didefinisikan | Definisikan Gate (langkah A5/B3) |
 | Komponen kit error impor | Komponen shadcn belum ada | `npx shadcn@latest add <nama>` |
 | Sebagian halaman starter masih tampilan lama | Berkas sudah ada sehingga dilewati | Lihat peringatan di langkah A1 |
-| Cek tipe gagal pada prop `render` | Komponen shadcn berbasis Radix | Kit memerlukan shadcn base-nova (Base UI) |
+| Cek tipe gagal pada prop `render`, atau menu sidebar berantakan dan tidak bisa diklik | Komponen shadcn berbasis Radix | Langkah A0 |
+| Build gagal: `@base-ui/react/...` tidak ditemukan | Paket Base UI belum terpasang | `npm install @base-ui/react` |
+| Halaman tergencet atau punya dua sidebar | Layout bawaan `app.tsx` membungkus halaman lagi | Langkah A2 |
+| Halaman pengaturan 404 | Rute halaman belum didaftarkan | Langkah A3 |
+| Profil atau Keamanan tidak bisa menyimpan (404) | Alamat di `config/account.ts` tidak cocok dengan rute aplikasi | Sesuaikan `resources/js/config/account.ts` |
+| Tombol kirim form tidak bereaksi | Tombol Base UI bertipe `button` secara bawaan | Tambahkan `type="submit"` (langkah A0) |
 | Setelah update, `adapters.ts` kembali bawaan | `--force` menimpanya | Pulihkan dari git |
 | Tidak bisa menyimpan mode OTP | Mailer masih `log`/`array` di produksi | Atur SMTP dan kirim email uji dulu |
-| Menu tidak ikut hak akses | `permissions` belum dibagikan | Tambah ke `share()` (langkah A5) |
+| SSO: "Akun ini tidak bisa masuk dengan SSO" | Belum terdaftar, domain tidak diizinkan, akun tidak aktif, atau penyedia tidak mengirim email terverifikasi | Alasannya ada di log (`lir-kit: masuk SSO gagal`) |
+| SSO ditolak penyedia | Redirect URI tidak sama persis, atau Client ID/Secret salah | Salin alamat callback dari layar pengaturan; pastikan `APP_URL` benar |
+| Menu tidak ikut hak akses | `permissions` belum dibagikan | Tambah ke `share()` (langkah A7) |

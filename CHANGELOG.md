@@ -3,24 +3,49 @@
 Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis dengan bagian
 **Backend**, **Frontend** (apakah perlu `vendor:publish --tag=lir-kit-js --force`), dan **Upgrade** (langkah khusus).
 
+## [0.7.0] - 2026-11-30: masuk dengan SSO
+
+### Backend
+- Baru: bagian `sso`, masuk lewat penyedia **OpenID Connect** (authorization code dengan PKCE), tanpa dependensi tambahan. Rute `GET /login/sso/redirect|callback`, `POST /login/sso/continue|cancel`; pengaturan `GET/PUT /lir-kit/sso` dan `POST /lir-kit/sso/test` (ability `lir-kit.manage`, tercatat sebagai `ubah_sso`; masuk tercatat sebagai `masuk_sso`).
+- Migrasi baru: tabel `lir_sso_identities`. Config baru `sso.*` (`LIR_SSO_*`) dan `tables.sso_identities`; SSO mati sampai diatur.
+- Bawaannya hanya akun terdaftar dengan email terverifikasi; pembuatan akun otomatis wajib dibatasi domain. Client Secret terenkripsi.
+- Kontrak opsional baru `SsoHooks`. `LoginHooks` tidak berubah.
+- `LirKit::loginProps()` bertambah `ssoLogin` dan `ssoConflict`.
+
+### Frontend
+- Perlu `vendor:publish --tag=lir-kit-js --force`. Berkas baru `sso-login.tsx` (tombol di halaman masuk) dan `sso-settings-card.tsx`.
+- Starter: `pages/auth/login.tsx` menampilkan tombol SSO; `pages/settings/login-method.tsx` menaruh Metode masuk dan SSO berdampingan.
+
+### Upgrade
+- `composer update susantokun/lir-kit`, `php artisan migrate`, lalu `vendor:publish --tag=lir-kit-js --force`.
+- Starter milik proyek tidak berubah otomatis: tambahkan `<SsoLogin />` di halaman masuk dan `<SsoSettingsCard />` di halaman Metode Masuk (README 4a).
+- Tidak memakai SSO: tidak perlu apa-apa, atau setel `features.sso` ke `false`.
+
 ## [0.6.0] - 2026-11-29: menu Desain
 
 ### Backend
 - Baru: bagian `design` dengan `GET/PUT /lir-kit/design` (ability `lir-kit.manage`, tercatat di audit sebagai `ubah_desain`). Disimpan di tabel `lir_settings` kunci `design`; tanpa migrasi.
 - Config baru `design.*`: `color` (`LIR_THEME_COLOR`), `font`, `font_size`, `radius`, `appearance`, `sidebar_style`, `sidebar_variant`, `content_width`, `auth_layout`, `auth_background`. Semuanya kosong secara bawaan sehingga tampilan tidak berubah (daftar pilihan di README 6f).
 - `lir-kit:install` punya opsi `--color` dan menanyakan warna utama.
+- `lir-kit:install` memperingatkan bila shadcn masih Radix, komponen belum lengkap, atau `@base-ui/react` belum ada. Dengan `--starter`, ia menyalin `routes/lir-kit-pages.php` dan menyesuaikan `config/account.ts` dengan rute aplikasi (Fortify atau starter kit React Laravel).
+- Panduan pemasangan proyek baru ditulis ulang berdasarkan uji pada starter kit React Laravel: beralih ke Base UI, `app.tsx`, rute halaman, Fortify, dan izin.
 - `LirKit::site()` bertambah kunci `design`; ada juga `LirKit::design()`. Garis atas email kode dan undangan mengikuti warna utama (tanpa warna tetap seperti sebelumnya).
 
 ### Frontend
+- Starter: setiap halaman memakai `layout = []`, sehingga layout bawaan di `app.tsx` tidak membungkusnya dua kali. Halaman Profil dan Keamanan membaca alamat dari berkas baru `config/account.ts` (bawaannya rute Fortify seperti sebelumnya); kartu foto profil tersembunyi bila `avatar` null. Berkas baru `routes/lir-kit-pages.php` mendaftarkan halaman starter.
 - Perlu `vendor:publish --tag=lir-kit-js --force`. Berkas baru `design.ts`, `design-settings-card.tsx`, `design-options.tsx`, `theme-color.ts`, `theme-color-picker.tsx`, dan `layouts/auth-decoration.tsx`.
 - Halaman Desain: tema siap pakai, warna, jenis huruf dan ukuran teks, lengkung sudut, mode awal, warna dan bentuk menu samping, lebar isi, serta tata letak dan latar halaman masuk, dengan pratinjau langsung.
 - `AppShell` dan `AuthSplitLayout` menerapkan `site.design`; `AuthSplitLayout` punya tata letak panel kanan dan form di tengah. `AppSidebar` menerima prop opsional `variant`. `useAppearance()` memakai mode awal dari desain bila pengguna belum memilih.
 - Huruf selain Sistem dimuat dari Google Fonts, hanya bila dipilih.
+- Editor menu: bagian dan folder bisa dilipat dan **tertutup saat dibuka**, dengan jumlah menu di judulnya serta tombol **Buka semua / Tutup semua**.
+- Ganti tema dan bahasa sekarang meminta konfirmasi dulu, di halaman Tampilan, bilah atas, menu akun, dan halaman masuk (`shell/switch-confirm.tsx`, sudah terpasang di `AppShell` dan `AuthSplitLayout`). Tombol tema dan kartu tema kini selalu menunjukkan tema yang sama. Bingkai buatan sendiri yang ingin konfirmasi ini perlu merender `<SwitchConfirm />`; tanpanya pergantian langsung diterapkan.
+- Toast kit tampil baru: kartu polos di kanan atas dengan ikon, judul Berhasil atau Gagal, dan garis sisa waktu yang tipis; berhenti selama ditunjuk atau difokuskan. `showToast()` menerima `title` opsional.
 
 ### Upgrade
 - `composer update susantokun/lir-kit` lalu `vendor:publish --tag=lir-kit-js --force`. Proyek dengan batas versi `0.x` lama perlu menaikkannya: `composer require susantokun/lir-kit:^0.6`.
 - Menu Desain: `config/nav.ts` dan halaman starter milik proyek tidak diperbarui otomatis. Salin `pages/settings/design.tsx`, buat rute `settings/design`, lalu tambahkan di `nav.ts` baris menu `{ href: '/settings/design', label: t('Desain'), icon: PaintbrushIcon }`, juga `'/settings/design': 'lir-kit.manage'` di `REQUIRES` dan `'/settings/design': 'design'` di `FEATURE`.
 - Pastikan prop `site` dibagikan (`LirKit::site()`), karena desain dibawa di dalamnya.
+- Starter milik proyek tidak berubah. Bila Anda menyalin ulang `pages/settings/profile.tsx` atau `security.tsx`, salin juga `config/account.ts`.
 - Aplikasi dengan CSP ketat perlu mengizinkan `fonts.googleapis.com` dan `fonts.gstatic.com`, atau tidak memakai huruf Google.
 
 ## [0.5.0] - 2026-11-29: pilihan bahasa per pengguna

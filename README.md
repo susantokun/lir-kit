@@ -29,6 +29,8 @@ PHP 8.3+, Laravel 12/13, Inertia (React), Tailwind v4 + komponen shadcn/ui (gaya
 `alert`, `avatar`, `badge`, `breadcrumb`, `button`, `card`, `collapsible`, `dialog`, `dropdown-menu`, `field`, `input`, `input-group`, `kbd`, `table`, `checkbox`,
 `popover`, `radio-group`, `scroll-area`, `separator`, `sheet`, `sidebar`, `skeleton`, `spinner`, `switch`, `textarea`, `tooltip`.
 Tambah yang belum ada dengan `npx shadcn@latest add <nama>` (`sidebar` ikut membawa `@/hooks/use-mobile`). Ikon memakai `lucide-react`.
+Paket **`@base-ui/react`** juga wajib (shadcn tidak selalu memasangnya). **shadcn berbasis Radix tidak didukung**, termasuk bawaan starter kit React Laravel:
+ikuti [panduan penerapan](docs/PENERAPAN.md) bagian A, yang sudah diuji pada starter itu.
 
 ## 1. Pasang
 
@@ -41,7 +43,7 @@ php artisan vendor:publish --tag=lir-kit-config
 php artisan vendor:publish --tag=lir-kit-js
 ```
 
-`migrate` membuat tabel berawalan `lir_`: `lir_login_codes`, `lir_settings`, `lir_menu_settings`, ditambah `lir_roles`, `lir_role_permissions`, `lir_role_user` (peran), dan `lir_user_preferences` (bahasa pilihan).
+`migrate` membuat tabel berawalan `lir_`: `lir_login_codes`, `lir_settings`, `lir_menu_settings`, ditambah `lir_roles`, `lir_role_permissions`, `lir_role_user` (peran), `lir_user_preferences` (bahasa pilihan), dan `lir_sso_identities` (tautan akun SSO).
 
 ## 1a. Pilih bagian yang dipakai (opsional)
 
@@ -62,6 +64,7 @@ php artisan lir-kit:install --only=otp,audit --starter         # tanpa tanya (un
 | `site` | nama, logo, favicon | |
 | `license` | license aplikasi | perintah `lir-kit:license-check`; tetap tidak membatasi apa pun sebelum `license.enforce` |
 | `locale` | pilihan bahasa per pengguna | tidak mengubah apa pun sebelum ada yang memilih bahasa (bagian 6e) |
+| `sso` | masuk dengan SSO (OpenID Connect) | tombolnya tersembunyi sampai diatur (bagian 4a) |
 | `design` | desain aplikasi (warna, huruf, sudut, sidebar, halaman masuk) di Pengaturan > Desain | warna dari `design.color` saat pemasangan tetap berlaku walau bagiannya mati (bagian 6f) |
 
 Bagian yang dimatikan **tidak mendaftarkan rute dan perintah artisan** (jawabannya 404, bukan 403). Menunya hilang di starter bila Anda membagikan prop `features`
@@ -90,9 +93,11 @@ sudah punya sebagian berkas ini, jadi baca peringatan di [panduan penerapan](doc
 | `resources/js/layouts/app-layout.tsx`, `settings-page.tsx` | bingkai halaman: `<AppLayout title="...">`, dan `<SettingsPage title="...">` untuk halaman pengaturan (menu samping dari folder menu yang memuatnya) |
 | `resources/js/config/brand.ts` | nama aplikasi dan teks panel kiri halaman masuk |
 | `resources/js/config/nav.ts` | menu aplikasi (tiga level); satu baris per halaman |
+| `resources/js/config/account.ts` | alamat yang dipakai halaman Profil dan Keamanan (bawaan rute Fortify; installer menyesuaikannya dengan rute starter Laravel) |
+| `routes/lir-kit-pages.php` | rute halaman pengaturan, pengguna, peran, dan audit; panggil dengan `require` dari `routes/web.php` |
 | `resources/css/lir-kit-starter.css` | animasi panel masuk; `@import` dari `app.css` Anda |
 
-Halaman profil, keamanan, dan 2FA memanggil endpoint akun Fortify (`PUT /user/profile-information`, `PUT /user/password`, `/user/two-factor-*`); bagikan prop `twoFactor: { enabled, pending }` ke halaman (mis. di middleware Inertia). Halaman pengaturan kit (metode masuk, email, menu) tetap memerlukan ability `lir-kit.manage` di server.
+Halaman profil dan keamanan memakai alamat di `config/account.ts`, dan 2FA memanggil endpoint Fortify (`/user/two-factor-*`); bagikan prop `twoFactor: { enabled, pending }` ke halaman (mis. di middleware Inertia). Halaman pengaturan kit (metode masuk, email, menu) tetap memerlukan ability `lir-kit.manage` di server.
 
 Halaman Inertia dipetakan dari `resources/js/pages`, jadi di Laravel Fortify cukup `Fortify::loginView(fn () => Inertia::render('auth/login', LirKit::loginProps(request())))` dan seterusnya.
 Pembagian tugasnya: **layout dan komponen inti ada di paket** (`@/lir-kit/layouts/app-shell`, `auth-split-layout`, `shell/*`) dan ikut diperbarui; **halaman dan konfigurasi ada di proyek Anda** dan boleh diubah bebas.
@@ -120,7 +125,8 @@ Pengguna tetap milik aplikasi: kit membacanya lewat `Lir\Kit\Contracts\UserDirec
 Semua layar pengaturan dijaga ability `lir-kit.manage`. **Tanpa definisi, semuanya tertutup (403)**. Di `AppServiceProvider::boot()`:
 
 ```php
-Gate::define('lir-kit.manage', fn ($user) => $user->isSuperadmin());
+// Sesuaikan syaratnya dengan aplikasi Anda, atau pakai peran bawaan kit (`register_gate`, bagian 1c).
+Gate::define('lir-kit.manage', fn ($user) => $user->email === 'admin@perusahaan.co.id');
 ```
 
 ## 3. Hubungkan ke aturan aplikasi (opsional tapi disarankan)
@@ -173,6 +179,58 @@ const showOtp = loginMode === 'otp' || (loginMode === 'both' && (chooseOtp || !!
 
 Rute yang dipakai (sudah terdaftar kit): `POST /login/otp/send|verify|resend|cancel`.
 Saat `APP_ENV=local`, kode juga ditampilkan di halaman (matikan dengan `LIR_SHOW_CODE_LOCALLY=false`). Di environment lain tidak pernah.
+
+## 4a. Masuk dengan SSO (OpenID Connect)
+
+Untuk Google, Microsoft Entra, Keycloak, Okta, Authentik, dan penyedia OpenID Connect lain. **SAML tidak didukung.** Tanpa dependensi tambahan.
+
+1. Jalankan `php artisan migrate`.
+2. Di penyedia, buat aplikasi web (confidential client) dan daftarkan **redirect URI**: `{APP_URL}/login/sso/callback`, sama persis. Alamat ini juga tampil di layar pengaturan.
+3. Isi pengaturan di **Pengaturan > Metode Masuk** (`<SsoSettingsCard />` dari `@/lir-kit/sso-settings-card`) atau di `.env`:
+
+```dotenv
+LIR_SSO_ENABLED=true
+LIR_SSO_LABEL=Perusahaan
+LIR_SSO_ISSUER=https://sso.perusahaan.co.id/realms/utama
+LIR_SSO_CLIENT_ID=aplikasi-saya
+LIR_SSO_CLIENT_SECRET=
+LIR_SSO_SCOPES="openid email profile"
+LIR_SSO_DOMAINS=perusahaan.co.id
+LIR_SSO_AUTO_CREATE=false
+LIR_SSO_REQUIRE_VERIFIED_EMAIL=true
+```
+
+Setelah disimpan di layar, isian layar yang dipakai (kecuali Client Secret: bila belum diisi di layar, yang di `.env` tetap dipakai). Client Secret disimpan terenkripsi.
+
+| Penyedia | Issuer |
+|---|---|
+| Google | `https://accounts.google.com` |
+| Microsoft Entra (satu tenant) | `https://login.microsoftonline.com/{tenant-id}/v2.0` |
+| Keycloak | `https://host/realms/{realm}` |
+| Okta | `https://{nama}.okta.com` |
+
+4. Tampilkan tombolnya. Starter sudah memakainya; halaman masuk buatan sendiri:
+
+```tsx
+import { SsoLogin } from '@/lir-kit/sso-login';
+
+const { ssoLogin, ssoConflict } = usePage().props; // dari LirKit::loginProps()
+
+<SsoLogin ssoLogin={ssoLogin} ssoConflict={ssoConflict} />
+```
+
+**Siapa yang bisa masuk:**
+
+- Bawaannya **hanya akun yang sudah terdaftar**, dicocokkan lewat email yang sudah diverifikasi penyedia. Setelah cocok, akun ditautkan ke ID dari penyedia (`sub`); selanjutnya dicari lewat ID itu, sehingga email yang diganti atau dipakai ulang orang lain tidak bisa mengambil alih akun.
+- `LIR_SSO_DOMAINS` membatasi domain email.
+- **Buat akun otomatis** hanya bekerja bila domain diisi. Akun baru tidak punya peran. Bila akun baru di aplikasi Anda belum aktif secara bawaan, orang itu ditolak sampai diaktifkan.
+- Akun dengan `isActive()` bernilai false ditolak. Untuk aturan sendiri (mis. hanya yang wajib SSO), buat kelas `LoginHooks` Anda juga mengimplementasikan `Lir\Kit\Contracts\SsoHooks` (`canSignInWithSso`). `canReceiveCode` sengaja tidak dipakai di sini.
+- 2FA (`requiresSecondFactor`), konfirmasi sesi ganda (`sessionConflict`), dan audit (`masuk_sso`) berlaku sama seperti cara masuk lain.
+
+> **Wajib email terverifikasi** jangan dimatikan, kecuali penyedia tidak mengirim `email_verified` **dan** emailnya dikendalikan organisasi Anda sendiri (mis. Microsoft Entra satu tenant). Selain itu akun bisa diambil alih.
+
+SSO menambah satu cara masuk; cara lain mengikuti **Metode masuk** seperti biasa. Mode "SSO saja" belum ada. Alamat penyedia wajib `https://` (`http://localhost` hanya saat `APP_ENV=local`).
+ID token hanya dibaca dari token endpoint lewat TLS dan klaimnya (`iss`, `aud`, `azp`, `exp`, `nonce`, `sub`) diperiksa; alur memakai `state` sekali pakai dan PKCE.
 
 ## 5. Pakai layar pengaturan
 
