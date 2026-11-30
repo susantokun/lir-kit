@@ -22,7 +22,38 @@ class AuditQuery
 
     public const OUTCOMES = ['berhasil' => 'Berhasil', 'gagal' => 'Gagal', 'ditolak' => 'Ditolak'];
 
-    public function __construct(private UserDirectory $users) {}
+    public function __construct(private UserDirectory $users, private SuperadminVisibility $visibility) {}
+
+    /**
+     * Every entry this viewer may see: with superadmins hidden, nothing they did and nothing that names them.
+     *
+     * @return Builder<AuditLog>
+     */
+    private function visible(): Builder
+    {
+        $query = AuditLog::query();
+        $hidden = $this->visibility->hiddenUserIds(request()->user());
+
+        if ($hidden === []) {
+            return $query;
+        }
+
+        $query->where(fn ($w) => $w->whereNull('actor_id')->orWhereNotIn('actor_id', $hidden))
+            ->where(fn ($w) => $w->whereNull('entity_id')->orWhere('entity', '!=', 'user')->orWhereNotIn('entity_id', $hidden));
+
+        $users = $this->users->query();
+        $emails = $users->whereIn($users->getModel()->getKeyName(), $hidden)->pluck('email')->filter()->all();
+
+        foreach ($emails as $email) {
+            $like = '%'.addcslashes((string) $email, '%_\\').'%';
+
+            foreach (['before', 'after', 'note'] as $column) {
+                $query->where(fn ($w) => $w->whereNull($column)->orWhere($column, 'not like', $like));
+            }
+        }
+
+        return $query;
+    }
 
     public static function category(string $entity, string $action): string
     {
@@ -56,7 +87,7 @@ class AuditQuery
      */
     public function filtered(Request $request): Builder
     {
-        $query = AuditLog::query();
+        $query = $this->visible();
 
         $q = trim((string) $request->query('q', ''));
 
@@ -103,12 +134,12 @@ class AuditQuery
      */
     public function facets(): array
     {
-        $actorIds = AuditLog::query()->whereNotNull('actor_id')->distinct()->pluck('actor_id')->all();
+        $actorIds = $this->visible()->whereNotNull('actor_id')->distinct()->pluck('actor_id')->all();
 
         return [
-            'entitas' => AuditLog::query()->distinct()->orderBy('entity')->pluck('entity'),
-            'aksi' => AuditLog::query()->distinct()->orderBy('action')->pluck('action'),
-            'peran' => AuditLog::query()->whereNotNull('role')->distinct()->pluck('role')->flatMap(fn ($p) => explode(',', $p))->unique()->sort()->values(),
+            'entitas' => $this->visible()->distinct()->orderBy('entity')->pluck('entity'),
+            'aksi' => $this->visible()->distinct()->orderBy('action')->pluck('action'),
+            'peran' => $this->visible()->whereNotNull('role')->distinct()->pluck('role')->flatMap(fn ($p) => explode(',', $p))->unique()->sort()->values(),
             'aktor' => $this->actors($actorIds)->values(),
             'kategori' => collect(self::CATEGORIES)->map(fn ($label, $key) => ['key' => $key, 'label' => __($label)])->values(),
             'hasil' => collect(self::OUTCOMES)->map(fn ($label, $key) => ['key' => $key, 'label' => __($label)])->values(),

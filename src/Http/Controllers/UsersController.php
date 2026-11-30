@@ -2,6 +2,7 @@
 
 namespace Lir\Kit\Http\Controllers;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -17,6 +18,8 @@ use Lir\Kit\Contracts\LoginHooks;
 use Lir\Kit\Contracts\UserDirectory;
 use Lir\Kit\Models\Role;
 use Lir\Kit\Services\Access;
+use Lir\Kit\Services\SuperadminVisibility;
+use Lir\Kit\Services\UsernameLogin;
 use Lir\Kit\Services\UserInvitation;
 use Lir\Kit\Support\Licensing\LicenseState;
 
@@ -34,6 +37,8 @@ class UsersController extends Controller
         private LoginHooks $hooks,
         private UserInvitation $invitation,
         private LicenseState $license,
+        private SuperadminVisibility $visibility,
+        private UsernameLogin $logins,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -41,11 +46,16 @@ class UsersController extends Controller
         Gate::authorize(Access::usersAbility());
 
         $search = trim((string) $request->query('q', ''));
-        $query = $this->users->query();
+        $query = $this->visible();
 
         if ($search !== '') {
             $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search).'%';
-            $query->where(fn ($q) => $q->where('name', 'like', $like)->orWhere('email', 'like', $like));
+            $columns = $this->logins->enabled() ? ['name', 'email', $this->logins->column()] : ['name', 'email'];
+            $query->where(function ($q) use ($columns, $like) {
+                foreach ($columns as $column) {
+                    $q->orWhere($column, 'like', $like);
+                }
+            });
         }
 
         if ($request->filled('role')) {
@@ -59,7 +69,8 @@ class UsersController extends Controller
         return response()->json([
             'data' => $this->present($page->getCollection()),
             'meta' => ['total' => $page->total(), 'page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'per_page' => $page->perPage()],
-            'roles' => Role::query()->orderBy('name')->get(['id', 'key', 'name'])->all(),
+            'roles' => $this->visibleRoles()->orderBy('name')->get(['id', 'key', 'name'])->all(),
+            'supports_username' => $this->logins->enabled(),
             'supports_status' => $this->users->supportsStatus(),
             'stats' => $this->stats(),
         ]);
@@ -73,7 +84,7 @@ class UsersController extends Controller
      */
     private function stats(): array
     {
-        $total = $this->users->query()->count();
+        $total = $this->visible()->count();
 
         if (! $this->users->supportsStatus()) {
             return ['total' => $total, 'active' => null, 'inactive' => null];
@@ -81,14 +92,15 @@ class UsersController extends Controller
 
         return [
             'total' => $total,
-            'active' => $this->users->query()->where('status', 'active')->count(),
-            'inactive' => $this->users->query()->where('status', 'inactive')->count(),
+            'active' => $this->visible()->where('status', 'active')->count(),
+            'inactive' => $this->visible()->where('status', 'inactive')->count(),
         ];
     }
 
     public function store(Request $request): JsonResponse
     {
         Gate::authorize(Access::usersAbility());
+        $this->normalizeUsername($request);
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -96,7 +108,7 @@ class UsersController extends Controller
             'roles' => ['array'],
             'roles.*' => ['integer'],
             'send_invitation' => ['boolean'],
-        ]);
+        ] + $this->usernameRules(), $this->usernameMessages());
         $roleIds = $this->validRoleIds($data['roles'] ?? []);
         $this->license->guardUserQuota();
 
@@ -104,6 +116,10 @@ class UsersController extends Controller
 
         if ($this->users->supportsStatus()) {
             $attributes['status'] = 'active';
+        }
+
+        if ($this->logins->enabled() && isset($data['username'])) {
+            $attributes[$this->logins->column()] = $data['username'];
         }
 
         $user = DB::transaction(function () use ($attributes, $roleIds) {
@@ -126,6 +142,7 @@ class UsersController extends Controller
     {
         Gate::authorize(Access::usersAbility());
         $user = $this->find($id);
+        $this->normalizeUsername($request);
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -133,8 +150,8 @@ class UsersController extends Controller
             'status' => ['nullable', Rule::in(['active', 'inactive'])],
             'roles' => ['array'],
             'roles.*' => ['integer'],
-        ]);
-        $roleIds = $this->validRoleIds($data['roles'] ?? []);
+        ] + $this->usernameRules($user), $this->usernameMessages());
+        $roleIds = $this->keepingHiddenRoles($user, $this->validRoleIds($data['roles'] ?? []));
         $isSelf = (string) $user->getKey() === (string) $request->user()?->getAuthIdentifier();
 
         if ($isSelf && ($data['status'] ?? 'active') === 'inactive') {
@@ -150,6 +167,10 @@ class UsersController extends Controller
         $before = ['name' => $user->getAttribute('name'), 'email' => $user->getAttribute('email'), 'roles' => $this->access->rolesOf($user->getKey())->pluck('id')->all()];
 
         $attributes = ['name' => $data['name'], 'email' => $data['email']];
+
+        if ($this->logins->enabled() && isset($data['username'])) {
+            $attributes[$this->logins->column()] = $data['username'];
+        }
 
         if ($this->users->supportsStatus() && isset($data['status'])) {
             $attributes['status'] = $data['status'];
@@ -201,7 +222,68 @@ class UsersController extends Controller
 
     private function find(string $id): Model
     {
+        // A hidden superadmin answers "not found", the same as an id that does not exist.
+        abort_if($this->visibility->hidesUser(request()->user(), $id), 404);
+
         return $this->users->find($id) ?? abort(404);
+    }
+
+    /**
+     * The users the person looking may know about.
+     */
+    private function visible(): Builder
+    {
+        $query = $this->users->query();
+        $hidden = $this->visibility->hiddenUserIds(request()->user());
+
+        return $hidden === [] ? $query : $query->whereNotIn($query->getModel()->getQualifiedKeyName(), $hidden);
+    }
+
+    private function visibleRoles(): Builder
+    {
+        return Role::query()->when($this->visibility->hiddenFrom(request()->user()), fn (Builder $query) => $query->where('key', '!=', Role::SUPERADMIN));
+    }
+
+    /**
+     * Someone who cannot see the superadmin role cannot take it away either, e.g. from their own account.
+     *
+     * @param  list<int>  $roleIds
+     * @return list<int>
+     */
+    private function keepingHiddenRoles(Model $user, array $roleIds): array
+    {
+        if (! $this->visibility->hiddenFrom(request()->user())) {
+            return $roleIds;
+        }
+
+        $held = $this->access->rolesOf($user->getKey())->where('key', Role::SUPERADMIN)->map(fn (Role $r) => (int) $r->getKey())->all();
+
+        return array_values(array_unique([...$roleIds, ...$held]));
+    }
+
+    private function normalizeUsername(Request $request): void
+    {
+        if ($this->logins->enabled() && $request->has('username')) {
+            $request->merge(['username' => UsernameLogin::normalize($request->input('username'))]);
+        }
+    }
+
+    /**
+     * Optional, so a screen from before usernames existed keeps working; the kit's current form asks for it.
+     *
+     * @return array<string, list<mixed>>
+     */
+    private function usernameRules(?Model $user = null): array
+    {
+        return $this->logins->enabled() ? ['username' => ['sometimes', 'nullable', ...$this->logins->rules($user)]] : [];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function usernameMessages(): array
+    {
+        return ['username.regex' => __('Username hanya boleh berisi huruf kecil, angka, titik, strip, dan garis bawah.')];
     }
 
     /**
@@ -213,7 +295,7 @@ class UsersController extends Controller
     private function validRoleIds(array $ids): array
     {
         $ids = array_values(array_unique(array_map('intval', $ids)));
-        $valid = Role::query()->whereIn('id', $ids)->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $valid = $this->visibleRoles()->whereIn('id', $ids)->pluck('id')->map(fn ($id) => (int) $id)->all();
 
         if (count($valid) !== count($ids)) {
             throw ValidationException::withMessages(['roles' => __('Ada peran yang tidak dikenal.')]);
@@ -246,13 +328,15 @@ class UsersController extends Controller
     {
         $ids = $users->map(fn (Model $u) => (string) $u->getKey())->all();
         $pivot = DB::table(config('lir-kit.tables.role_user', 'lir_role_user'))->whereIn('user_id', $ids)->get(['user_id', 'role_id'])->groupBy('user_id');
-        $roles = Role::query()->get(['id', 'key', 'name'])->keyBy('id');
+        $roles = $this->visibleRoles()->get(['id', 'key', 'name'])->keyBy('id');
+        $withUsername = $this->logins->enabled();
         $withStatus = $this->users->supportsStatus();
 
         return $users->map(fn (Model $user) => [
             'id' => (string) $user->getKey(),
             'name' => $user->getAttribute('name'),
             'email' => $user->getAttribute('email'),
+            'username' => $withUsername ? $user->getAttribute($this->logins->column()) : null,
             'status' => $withStatus ? ($user->getAttribute('status') ?? 'active') : null,
             'roles' => collect($pivot->get((string) $user->getKey(), []))
                 ->map(fn ($row) => $roles->get($row->role_id))->filter()

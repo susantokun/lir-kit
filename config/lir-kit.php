@@ -10,6 +10,7 @@ return [
     |   license : license aplikasi (tetap tidak membatasi apa pun sebelum `license.enforce` dinyalakan)
     |   locale  : pilihan bahasa per pengguna            design : desain aplikasi
     |   sso     : masuk dengan SSO (tetap tersembunyi sampai diatur)
+    |   sessions : riwayat login, sesi aktif, satu sesi per akun
     | Tabel `lir_*` tetap dibuat oleh migrasi walau bagiannya dimatikan (kosong dan tidak berbahaya).
     */
     'features' => [
@@ -23,6 +24,7 @@ return [
         'locale' => true,
         'design' => true,
         'sso' => true,
+        'sessions' => true,
     ],
 
     /*
@@ -86,6 +88,43 @@ return [
         'auto_create' => env('LIR_SSO_AUTO_CREATE', false),
         'require_verified_email' => env('LIR_SSO_REQUIRE_VERIFIED_EMAIL', true),
         'timeout' => 10,
+    ],
+
+    /*
+    | Sesi dan riwayat login (bagian `sessions`).
+    |   single    : true = satu akun hanya boleh aktif di satu perangkat. Saat dipakai login lagi, orangnya diminta
+    |               konfirmasi; bila dilanjutkan, sesi lama berakhir. Ini bawaan; admin bisa menggantinya per tenant di
+    |               Pengaturan > Metode Masuk. Orang yang ada di beberapa tenant mengikuti aturan yang paling ketat.
+    |   keep_days : umur riwayat login dalam hari (0 = disimpan terus)
+    |   geoip_url : layanan lokasi IP, mis. "https://layanan.contoh/json/{ip}". Kosong = tidak dipakai (alamat IP
+    |               pengunjung tidak dikirim ke mana pun); jaringan lokal tetap diberi label.
+    */
+    'sessions' => [
+        'single' => env('LIR_SINGLE_SESSION', false),
+        'keep_days' => env('LIR_LOGIN_HISTORY_DAYS', 180),
+        'geoip_url' => env('LIR_GEOIP_URL'),
+    ],
+
+    /*
+    | Tenant yang diikuti seorang pengguna, untuk aturan satu sesi. Callable(user) mengembalikan daftar id.
+    | Null = tenant dari peran kit miliknya.
+    */
+    'user_tenants_resolver' => null,
+
+    /*
+    | Sembunyikan Superadmin: true = akun Superadmin (mis. developer atau pengelola di belakang layar) dan perannya
+    | hanya terlihat oleh sesama Superadmin: tidak muncul di daftar pengguna dan peran, log audit, maupun riwayat
+    | login yang dilihat orang lain, dan perannya tidak bisa diberikan.
+    */
+    'hide_superadmin' => env('LIR_HIDE_SUPERADMIN', false),
+
+    /*
+    | Masuk dengan username selain email. Perlu kolomnya di tabel pengguna:
+    |   php artisan vendor:publish --tag=lir-kit-username && php artisan migrate
+    */
+    'username' => [
+        'enabled' => env('LIR_LOGIN_USERNAME', false),
+        'column' => 'username',
     ],
 
     /*
@@ -177,6 +216,8 @@ return [
         'audit_checkpoints' => 'lir_audit_checkpoints',
         'preferences' => 'lir_user_preferences',
         'sso_identities' => 'lir_sso_identities',
+        'user_sessions' => 'lir_user_sessions',
+        'login_history' => 'lir_login_history',
     ],
 
     /*

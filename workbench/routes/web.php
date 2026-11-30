@@ -31,9 +31,10 @@ Route::middleware(['web', HandleInertiaRequests::class])->group(function () {
 
         // The password form, closed by the kit when the administrator chooses "email code only".
         Route::post('login', function (Request $request) {
-            $user = User::query()->where('email', $request->input('email'))->first();
+            // Email or username (README, "Masuk dengan username").
+            $user = LirKit::attemptLogin((string) $request->input('email'), (string) $request->input('password'));
 
-            if ($user === null || ! $user->isActive() || ! Hash::check((string) $request->input('password'), $user->password)) {
+            if ($user === null) {
                 throw ValidationException::withMessages(['email' => 'Email atau kata sandi salah.']);
             }
 
@@ -41,7 +42,7 @@ Route::middleware(['web', HandleInertiaRequests::class])->group(function () {
             $request->session()->regenerate();
 
             return redirect('/dashboard');
-        })->middleware('lir.password-allowed');
+        })->middleware(['lir.password-allowed', 'lir.single-session']);
 
         Route::get('forgot-password', fn () => Inertia::render('auth/forgot-password'))->name('password.request');
 

@@ -10,13 +10,14 @@ use Illuminate\Validation\ValidationException;
 use Lir\Kit\Contracts\LoginHooks;
 use Lir\Kit\Models\Role;
 use Lir\Kit\Services\Access;
+use Lir\Kit\Services\SuperadminVisibility;
 
 /**
  * The Peran screen: roles and the permissions each holds. The "superadmin" role is built in and cannot be changed or removed.
  */
 class RolesController extends Controller
 {
-    public function __construct(private Access $access, private LoginHooks $hooks) {}
+    public function __construct(private Access $access, private LoginHooks $hooks, private SuperadminVisibility $visibility) {}
 
     public function index(): JsonResponse
     {
@@ -75,7 +76,10 @@ class RolesController extends Controller
 
     private function find(int $id): Role
     {
-        return Role::query()->findOrFail($id);
+        $role = Role::query()->findOrFail($id);
+        abort_if($role->key === Role::SUPERADMIN && $this->visibility->hiddenFrom(request()->user()), 404);
+
+        return $role;
     }
 
     private function refuseSystem(Role $role): void
@@ -105,7 +109,9 @@ class RolesController extends Controller
     {
         $counts = $this->access->userCounts();
 
-        return Role::query()->with('permissions')->orderByDesc('is_system')->orderBy('name')->get()
+        return Role::query()->with('permissions')
+            ->when($this->visibility->hiddenFrom(request()->user()), fn ($query) => $query->where('key', '!=', Role::SUPERADMIN))
+            ->orderByDesc('is_system')->orderBy('name')->get()
             ->map(fn (Role $role) => [
                 'id' => $role->id,
                 'key' => $role->key,

@@ -3,7 +3,15 @@
 namespace Lir\Kit;
 
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Auth\Events\Failed;
+use Illuminate\Auth\Events\Login;
+use Illuminate\Auth\Events\Logout;
 use Illuminate\Contracts\Http\Kernel;
+use Illuminate\Support\Facades\Event;
+use Lir\Kit\Http\Middleware\EnsureSingleSession;
+use Lir\Kit\Http\Middleware\TrackSession;
+use Lir\Kit\Listeners\TrackAuthentication;
+use Lir\Kit\Services\UsernameLogin;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Lir\Kit\Console\GrantRoleCommand;
@@ -32,6 +40,7 @@ class LirKitServiceProvider extends ServiceProvider
         $this->app->bindIf(UserDirectory::class, EloquentUserDirectory::class);
         $this->app->singleton(Access::class);
         $this->app->singleton(LicenseState::class);
+        $this->app->scoped(UsernameLogin::class);
     }
 
     public function boot(): void
@@ -45,17 +54,19 @@ class LirKitServiceProvider extends ServiceProvider
         $this->app['router']->aliasMiddleware('lir.password-allowed', EnsurePasswordLoginAllowed::class);
         $this->app['router']->aliasMiddleware('lir.license-writable', EnsureLicenseWritable::class);
         $this->app['router']->aliasMiddleware('lir.locale', ApplyLocale::class);
+        $this->app['router']->aliasMiddleware('lir.single-session', EnsureSingleSession::class);
+
+        if (Features::enabled(Features::SESSIONS)) {
+            Event::listen(Login::class, [TrackAuthentication::class, 'login']);
+            Event::listen(Failed::class, [TrackAuthentication::class, 'failed']);
+            Event::listen(Logout::class, [TrackAuthentication::class, 'logout']);
+            $this->appendToWebGroup(TrackSession::class);
+        }
 
         // Harmless until someone chooses a language: without a choice the application's locale is left alone.
         if (Features::enabled(Features::LOCALE) && config('lir-kit.locale_middleware', true)) {
-            // Through the HTTP kernel: groups pushed on the router alone are overwritten when the kernel is built.
-            $this->app->booted(function () {
-                $kernel = $this->app->make(Kernel::class);
+            $this->appendToWebGroup(ApplyLocale::class);
 
-                if (method_exists($kernel, 'appendMiddlewareToGroup') && isset($kernel->getMiddlewareGroups()['web'])) {
-                    $kernel->appendMiddlewareToGroup('web', ApplyLocale::class);
-                }
-            });
         }
 
         // The sender email saved in the app takes over from the .env one (also for queue workers, which boot the app too).
@@ -84,6 +95,7 @@ class LirKitServiceProvider extends ServiceProvider
             $this->publishes([__DIR__.'/../config/lir-kit.php' => config_path('lir-kit.php')], 'lir-kit-config');
             $this->publishes([__DIR__.'/../resources/views' => resource_path('views/vendor/lir-kit')], 'lir-kit-views');
             $this->publishes([__DIR__.'/../resources/js' => resource_path('js/lir-kit')], 'lir-kit-js');
+            $this->publishes([__DIR__.'/../stubs/migrations' => database_path('migrations')], 'lir-kit-username');
 
             // The starter: pages and layout that become the project's own (never overwritten without --force).
             $this->publishes([
@@ -92,5 +104,19 @@ class LirKitServiceProvider extends ServiceProvider
                 __DIR__.'/../stubs/starter/routes/lir-kit-pages.php' => base_path('routes/lir-kit-pages.php'),
             ], 'lir-kit-starter');
         }
+    }
+
+    /**
+     * Through the HTTP kernel: groups pushed on the router alone are overwritten when the kernel is built.
+     */
+    private function appendToWebGroup(string $middleware): void
+    {
+        $this->app->booted(function () use ($middleware) {
+            $kernel = $this->app->make(Kernel::class);
+
+            if (method_exists($kernel, 'appendMiddlewareToGroup') && isset($kernel->getMiddlewareGroups()['web'])) {
+                $kernel->appendMiddlewareToGroup('web', $middleware);
+            }
+        });
     }
 }

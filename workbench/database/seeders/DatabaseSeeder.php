@@ -13,7 +13,7 @@ class DatabaseSeeder extends Seeder
     {
         // Sign in with the emailed code (shown on the page while APP_ENV=local) or with the password "password".
         $demo = User::query()->updateOrCreate(['email' => 'demo@lir-kit.test'], [
-            'name' => 'Demo', 'password' => 'password', 'email_verified_at' => now(),
+            'name' => 'Demo', 'username' => 'demo', 'password' => 'password', 'email_verified_at' => now(),
         ]);
         User::query()->updateOrCreate(['email' => 'nonaktif@lir-kit.test'], [
             'name' => 'Nonaktif', 'password' => 'password', 'status' => 'inactive',

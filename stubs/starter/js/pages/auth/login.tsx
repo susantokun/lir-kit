@@ -40,6 +40,8 @@ type Props = {
   /** Also from LirKit::loginProps(): the single sign-on button, when it is set up. */
   ssoLogin?: SsoProps['ssoLogin'];
   ssoConflict?: SsoProps['ssoConflict'];
+  /** Also from LirKit::loginProps(): usernames are on, so the first field takes either. */
+  usernameLogin?: boolean;
   /** Optional: shows a box with a demo account and a button that fills the form (the kit's playground uses it). */
   demo?: { email: string; password: string };
 };
@@ -53,6 +55,7 @@ export default function Login({
   devCode = null,
   ssoLogin = null,
   ssoConflict = null,
+  usernameLogin = false,
   demo,
 }: Props) {
   const form = useForm({ email: '', password: '', takeover: false });
@@ -162,13 +165,19 @@ export default function Login({
         >
           <FieldGroup>
             <Field data-invalid={!!form.errors.email}>
-              <FieldLabel htmlFor="email">{t('Email')}</FieldLabel>
+              <FieldLabel htmlFor="email">
+                {usernameLogin ? t('Email atau username') : t('Email')}
+              </FieldLabel>
               <Input
                 id="email"
                 type="text"
                 autoFocus
                 autoComplete="username"
-                placeholder={t('nama@perusahaan.co.id')}
+                placeholder={
+                  usernameLogin
+                    ? t('nama@perusahaan.co.id atau username')
+                    : t('nama@perusahaan.co.id')
+                }
                 aria-invalid={!!form.errors.email}
                 value={form.data.email}
                 onChange={(e) => form.setData('email', e.target.value)}

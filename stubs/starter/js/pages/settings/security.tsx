@@ -15,6 +15,7 @@ import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
 import { t } from '@/lir-kit/adapters';
 import { FormCard, FormGrid } from '@/lir-kit/layouts/form-card';
+import { OwnLoginHistory } from '@/lir-kit/login-history';
 import { NoticeDialog } from '@/lir-kit/shell/notice-dialog';
 import { ACCOUNT } from '@/config/account';
 import SettingsPage from '@/layouts/settings-page';
@@ -259,6 +260,7 @@ export default function Security() {
       </FormCard>
       <TwoFactorCard twoFactor={twoFactor ?? { enabled: false, pending: false }} />
       </div>
+      <OwnLoginHistory />
     </SettingsPage>
   );
 }

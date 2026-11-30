@@ -34,6 +34,7 @@ env:
   APP_NAME: "LIR-KIT"
   APP_ENV: local
   APP_LOCALE: id
+  LIR_LOGIN_USERNAME: true
   APP_DEBUG: true
   DB_CONNECTION: sqlite
   SESSION_DRIVER: file

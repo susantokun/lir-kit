@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Log;
 use Lir\Kit\Contracts\LoginHooks;
 use Lir\Kit\Features;
 use Lir\Kit\Services\AuditTrail;
+use Lir\Kit\Services\SessionTracker;
 use Throwable;
 
 /**
@@ -23,7 +24,8 @@ class DefaultLoginHooks implements LoginHooks
 
     public function sessionConflict(Authenticatable $user): ?array
     {
-        return null;
+        // Null unless the one-session rule holds this person and they are signed in elsewhere.
+        return app(SessionTracker::class)->conflictFor($user);
     }
 
     public function requiresSecondFactor(Authenticatable $user): bool
@@ -33,7 +35,10 @@ class DefaultLoginHooks implements LoginHooks
 
     public function signedIn(Authenticatable $user): void {}
 
-    public function recordLogin(string $event, ?Authenticatable $user, ?string $identifier, ?string $detail): void {}
+    public function recordLogin(string $event, ?Authenticatable $user, ?string $identifier, ?string $detail): void
+    {
+        app(SessionTracker::class)->record($event, $user, $identifier, $detail);
+    }
 
     public function audit(string $action, ?Authenticatable $actor, mixed $before = null, mixed $after = null): void
     {

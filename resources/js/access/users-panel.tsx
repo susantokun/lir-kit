@@ -1,4 +1,5 @@
 import {
+  HistoryIcon,
   MailPlusIcon,
   MoreHorizontalIcon,
   PencilIcon,
@@ -27,6 +28,13 @@ import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import {
   Table,
   TableBody,
   TableCell,
@@ -37,6 +45,7 @@ import {
 import { ApiError, api, notify, t } from '../adapters';
 import { FormDrawer } from '../form-drawer';
 import { PageActions } from '../layouts/page-actions';
+import { LoginHistory, type LoginOverview } from '../login-history';
 import { SearchSelect } from '../search-select';
 import { NoticeDialog } from '../shell/notice-dialog';
 import { UserAvatar } from '../shell/user-menu';
@@ -46,6 +55,7 @@ type UserRow = {
   id: string;
   name: string;
   email: string;
+  username?: string | null;
   status: 'active' | 'inactive' | null;
   roles: RoleRef[];
 };
@@ -54,6 +64,7 @@ type Listing = {
   meta: { total: number; page: number; last_page: number; per_page: number };
   roles: RoleRef[];
   supports_status: boolean;
+  supports_username?: boolean;
   stats: { total: number; active: number | null; inactive: number | null };
 };
 /** Which part of a person the dialog changes: everything (adding), the profile, or the roles. */
@@ -63,6 +74,7 @@ type Form = {
   part: Part;
   name: string;
   email: string;
+  username: string;
   status: 'active' | 'inactive';
   roles: number[];
   send_invitation: boolean;
@@ -105,6 +117,7 @@ const EMPTY: Form = {
   part: 'all',
   name: '',
   email: '',
+  username: '',
   status: 'active',
   roles: [],
   send_invitation: true,
@@ -126,6 +139,9 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
   const [saving, setSaving] = useState(false);
   const [removing, setRemoving] = useState<UserRow | null>(null);
   const [deactivating, setDeactivating] = useState<UserRow | null>(null);
+  /** The person whose sign-in history is open; `history` stays null while it loads. */
+  const [viewing, setViewing] = useState<UserRow | null>(null);
+  const [history, setHistory] = useState<LoginOverview | null>(null);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -170,6 +186,7 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
             part,
             name: user.name,
             email: user.email,
+            username: user.username ?? '',
             status: user.status ?? 'active',
             roles: user.roles.map((r) => r.id),
             send_invitation: false,
@@ -191,6 +208,8 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
         name: form.name,
         email: form.email,
         roles: form.roles,
+        // Only sent when it is filled in, so changing roles of someone without one still works.
+        ...(listing?.supports_username && form.username ? { username: form.username } : {}),
         ...(form.id
           ? listing?.supports_status
             ? { status: form.status }
@@ -264,6 +283,18 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
       notify(t('Undangan dikirim ke {email}.', { email: user.email }));
     } catch (e) {
       notify((e as ApiError).message, true);
+    }
+  };
+
+  const showHistory = async (user: UserRow) => {
+    setViewing(user);
+    setHistory(null);
+
+    try {
+      setHistory(await api<LoginOverview>(`/users/${user.id}/login-history`));
+    } catch (e) {
+      notify((e as ApiError).message, true);
+      setViewing(null);
     }
   };
 
@@ -359,6 +390,7 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
                         <div className="grid min-w-0 leading-tight">
                           <span className="truncate font-medium">{user.name}</span>
                           <span className="truncate text-xs text-muted-foreground">
+                            {user.username ? `${user.username} · ` : ''}
                             {user.email}
                           </span>
                         </div>
@@ -408,6 +440,10 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
                             <DropdownMenuItem onClick={() => invite(user)}>
                               <SendIcon className="text-muted-foreground" />
                               {t('Kirim ulang undangan')}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => void showHistory(user)}>
+                              <HistoryIcon className="text-muted-foreground" />
+                              {t('Riwayat login')}
                             </DropdownMenuItem>
                             {user.id !== currentUserId && (
                               <>
@@ -515,6 +551,23 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
                   />
                   {error('email') && <FieldError>{error('email')}</FieldError>}
                 </Field>
+                {listing?.supports_username && (
+                  <Field data-invalid={!!error('username')}>
+                    <FieldLabel htmlFor="u-username">{t('Username')}</FieldLabel>
+                    <Input
+                      id="u-username"
+                      autoComplete="off"
+                      spellCheck={false}
+                      maxLength={40}
+                      value={form.username}
+                      aria-invalid={!!error('username')}
+                      onChange={(e) =>
+                        setForm({ ...form, username: e.target.value.toLowerCase() })
+                      }
+                    />
+                    {error('username') && <FieldError>{error('username')}</FieldError>}
+                  </Field>
+                )}
               </>
             )}
             {form.part !== 'profile' && (
@@ -554,6 +607,22 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
           </>
         )}
       </FormDrawer>
+
+      <Dialog open={viewing !== null} onOpenChange={(open) => !open && setViewing(null)}>
+        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-4xl">
+          <DialogHeader>
+            <DialogTitle>{t('Sesi & riwayat login')}</DialogTitle>
+            <DialogDescription>
+              {viewing?.name} · {viewing?.email}
+            </DialogDescription>
+          </DialogHeader>
+          {history === null ? (
+            <Skeleton className="h-40 w-full" />
+          ) : (
+            <LoginHistory {...history} />
+          )}
+        </DialogContent>
+      </Dialog>
 
       <NoticeDialog
         open={removing !== null}

@@ -31,6 +31,8 @@ final class Features
 
     public const SSO = 'sso';
 
+    public const SESSIONS = 'sessions';
+
     /**
      * Name => short description (what the installer shows).
      *
@@ -47,6 +49,7 @@ final class Features
         self::LOCALE => 'Pilihan bahasa per pengguna',
         self::DESIGN => 'Desain aplikasi (warna, huruf, tata letak)',
         self::SSO => 'Masuk dengan SSO (OpenID Connect)',
+        self::SESSIONS => 'Riwayat login, sesi aktif, dan satu sesi per akun',
     ];
 
     /**

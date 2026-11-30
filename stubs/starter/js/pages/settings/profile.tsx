@@ -8,6 +8,7 @@ import { notify, t } from '@/lir-kit/adapters';
 import { ImagePicker } from '@/lir-kit/image-picker';
 import { FormCard, FormGrid } from '@/lir-kit/layouts/form-card';
 import { UserAvatar, type ShellUser } from '@/lir-kit/shell/user-menu';
+import { UsernameCard } from '@/lir-kit/username-card';
 import { ACCOUNT } from '@/config/account';
 import SettingsPage from '@/layouts/settings-page';
 
@@ -128,6 +129,7 @@ export default function Profile() {
           </Field>
         </FormGrid>
       </FormCard>
+      <UsernameCard />
       </div>
     </SettingsPage>
   );

@@ -4,6 +4,7 @@ const ACTIONS: Record<string, () => string> = {
   masuk_otp: () => t('Masuk dengan kode email'),
   masuk_sso: () => t('Masuk dengan SSO'),
   ubah_sso: () => t('Ubah pengaturan SSO'),
+  ubah_keamanan_sesi: () => t('Ubah keamanan sesi'),
   tambah_pengguna: () => t('Tambah pengguna'),
   ubah_pengguna: () => t('Ubah pengguna'),
   hapus_pengguna: () => t('Hapus pengguna'),

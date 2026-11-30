@@ -13,6 +13,8 @@ use Lir\Kit\Services\Locales;
 use Lir\Kit\Services\LoginMethod;
 use Lir\Kit\Services\SiteSettings;
 use Lir\Kit\Services\SsoSettings;
+use Lir\Kit\Services\SuperadminVisibility;
+use Lir\Kit\Services\UsernameLogin;
 use Lir\Kit\Support\Licensing\LicenseState;
 
 /**
@@ -25,7 +27,7 @@ class LirKit
      *   Inertia::render('auth/login', [...] + LirKit::loginProps($request))
      * The page then shows the password form, the emailed-code form, or a switch between them.
      *
-     * @return array{loginMode: string, otpEmail: ?string, otpLength: int, resendIn: int, devCode: ?string, ssoLogin: ?array{label: string, url: string}, ssoConflict: ?array<string, mixed>}
+     * @return array{loginMode: string, otpEmail: ?string, otpLength: int, resendIn: int, devCode: ?string, usernameLogin: bool, ssoLogin: ?array{label: string, url: string}, ssoConflict: ?array<string, mixed>, notice?: string}
      */
     public static function loginProps(Request $request): array
     {
@@ -39,7 +41,19 @@ class LirKit
             'otpLength' => $method->all()['length'],
             'resendIn' => $email === null ? 0 : RateLimiter::availableIn('lir-code:wait:'.$email),
             'devCode' => $email !== null && $method->showsCodeLocally() ? $request->session()->get('lir_otp_dev_code') : null,
-        ] + self::ssoProps($request);
+            'usernameLogin' => app(UsernameLogin::class)->enabled(),
+        ] + self::noticeProps($request) + self::ssoProps($request);
+    }
+
+    /**
+     * Tells the login page that this browser's session was ended by a sign-in elsewhere. The key is left out
+     * otherwise, so a `notice` the application shares itself is not blanked.
+     *
+     * @return array{notice?: string}
+     */
+    private static function noticeProps(Request $request): array
+    {
+        return $request->session()->get('notice') === 'replaced' ? ['notice' => 'replaced'] : [];
     }
 
     /**
@@ -62,6 +76,28 @@ class LirKit
             'ssoLogin' => ['label' => $settings->all()['label'], 'url' => route('lir.sso.redirect', [], false)],
             'ssoConflict' => is_array($pending) ? $pending['conflict'] : null,
         ];
+    }
+
+    /**
+     * For the password sign-in: the account when the login (email, or username when switched on) and password are
+     * right and it is active; null otherwise. With Fortify:
+     *   Fortify::authenticateUsing(fn (Request $request) => LirKit::attemptLogin((string) $request->input('email'), (string) $request->input('password')));
+     */
+    public static function attemptLogin(string $login, string $password): ?Authenticatable
+    {
+        return app(UsernameLogin::class)->attempt($login, $password);
+    }
+
+    /**
+     * Users this viewer must not learn about (hidden superadmins), for the application's own lists:
+     *   User::query()->whereNotIn('id', LirKit::hiddenUserIds($request->user()))
+     * Empty unless config 'lir-kit.hide_superadmin' is on and the viewer is not a superadmin.
+     *
+     * @return list<string>
+     */
+    public static function hiddenUserIds(?Authenticatable $viewer): array
+    {
+        return app(SuperadminVisibility::class)->hiddenUserIds($viewer);
     }
 
     /**

@@ -22,9 +22,10 @@ use function Laravel\Prompts\text;
 class InstallCommand extends Command
 {
     protected $signature = 'lir-kit:install
-        {--only= : Bagian yang dipasang, dipisah koma (otp,mail,menu,access,audit,site,license,locale,design,sso)}
+        {--only= : Bagian yang dipasang, dipisah koma (otp,mail,menu,access,audit,site,license,locale,design,sso,sessions)}
         {--all : Pasang semua bagian}
         {--color= : Warna utama (blue,green,teal,violet,rose,red,orange, "#rrggbb", atau default)}
+        {--username : Terbitkan migrasi kolom username untuk masuk dengan username}
         {--starter : Terbitkan halaman starter untuk bagian yang dipilih}
         {--no-migrate : Jangan jalankan migrasi}
         {--no-js : Jangan salin komponen React}
@@ -88,6 +89,10 @@ class InstallCommand extends Command
         $this->table(['Bagian', 'Status'], collect(Features::ALL)->map(
             fn (string $label, string $name) => [$label, $features[$name] ? 'dipasang' : 'dimatikan'],
         )->values()->all());
+
+        if ($this->option('username')) {
+            $this->call('vendor:publish', ['--tag' => 'lir-kit-username']);
+        }
 
         if (! $this->option('no-migrate')) {
             $this->call('migrate');
@@ -427,6 +432,14 @@ class InstallCommand extends Command
 
         if ($features[Features::LICENSE]) {
             $steps[] = 'License: isi LIR_LICENSE_SERVER_URL dan LIR_LICENSE_PUBLIC_KEY di .env bila dipakai (README bagian 6d).';
+        }
+
+        if ($features[Features::SESSIONS]) {
+            $steps[] = 'Sesi: bila ingin satu akun satu perangkat, pasang \\Lir\\Kit\\Http\\Middleware\\EnsureSingleSession di pipeline login Fortify (README bagian 4b).';
+        }
+
+        if ($this->option('username')) {
+            $steps[] = 'Username: setel LIR_LOGIN_USERNAME=true dan pakai Fortify::authenticateUsing() dengan LirKit::attemptLogin() (README bagian 4c).';
         }
 
         if ($features[Features::SSO]) {

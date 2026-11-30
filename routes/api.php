@@ -9,6 +9,8 @@ use Lir\Kit\Http\Controllers\LoginSettingsController;
 use Lir\Kit\Http\Controllers\MailSettingsController;
 use Lir\Kit\Http\Controllers\MenuController;
 use Lir\Kit\Http\Controllers\RolesController;
+use Lir\Kit\Http\Controllers\SessionController;
+use Lir\Kit\Http\Controllers\UsernameController;
 use Lir\Kit\Http\Controllers\SiteSettingsController;
 use Lir\Kit\Http\Controllers\SsoSettingsController;
 use Lir\Kit\Http\Controllers\UsersController;
@@ -54,6 +56,17 @@ Route::middleware(config('lir-kit.routes.api_middleware'))->prefix(config('lir-k
     if (Features::enabled(Features::SITE)) {
         Route::get('site', [SiteSettingsController::class, 'show'])->name('site.show');
         Route::post('site', [SiteSettingsController::class, 'update'])->middleware('throttle:30,1')->name('site.update');
+    }
+
+    // Your own username; answers "not enabled" until usernames are switched on.
+    Route::get('username', [UsernameController::class, 'show'])->name('username.show');
+    Route::put('username', [UsernameController::class, 'update'])->middleware('throttle:10,1')->name('username.update');
+
+    if (Features::enabled(Features::SESSIONS)) {
+        Route::get('login-history', [SessionController::class, 'mine'])->name('login-history.mine');
+        Route::get('users/{user}/login-history', [SessionController::class, 'ofUser'])->name('login-history.user');
+        Route::get('session-policy', [SessionController::class, 'showPolicy'])->name('session-policy.show');
+        Route::put('session-policy', [SessionController::class, 'updatePolicy'])->name('session-policy.update');
     }
 
     if (Features::enabled(Features::SSO)) {
