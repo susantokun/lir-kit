@@ -4,6 +4,9 @@ export type Appearance = 'light' | 'dark' | 'system';
 
 const KEY = 'appearance';
 
+/** Tells every control on the page that the theme changed, so they all show the same one. */
+const CHANGED = 'lir-kit:appearance';
+
 const prefersDark = (): boolean =>
     window.matchMedia('(prefers-color-scheme: dark)').matches;
 
@@ -34,6 +37,14 @@ export function useAppearance() {
     useEffect(() => setAppearance(stored()), []);
 
     useEffect(() => {
+        const follow = (event: Event) =>
+            setAppearance((event as CustomEvent<Appearance>).detail);
+        window.addEventListener(CHANGED, follow);
+
+        return () => window.removeEventListener(CHANGED, follow);
+    }, []);
+
+    useEffect(() => {
         if (appearance !== 'system') return;
 
         const query = window.matchMedia('(prefers-color-scheme: dark)');
@@ -47,6 +58,7 @@ export function useAppearance() {
         localStorage.setItem(KEY, mode);
         setAppearance(mode);
         apply(mode);
+        window.dispatchEvent(new CustomEvent<Appearance>(CHANGED, { detail: mode }));
     }, []);
 
     return { appearance, update };

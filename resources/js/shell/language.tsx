@@ -18,6 +18,7 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import { ApiError, api, notify, t } from '../adapters';
 import type { KitLocale } from '../i18n';
+import { askToSwitch } from './switch-confirm';
 
 /**
  * The language choice: what is on offer and how to change it. `locales` is empty when the app does not share
@@ -28,11 +29,7 @@ export function useLanguage() {
   const [saving, setSaving] = useState<string | null>(null);
   const available = lirLocale?.available ?? [];
 
-  const choose = async (code: string) => {
-    if (code === lirLocale?.current || saving !== null) {
-      return;
-    }
-
+  const apply = async (code: string) => {
     setSaving(code);
 
     try {
@@ -42,6 +39,22 @@ export function useLanguage() {
       setSaving(null);
       notify((e as ApiError).message, true);
     }
+  };
+
+  const choose = (code: string) => {
+    if (code === lirLocale?.current || saving !== null) {
+      return;
+    }
+
+    askToSwitch({
+      title: t('Ganti bahasa ke {name}?', {
+        name: available.find((l) => l.code === code)?.label ?? code,
+      }),
+      description: t(
+        'Halaman dimuat ulang. Isian yang belum disimpan akan hilang.',
+      ),
+      run: () => apply(code),
+    });
   };
 
   return {
@@ -84,7 +97,7 @@ export function LanguageCard() {
                 role="radio"
                 aria-checked={active}
                 disabled={saving !== null}
-                onClick={() => void choose(code)}
+                onClick={() => choose(code)}
                 className={`flex items-center gap-2 rounded-lg border p-4 text-left font-medium transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-70 ${active ? 'border-primary ring-1 ring-primary' : ''}`}
               >
                 <span lang={code}>{label}</span>
@@ -127,7 +140,7 @@ export function LanguageSwitch({ className }: { className?: string }) {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-44 p-1">
         {locales.map(({ code, label }) => (
-          <DropdownMenuItem key={code} onClick={() => void choose(code)}>
+          <DropdownMenuItem key={code} onClick={() => choose(code)}>
             <span lang={code}>{label}</span>
             {code === current && <CheckIcon className="ml-auto" />}
           </DropdownMenuItem>
@@ -147,7 +160,7 @@ export function LanguageMenuItems({ className }: { className?: string }) {
         <DropdownMenuItem
           key={code}
           className={className}
-          onClick={() => void choose(code)}
+          onClick={() => choose(code)}
         >
           <LanguagesIcon className="text-muted-foreground" />
           <span lang={code}>{label}</span>

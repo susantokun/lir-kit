@@ -8,7 +8,7 @@ import {
 } from '@/components/ui/card';
 import { t } from '../adapters';
 import { useAppearance } from '../hooks/use-appearance';
-import { APPEARANCES } from './theme-toggle';
+import { APPEARANCES, askForAppearance } from './theme-toggle';
 
 const HINT: Record<string, string> = {
   light: t('Latar terang, cocok untuk ruangan yang terang.'),
@@ -41,7 +41,7 @@ export function AppearanceCard() {
                 type="button"
                 role="radio"
                 aria-checked={active}
-                onClick={() => update(value)}
+                onClick={() => askForAppearance(value, appearance, update)}
                 className={`flex flex-col gap-3 rounded-lg border p-4 text-left transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${active ? 'border-primary ring-1 ring-primary' : ''}`}
               >
                 <span className="flex items-center gap-2 font-medium">

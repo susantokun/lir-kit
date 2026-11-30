@@ -3,6 +3,7 @@ import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { BrandMark } from '../shell/brand-mark';
 import { LanguageSwitch } from '../shell/language';
+import { SwitchConfirm } from '../shell/switch-confirm';
 import { useDesign } from '../design';
 import { AuthDecoration } from './auth-decoration';
 
@@ -49,6 +50,7 @@ export function AuthSplitLayout({
         <main className="relative flex min-h-screen flex-col items-center justify-center gap-6 overflow-hidden bg-muted/40 p-4 py-16 sm:p-10 sm:py-16">
           <AuthDecoration variant={background} onPage />
           <LanguageSwitch className="absolute top-3 right-3" />
+          <SwitchConfirm />
           <div className={`relative flex items-center gap-3 text-lg font-semibold ${ENTER}`}>
             <BrandMark src={brand.logo} className="size-9" />
             {brand.name}
@@ -124,6 +126,7 @@ export function AuthSplitLayout({
 
         <main className="relative flex items-center justify-center bg-muted/40 p-4 py-16 sm:p-10 sm:py-16 lg:bg-background">
           <LanguageSwitch className="absolute top-3 right-3" />
+          <SwitchConfirm />
           <div className="flex w-full max-w-md flex-col gap-7 rounded-2xl border bg-card p-7 shadow-sm sm:p-9 lg:max-w-sm lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
             <div
               className={`flex items-center gap-3 text-lg font-semibold lg:hidden ${ENTER}`}

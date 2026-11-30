@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { t } from '../adapters';
 import { useAppearance, type Appearance } from '../hooks/use-appearance';
+import { askToSwitch } from './switch-confirm';
 
 export const APPEARANCES: {
   value: Appearance;
@@ -19,6 +20,25 @@ export const APPEARANCES: {
   { value: 'dark', label: t('Gelap'), icon: MoonIcon },
   { value: 'system', label: t('Sistem'), icon: MonitorIcon },
 ];
+
+/** Asks first, then changes the theme. Choosing the theme already in use does nothing. */
+export function askForAppearance(
+  next: Appearance,
+  current: Appearance,
+  apply: (mode: Appearance) => void,
+): void {
+  if (next === current) {
+    return;
+  }
+
+  askToSwitch({
+    title: t('Ganti tema ke {name}?', {
+      name: APPEARANCES.find((a) => a.value === next)?.label ?? next,
+    }),
+    description: t('Tampilan aplikasi di peramban ini akan berubah.'),
+    run: () => apply(next),
+  });
+}
 
 /** The light / dark / follow-the-system switch for the top bar. */
 export function ThemeToggle() {
@@ -38,7 +58,7 @@ export function ThemeToggle() {
       <DropdownMenuContent align="end">
         <DropdownMenuGroup>
           {APPEARANCES.map(({ value, label, icon: Icon }) => (
-            <DropdownMenuItem key={value} onClick={() => update(value)}>
+            <DropdownMenuItem key={value} onClick={() => askForAppearance(value, appearance, update)}>
               <Icon />
               {label}
             </DropdownMenuItem>

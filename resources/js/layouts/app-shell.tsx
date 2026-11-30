@@ -25,6 +25,7 @@ import type { KitNavGroup } from '../menu';
 import { breadcrumbTrail } from '../nav';
 import { AppSidebar, type ShellBrand } from '../shell/app-sidebar';
 import { SearchDialog, type SearchHit } from '../shell/search-dialog';
+import { SwitchConfirm } from '../shell/switch-confirm';
 import { ThemeToggle } from '../shell/theme-toggle';
 import {
   LogoutConfirm,
@@ -123,6 +124,7 @@ export function AppShell({
       <Head title={title} />
       {toaster}
       <LogoutConfirm appName={brand.name} onLogout={onLogout} />
+      <SwitchConfirm />
       <AppSidebar
         variant={variant}
         groups={groups}
