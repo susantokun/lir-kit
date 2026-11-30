@@ -76,3 +76,6 @@ export default function VerifyEmail() {
     </AuthSplitLayout>
   );
 }
+
+// Halaman ini membawa layoutnya sendiri; layout bawaan di app.tsx tidak membungkusnya lagi.
+VerifyEmail.layout = [] as never[];

@@ -117,3 +117,6 @@ export default function TwoFactorChallenge() {
     </AuthSplitLayout>
   );
 }
+
+// Halaman ini membawa layoutnya sendiri; layout bawaan di app.tsx tidak membungkusnya lagi.
+TwoFactorChallenge.layout = [] as never[];

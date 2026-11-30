@@ -8,11 +8,12 @@ import { notify, t } from '@/lir-kit/adapters';
 import { ImagePicker } from '@/lir-kit/image-picker';
 import { FormCard, FormGrid } from '@/lir-kit/layouts/form-card';
 import { UserAvatar, type ShellUser } from '@/lir-kit/shell/user-menu';
+import { ACCOUNT } from '@/config/account';
 import SettingsPage from '@/layouts/settings-page';
 
 /**
- * The person's photo (POST and DELETE /profile/avatar, a route of your app: store the file, share its URL as
- * `auth.user.avatar`), name and email (Fortify: PUT /user/profile-information).
+ * The person's photo (POST and DELETE on ACCOUNT.avatar, a route of your app: store the file, share its URL as
+ * `auth.user.avatar`; hidden when it is null), name and email. The endpoints are in config/account.ts.
  */
 export default function Profile() {
   const { auth } = usePage<{ auth: { user: ShellUser | null } }>().props;
@@ -26,12 +27,12 @@ export default function Profile() {
   });
 
   const uploadAvatar = (file: File | null) => {
-    if (!file) {
+    if (!file || !ACCOUNT.avatar) {
       return;
     }
 
     router.post(
-      '/profile/avatar',
+      ACCOUNT.avatar,
       { avatar: file },
       {
         forceFormData: true,
@@ -53,7 +54,7 @@ export default function Profile() {
   };
 
   const removeAvatar = () =>
-    router.delete('/profile/avatar', {
+    router.delete(ACCOUNT.avatar ?? '', {
       preserveScroll: true,
       onStart: () => setBusy(true),
       onFinish: () => setBusy(false),
@@ -65,33 +66,35 @@ export default function Profile() {
       title={t('Profil')}
       description={t('Data akun Anda.')}
     >
-      <div className="grid items-start gap-6 lg:grid-cols-2">
-      <Card>
-        <CardHeader>
-          <CardTitle>{t('Foto profil')}</CardTitle>
-          <CardDescription>
-            {t('Tampil di menu akun. Tanpa foto, inisial nama Anda yang dipakai.')}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ImagePicker
-            shape="round"
-            current={auth.user?.avatar}
-            onFile={uploadAvatar}
-            onRemove={auth.user?.avatar ? removeAvatar : undefined}
-            file={pending}
-            busy={busy}
-            progress={progress}
-            maxKb={2048}
-            fallback={<UserAvatar user={auth.user} className="size-full" />}
-          />
-        </CardContent>
-      </Card>
+      <div className={`grid items-start gap-6 ${ACCOUNT.avatar ? 'lg:grid-cols-2' : 'lg:max-w-2xl'}`}>
+      {ACCOUNT.avatar && (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t('Foto profil')}</CardTitle>
+            <CardDescription>
+              {t('Tampil di menu akun. Tanpa foto, inisial nama Anda yang dipakai.')}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ImagePicker
+              shape="round"
+              current={auth.user?.avatar}
+              onFile={uploadAvatar}
+              onRemove={auth.user?.avatar ? removeAvatar : undefined}
+              file={pending}
+              busy={busy}
+              progress={progress}
+              maxKb={2048}
+              fallback={<UserAvatar user={auth.user} className="size-full" />}
+            />
+          </CardContent>
+        </Card>
+      )}
       <FormCard
         title={t('Informasi akun')}
         description={t('Nama dan email dipakai di notifikasi dan jejak aktivitas.')}
         busy={form.processing}
-        onSubmit={() => form.put('/user/profile-information', { preserveScroll: true })}
+        onSubmit={() => form[ACCOUNT.profile.method](ACCOUNT.profile.url, { preserveScroll: true })}
         extraActions={
           form.recentlySuccessful && (
             <span className="flex items-center gap-1 text-sm text-emerald-600 dark:text-emerald-400">
@@ -129,3 +132,6 @@ export default function Profile() {
     </SettingsPage>
   );
 }
+
+// Halaman ini membawa layoutnya sendiri; layout bawaan di app.tsx tidak membungkusnya lagi.
+Profile.layout = [] as never[];

@@ -15,3 +15,6 @@ export default function Audit() {
     </SettingsPage>
   );
 }
+
+// Halaman ini membawa layoutnya sendiri; layout bawaan di app.tsx tidak membungkusnya lagi.
+Audit.layout = [] as never[];

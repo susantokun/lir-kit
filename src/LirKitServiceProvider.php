@@ -89,6 +89,7 @@ class LirKitServiceProvider extends ServiceProvider
             $this->publishes([
                 __DIR__.'/../stubs/starter/js' => resource_path('js'),
                 __DIR__.'/../stubs/starter/css/lir-kit-starter.css' => resource_path('css/lir-kit-starter.css'),
+                __DIR__.'/../stubs/starter/routes/lir-kit-pages.php' => base_path('routes/lir-kit-pages.php'),
             ], 'lir-kit-starter');
         }
     }

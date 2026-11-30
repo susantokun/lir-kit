@@ -4,7 +4,9 @@ namespace Lir\Kit\Console;
 
 use Illuminate\Console\Command;
 use Illuminate\Filesystem\Filesystem;
+use Illuminate\Routing\Router;
 use Lir\Kit\Features;
+use Lir\Kit\Support\StarterSetup;
 use Lir\Kit\Support\ThemeColor;
 
 use function Laravel\Prompts\confirm;
@@ -40,7 +42,7 @@ class InstallCommand extends Command
             'pages/auth/login.tsx', 'pages/auth/forgot-password.tsx', 'pages/auth/reset-password.tsx',
             'pages/auth/two-factor-challenge.tsx', 'pages/auth/verify-email.tsx',
             'pages/settings/profile.tsx', 'pages/settings/security.tsx', 'pages/settings/appearance.tsx',
-            'layouts/app-layout.tsx', 'layouts/settings-page.tsx', 'config/brand.ts', 'config/nav.ts',
+            'layouts/app-layout.tsx', 'layouts/settings-page.tsx', 'config/brand.ts', 'config/nav.ts', 'config/account.ts',
         ],
         Features::OTP => ['pages/settings/login-method.tsx'],
         Features::MAIL => ['pages/settings/mail.tsx'],
@@ -100,6 +102,7 @@ class InstallCommand extends Command
         }
 
         $this->nextSteps($features);
+        $this->reportFrontendProblems();
 
         return self::SUCCESS;
     }
@@ -321,25 +324,73 @@ class InstallCommand extends Command
             }
         }
 
-        $copy = function (string $from, string $to) use ($files, &$copied, &$skipped) {
+        $copy = function (string $from, string $to) use ($files, &$copied, &$skipped): bool {
             if ($files->exists($to) && ! $this->option('force')) {
                 $skipped++;
 
-                return;
+                return false;
             }
 
             $files->ensureDirectoryExists(dirname($to));
             $files->copy($from, $to);
             $copied++;
+
+            return true;
         };
 
         foreach ($list as $page) {
-            $copy("{$source}/js/{$page}", resource_path("js/{$page}"));
+            if ($copy("{$source}/js/{$page}", resource_path("js/{$page}")) && $page === 'config/account.ts') {
+                $this->adaptAccountEndpoints($files, resource_path("js/{$page}"));
+            }
         }
 
         $copy("{$source}/css/lir-kit-starter.css", resource_path('css/lir-kit-starter.css'));
+        $copy("{$source}/routes/lir-kit-pages.php", base_path('routes/lir-kit-pages.php'));
 
         $this->components->info("Starter: {$copied} berkas disalin, {$skipped} dilewati karena sudah ada (pakai --force untuk menimpa).");
+
+        if ($skipped > 0) {
+            $this->components->warn('Halaman yang dilewati masih versi lama. Bila belum pernah Anda ubah (proyek baru), commit dulu lalu ulangi dengan --starter --force.');
+        }
+    }
+
+    /**
+     * Points the account pages at the routes this application has.
+     */
+    private function adaptAccountEndpoints(Filesystem $files, string $path): void
+    {
+        $routes = [];
+
+        foreach ($this->laravel->make(Router::class)->getRoutes()->getRoutes() as $route) {
+            foreach ($route->methods() as $method) {
+                $routes[] = $method.' '.$route->uri();
+            }
+        }
+
+        $endpoints = StarterSetup::accountEndpoints($routes);
+        $updated = StarterSetup::applyToAccountConfig($files->get($path), $endpoints);
+
+        if ($updated !== null) {
+            $files->put($path, $updated);
+            $this->components->info("config/account.ts: profil ke {$endpoints['profile'][1]}, kata sandi ke {$endpoints['password'][1]}"
+                .($endpoints['avatar'] === null ? '; foto profil disembunyikan karena belum ada rute POST profile/avatar.' : '.'));
+        }
+    }
+
+    private function reportFrontendProblems(): void
+    {
+        $problems = StarterSetup::frontendProblems(base_path());
+
+        if ($problems === []) {
+            return;
+        }
+
+        $this->newLine();
+        $this->components->warn('Selesaikan ini sebelum build, atau tampilan kit tidak berjalan (docs/PENERAPAN.md, langkah A0):');
+
+        foreach ($problems as $problem) {
+            $this->line('  - '.$problem);
+        }
     }
 
     /**
@@ -386,6 +437,10 @@ class InstallCommand extends Command
 
         $this->newLine();
         $this->components->info('Langkah yang masih perlu Anda kerjakan:');
+        if (is_file(base_path('routes/lir-kit-pages.php'))) {
+            $steps[] = "Rute halaman starter: tambahkan require __DIR__.'/lir-kit-pages.php'; di routes/web.php.";
+        }
+
         foreach ($steps as $i => $step) {
             $this->line('  '.($i + 1).'. '.$step);
         }

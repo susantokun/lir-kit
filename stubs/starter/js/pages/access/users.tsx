@@ -16,3 +16,6 @@ export default function Users() {
     </SettingsPage>
   );
 }
+
+// Halaman ini membawa layoutnya sendiri; layout bawaan di app.tsx tidak membungkusnya lagi.
+Users.layout = [] as never[];

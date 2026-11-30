@@ -137,3 +137,6 @@ export default function ResetPassword({
     </AuthSplitLayout>
   );
 }
+
+// Halaman ini membawa layoutnya sendiri; layout bawaan di app.tsx tidak membungkusnya lagi.
+ResetPassword.layout = [] as never[];

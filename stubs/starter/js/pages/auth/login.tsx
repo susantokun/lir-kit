@@ -245,3 +245,6 @@ export default function Login({
     </>
   );
 }
+
+// Halaman ini membawa layoutnya sendiri; layout bawaan di app.tsx tidak membungkusnya lagi.
+Login.layout = [] as never[];

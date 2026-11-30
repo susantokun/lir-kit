@@ -18,3 +18,6 @@ export default function License() {
     </SettingsPage>
   );
 }
+
+// Halaman ini membawa layoutnya sendiri; layout bawaan di app.tsx tidak membungkusnya lagi.
+License.layout = [] as never[];

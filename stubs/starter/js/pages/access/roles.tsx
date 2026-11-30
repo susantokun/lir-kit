@@ -13,3 +13,6 @@ export default function Roles() {
     </SettingsPage>
   );
 }
+
+// Halaman ini membawa layoutnya sendiri; layout bawaan di app.tsx tidak membungkusnya lagi.
+Roles.layout = [] as never[];

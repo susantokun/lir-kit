@@ -12,7 +12,7 @@ it('offers the starter pages and layout as their own publish tag', function () {
         expect(file_exists($source))->toBeTrue("Sumber publish tidak ada: {$source}");
     }
 
-    expect(array_values($paths))->toContain(resource_path('js'), resource_path('css/lir-kit-starter.css'));
+    expect(array_values($paths))->toContain(resource_path('js'), resource_path('css/lir-kit-starter.css'), base_path('routes/lir-kit-pages.php'));
 });
 
 it('keeps the starter apart from the components the kit republishes', function () {

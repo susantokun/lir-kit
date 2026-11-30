@@ -2,7 +2,7 @@ import { t } from '@/lir-kit/adapters';
 import { LoginMethodCard } from '@/lir-kit/login-method-card';
 import SettingsPage from '@/layouts/settings-page';
 
-/** How people sign in: password, emailed code, or both, and the rules for the code. */
+/** How people sign in: password, emailed code, or both, the rules for the code, and single sign-on. */
 export default function LoginMethod() {
   return (
     <SettingsPage
@@ -15,3 +15,6 @@ export default function LoginMethod() {
     </SettingsPage>
   );
 }
+
+// Halaman ini membawa layoutnya sendiri; layout bawaan di app.tsx tidak membungkusnya lagi.
+LoginMethod.layout = [] as never[];

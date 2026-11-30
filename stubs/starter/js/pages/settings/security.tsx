@@ -16,6 +16,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { t } from '@/lir-kit/adapters';
 import { FormCard, FormGrid } from '@/lir-kit/layouts/form-card';
 import { NoticeDialog } from '@/lir-kit/shell/notice-dialog';
+import { ACCOUNT } from '@/config/account';
 import SettingsPage from '@/layouts/settings-page';
 
 /** Shared by your app (e.g. in HandleInertiaRequests): is two-step verification on, or set up but not yet confirmed? */
@@ -182,7 +183,7 @@ function TwoFactorCard({ twoFactor }: { twoFactor: TwoFactor }) {
   );
 }
 
-/** Change the password (Fortify: PUT /user/password) and manage two-step verification. */
+/** Change the password (the endpoint is in config/account.ts) and manage two-step verification. */
 export default function Security() {
   const { twoFactor } = usePage<{ twoFactor?: TwoFactor }>().props;
   const form = useForm({
@@ -203,7 +204,7 @@ export default function Security() {
         busy={form.processing}
         submitLabel={t('Simpan kata sandi')}
         onSubmit={() =>
-          form.put('/user/password', {
+          form[ACCOUNT.password.method](ACCOUNT.password.url, {
             preserveScroll: true,
             onSuccess: () => form.reset(),
           })
@@ -261,3 +262,6 @@ export default function Security() {
     </SettingsPage>
   );
 }
+
+// Halaman ini membawa layoutnya sendiri; layout bawaan di app.tsx tidak membungkusnya lagi.
+Security.layout = [] as never[];

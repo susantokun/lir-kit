@@ -17,3 +17,6 @@ export default function Mail() {
     </SettingsPage>
   );
 }
+
+// Halaman ini membawa layoutnya sendiri; layout bawaan di app.tsx tidak membungkusnya lagi.
+Mail.layout = [] as never[];

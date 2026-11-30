@@ -15,3 +15,6 @@ export default function Site() {
     </SettingsPage>
   );
 }
+
+// Halaman ini membawa layoutnya sendiri; layout bawaan di app.tsx tidak membungkusnya lagi.
+Site.layout = [] as never[];
