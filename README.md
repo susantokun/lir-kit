@@ -43,7 +43,7 @@ php artisan vendor:publish --tag=lir-kit-config
 php artisan vendor:publish --tag=lir-kit-js
 ```
 
-`migrate` membuat tabel berawalan `lir_`: `lir_login_codes`, `lir_settings`, `lir_menu_settings`, ditambah `lir_roles`, `lir_role_permissions`, `lir_role_user` (peran), `lir_user_preferences` (bahasa pilihan), dan `lir_sso_identities` (tautan akun SSO).
+`migrate` membuat tabel berawalan `lir_`: `lir_login_codes`, `lir_settings`, `lir_menu_settings`, ditambah `lir_roles`, `lir_role_permissions`, `lir_role_user` (peran), `lir_user_preferences` (bahasa pilihan), `lir_sso_identities` (tautan akun SSO), `lir_user_sessions` dan `lir_login_history` (sesi dan riwayat login).
 
 ## 1a. Pilih bagian yang dipakai (opsional)
 
@@ -65,6 +65,7 @@ php artisan lir-kit:install --only=otp,audit --starter         # tanpa tanya (un
 | `license` | license aplikasi | perintah `lir-kit:license-check`; tetap tidak membatasi apa pun sebelum `license.enforce` |
 | `locale` | pilihan bahasa per pengguna | tidak mengubah apa pun sebelum ada yang memilih bahasa (bagian 6e) |
 | `sso` | masuk dengan SSO (OpenID Connect) | tombolnya tersembunyi sampai diatur (bagian 4a) |
+| `sessions` | sesi aktif, riwayat login, dan satu sesi per akun | riwayat dicatat setelah `migrate`; satu sesi mati sampai dinyalakan (bagian 4b) |
 | `design` | desain aplikasi (warna, huruf, sudut, sidebar, halaman masuk) di Pengaturan > Desain | warna dari `design.color` saat pemasangan tetap berlaku walau bagiannya mati (bagian 6f) |
 
 Bagian yang dimatikan **tidak mendaftarkan rute dan perintah artisan** (jawabannya 404, bukan 403). Menunya hilang di starter bila Anda membagikan prop `features`
@@ -231,6 +232,72 @@ const { ssoLogin, ssoConflict } = usePage().props; // dari LirKit::loginProps()
 
 SSO menambah satu cara masuk; cara lain mengikuti **Metode masuk** seperti biasa. Mode "SSO saja" belum ada. Alamat penyedia wajib `https://` (`http://localhost` hanya saat `APP_ENV=local`).
 ID token hanya dibaca dari token endpoint lewat TLS dan klaimnya (`iss`, `aud`, `azp`, `exp`, `nonce`, `sub`) diperiksa; alur memakai `state` sekali pakai dan PKCE.
+
+## 4b. Riwayat login dan satu sesi per akun
+
+Setelah `php artisan migrate` (tabel `lir_user_sessions` dan `lir_login_history`), kit mencatat setiap login: berhasil, gagal, keluar, dan sesi yang diakhiri, lengkap dengan perangkat, alamat IP, dan waktunya.
+Bekerja dengan driver sesi apa pun.
+
+| Layar | Komponen | Starter |
+|---|---|---|
+| Riwayat akun sendiri | `<OwnLoginHistory />` dari `@/lir-kit/login-history` | `pages/settings/security.tsx` |
+| Riwayat pengguna lain (ability `users_ability`) | menu **Riwayat login** di layar Pengguna | sudah ada di `UsersPanel` |
+| Saklar satu sesi per akun (ability `lir-kit.manage`) | `<SessionPolicyCard />` dari `@/lir-kit/session-policy-card` | `pages/settings/login-method.tsx` |
+
+**Satu sesi per akun** (mati secara bawaan; nyalakan di layar atau `LIR_SINGLE_SESSION=true`): saat akun yang sedang masuk dipakai login lagi, pengguna diminta konfirmasi.
+Jika dilanjutkan, sesi lama otomatis berakhir. Pengaturan disimpan per tenant (`tenant_resolver`), dan pengguna di beberapa perusahaan mengikuti **aturan yang paling ketat**.
+Daftar perusahaan seorang pengguna diambil dari `user_tenants_resolver` (mis. `fn ($user) => $user->companies()->pluck('companies.id')->all()`); tanpa itu dipakai tenant dari peran kit, lalu tenant saat ini.
+
+- Login dengan kode email dan SSO sudah menanyakan konfirmasi sendiri.
+- Login kata sandi perlu middleware `lir.single-session`. Dengan Fortify, taruh `\Lir\Kit\Http\Middleware\EnsureSingleSession::class` paling depan di `Fortify::authenticateThrough()`
+  (sebelum pengalihan 2FA dan percobaan masuk). Konfirmasi hanya muncul bila email dan kata sandinya benar.
+- Halaman masuk perlu `SessionConflictDialog` yang mengirim ulang dengan `takeover: true` (starter sudah memakainya).
+- Perangkat yang sesinya diakhiri keluar pada permintaan berikutnya dan diarahkan ke halaman masuk dengan prop `notice = 'replaced'` (ada di `LirKit::loginProps()`).
+- Login lewat "ingat saya" mengambil alih tanpa bertanya.
+
+| Config `sessions.*` | `.env` | Bawaan |
+|---|---|---|
+| `single` | `LIR_SINGLE_SESSION` | `false` |
+| `keep_days` (lama riwayat disimpan) | `LIR_LOGIN_HISTORY_DAYS` | `180` |
+| `geoip_url` | `LIR_GEOIP_URL` | kosong |
+
+> **Lokasi:** alamat IP lokal tampil sebagai "Jaringan lokal". Nama kota hanya dicari bila `geoip_url` diisi; itu berarti **alamat IP pengguna dikirim ke layanan pihak ketiga**.
+
+Aplikasi yang punya `LoginHooks` sendiri tetap memakai aturannya sendiri untuk konfirmasi sesi. Bila tidak ingin kit mencatat apa pun, setel `features.sessions` ke `false`.
+
+## 4c. Masuk dengan username (opsional)
+
+Mati secara bawaan. Untuk menyalakannya:
+
+```bash
+php artisan lir-kit:install --username     # atau manual:
+php artisan vendor:publish --tag=lir-kit-username && php artisan migrate
+```
+
+Lalu isi `LIR_LOGIN_USERNAME=true` di `.env`, tambahkan `username` ke `$fillable` model User bila model Anda memakainya, dan dengan Fortify:
+
+```php
+Fortify::authenticateUsing(fn (Request $request) => \Lir\Kit\LirKit::attemptLogin(
+    (string) $request->input('email'),
+    (string) $request->input('password'),
+));
+```
+
+Nama field di formulir tetap `email`; isian yang mengandung `@` dibaca sebagai email. `attemptLogin()` juga menolak akun nonaktif.
+Field **username** lalu muncul di layar Pengguna dan di Profil (`<UsernameCard />` dari `@/lir-kit/username-card`); halaman masuk memakai prop `usernameLogin`.
+Aturannya 3-40 karakter: huruf kecil, angka, titik, strip, garis bawah, dan unik. Migrasi hanya menambah kolom bila belum ada. Login kode email dan lupa kata sandi tetap memakai email.
+
+## 4d. Sembunyikan Superadmin (opsional)
+
+Untuk akun developer atau akun di belakang layar: `LIR_HIDE_SUPERADMIN=true` (config `hide_superadmin`).
+Bagi yang **bukan** Superadmin:
+
+- pengguna Superadmin tidak muncul di daftar, pencarian, filter, dan angka ringkasan; alamat langsungnya menjawab 404, termasuk riwayat loginnya;
+- peran Superadmin tidak muncul dan tidak bisa diberikan, diubah, atau dicabut;
+- Log Audit (daftar, filter, dan ekspor) tidak memuat aksi mereka maupun catatan tentang mereka.
+
+Superadmin tetap melihat semuanya. Di layar buatan aplikasi sendiri, pakai `\Lir\Kit\LirKit::hiddenUserIds($viewer)` untuk menyaring.
+Batasannya: validasi "email sudah dipakai" masih bisa menandakan bahwa sebuah alamat terdaftar, dan log server atau tabel milik aplikasi tidak ikut disaring.
 
 ## 5. Pakai layar pengaturan
 

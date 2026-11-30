@@ -214,6 +214,9 @@ php artisan lir-kit:grant email@anda.co.id
 - [ ] `LoginHooks` (akun nonaktif, SSO, sesi tunggal, 2FA, audit); lihat bagian "Hubungkan aturan aplikasi" di README
 - [ ] Jadwal: `Schedule::command('lir-kit:audit-verify')->dailyAt('03:00');`
 - [ ] SSO: daftarkan `{APP_URL}/login/sso/callback` di penyedia, lalu atur di Pengaturan > Metode Masuk atau `LIR_SSO_*` di `.env` (README 4a)
+- [ ] Satu sesi per akun: pasang `EnsureSingleSession` paling depan di pipeline Fortify, lalu nyalakan di Pengaturan > Metode Masuk (README 4b)
+- [ ] Masuk dengan username: `lir-kit:install --username`, `LIR_LOGIN_USERNAME=true`, `Fortify::authenticateUsing` (README 4c)
+- [ ] Sembunyikan Superadmin: `LIR_HIDE_SUPERADMIN=true` (README 4d)
 - [ ] License: `LIR_LICENSE_SERVER_URL`, `LIR_LICENSE_PUBLIC_KEY`, `LIR_LICENSE_ENFORCE` di `.env`; jadwal `lir-kit:license-check --jitter=300`
 
 ### 11. Verifikasi
@@ -317,5 +320,7 @@ Aturan: hanya ubah `adapters.ts` di folder kit; sisanya dibungkus di berkas Anda
 | Setelah update, `adapters.ts` kembali bawaan | `--force` menimpanya | Pulihkan dari git |
 | Tidak bisa menyimpan mode OTP | Mailer masih `log`/`array` di produksi | Atur SMTP dan kirim email uji dulu |
 | SSO: "Akun ini tidak bisa masuk dengan SSO" | Belum terdaftar, domain tidak diizinkan, akun tidak aktif, atau penyedia tidak mengirim email terverifikasi | Alasannya ada di log (`lir-kit: masuk SSO gagal`) |
+| Login lagi tidak diminta konfirmasi | Satu sesi per akun mati, atau `EnsureSingleSession` belum ada di pipeline login | README 4b |
+| Masuk dengan username selalu ditolak | `LIR_LOGIN_USERNAME` belum `true`, kolom belum ada, atau `Fortify::authenticateUsing` belum dipasang | README 4c |
 | SSO ditolak penyedia | Redirect URI tidak sama persis, atau Client ID/Secret salah | Salin alamat callback dari layar pengaturan; pastikan `APP_URL` benar |
 | Menu tidak ikut hak akses | `permissions` belum dibagikan | Tambah ke `share()` (langkah A7) |

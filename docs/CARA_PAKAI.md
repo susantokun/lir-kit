@@ -133,6 +133,7 @@ Installer **tidak** mengerjakan semuanya. Lanjutkan [PENERAPAN](PENERAPAN.md) ba
 - [ ] Trait `HasLirRoles` di model User
 - [ ] Prop di `share()` middleware Inertia (termasuk `lirLocale`, dan `APP_LOCALE=id`)
 - [ ] Superadmin pertama: `php artisan lir-kit:grant email@anda.co.id`
+- [ ] Bila dipakai: satu sesi per akun, masuk dengan username (`--username`), sembunyikan Superadmin ([README](../README.md) 4b sampai 4d)
 - [ ] Sesuaikan `brand.ts`, `nav.ts`, `account.ts`, `adapters.ts`, dan impor CSS starter
 
 ---
@@ -169,10 +170,10 @@ composer show susantokun/lir-kit
 composer update susantokun/lir-kit
 ```
 
-Bila naik seri (misalnya dari `0.2` atau `0.3` ke `0.4`), `composer update` saja tidak cukup:
+Bila naik seri (misalnya dari `0.4` ke `0.8`), `composer update` saja tidak cukup:
 
 ```powershell
-composer require susantokun/lir-kit:^0.4
+composer require susantokun/lir-kit:^0.8
 ```
 
 4. Jalankan migrasi:

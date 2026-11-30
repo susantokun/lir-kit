@@ -3,6 +3,32 @@
 Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis dengan bagian
 **Backend**, **Frontend** (apakah perlu `vendor:publish --tag=lir-kit-js --force`), dan **Upgrade** (langkah khusus).
 
+## [0.8.0] - 2026-11-30: riwayat login, satu sesi per akun, username, dan Superadmin tersembunyi
+
+Versi 0.4.1 sampai 0.7.0 di bawah tidak diberi tag sendiri: semuanya terbit bersama rilis ini. Dari 0.4.0, baca bagian **Upgrade** tiap versi tersebut.
+
+### Backend
+- Baru: bagian `sessions`. Mencatat sesi aktif dan riwayat login (berhasil, gagal, keluar, sesi diakhiri). Rute `GET /lir-kit/login-history`, `GET /lir-kit/users/{user}/login-history` (ability pengguna), `GET/PUT /lir-kit/session-policy` (ability `lir-kit.manage`, tercatat sebagai `ubah_keamanan_sesi`).
+- Satu sesi per akun dengan konfirmasi: mati secara bawaan, diatur per tenant, dan pengguna di beberapa perusahaan mengikuti aturan paling ketat. Middleware baru `lir.single-session` (`EnsureSingleSession`) untuk login kata sandi.
+- `DefaultLoginHooks` kini mengisi `sessionConflict()` dan `recordLogin()`. Kontrak `LoginHooks` tidak berubah; aplikasi dengan implementasi sendiri tidak terpengaruh.
+- Masuk dengan username (opsional): `LirKit::attemptLogin()`, `GET/PUT /lir-kit/username`, publish tag `lir-kit-username`, opsi `lir-kit:install --username`.
+- `hide_superadmin` (opsional): Superadmin dan perannya tersembunyi dari yang bukan Superadmin, termasuk di Log Audit. `LirKit::hiddenUserIds()` untuk layar aplikasi.
+- `LirKit::loginProps()` bertambah `usernameLogin`, serta `notice` saat sesi diakhiri dari perangkat lain.
+- Migrasi baru: `lir_user_sessions`, `lir_login_history`. Config baru `sessions.*`, `user_tenants_resolver`, `hide_superadmin`, `username.*`, `tables.user_sessions`, `tables.login_history`.
+
+### Frontend
+- Perlu `vendor:publish --tag=lir-kit-js --force`. Berkas baru `login-history.tsx`, `session-policy-card.tsx`, `username-card.tsx`, `time-ago.ts`.
+- `session-conflict-dialog.tsx` tampil baru (rincian perangkat, lokasi, IP, terakhir aktif); props-nya tetap.
+- `UsersPanel`: menu Riwayat login, dan field username bila dinyalakan.
+- Editor menu: bilah simpan kini selebar kartu di atasnya.
+- Starter: halaman Masuk, Keamanan, Profil, dan Metode Masuk memakai komponen di atas.
+
+### Upgrade
+- `composer require susantokun/lir-kit:^0.8`, `php artisan migrate`, lalu `vendor:publish --tag=lir-kit-js --force` dan pulihkan `adapters.ts`.
+- Setelah `migrate`, riwayat login langsung dicatat (disimpan 180 hari). Tidak ingin: `features.sessions` = `false`.
+- Satu sesi per akun, username, dan Superadmin tersembunyi **mati** sampai dinyalakan (README 4b sampai 4d).
+- Starter milik proyek tidak berubah otomatis: tambahkan `<OwnLoginHistory />`, `<SessionPolicyCard />`, `<UsernameCard />`, dan label `usernameLogin` di halaman masuk.
+
 ## [0.7.0] - 2026-11-30: masuk dengan SSO
 
 ### Backend
