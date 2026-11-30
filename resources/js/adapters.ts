@@ -29,7 +29,11 @@ export function t(
 
 /** Shows the kit's own toast. Replace with yours if you have one, e.g. sonner's toast.error / toast.success. */
 export function notify(message: string, isError = false): void {
-  showToast(message, { isError, closeLabel: t('Tutup') });
+  showToast(message, {
+    isError,
+    title: isError ? t('Gagal') : t('Berhasil'),
+    closeLabel: t('Tutup'),
+  });
 }
 
 export class ApiError extends Error {
