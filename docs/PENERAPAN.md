@@ -364,7 +364,7 @@ Tanpa `--force`, halaman yang sudah ada dilewati. `--force` akan membuang undang
 
 Salin dari `vendor/susantokun/lir-kit/stubs/starter/js`, menimpa milik proyek:
 
-- `pages/auth/{login,forgot-password,reset-password,two-factor-challenge,verify-email}.tsx`
+- `pages/auth/{login,forgot-password,reset-password,two-factor-challenge,verify-email,confirm-password}.tsx`
 - `pages/settings/{profile,security,appearance}.tsx`
 - `layouts/app-layout.tsx`
 
@@ -372,7 +372,7 @@ Lalu:
 
 1. **`pages/auth/login.tsx`**: terima prop `teamInvitation`, tampilkan `<TeamInvitationAlert invitation={teamInvitation} action="Log in" />`, dan ganti teks "hubungi administrator" dengan tautan `/register` (bawa `?invitation=` bila ada).
 2. **`pages/settings/profile.tsx`**: tambahkan `<DeleteUser />` (`@/components/delete-user`) di bagian bawah. Bila memakai passkeys, pertahankan juga halaman Keamanan bawaan untuk mengelolanya.
-3. **`layouts/auth-layout.tsx`** (dipakai Daftar dan Konfirmasi kata sandi): bungkus isinya dengan `AuthSplitLayout` dari `@/lir-kit/layouts/auth-split-layout`, dengan judul dan deskripsi di atas `children`.
+3. **`layouts/auth-layout.tsx`** (dipakai halaman Daftar): bungkus isinya dengan `AuthSplitLayout` dari `@/lir-kit/layouts/auth-split-layout`, dengan judul dan deskripsi di atas `children`.
 4. **`app.tsx`**: seperti A2 (`layout` satu baris, `delay={0}`).
 5. **`pages/dashboard.tsx`**: bungkus dengan `<AppLayout title="Dashboard">`, pertahankan `PendingInvitationsModal`.
 6. **`pages/teams/{index,edit}.tsx`**: bungkus dengan `<SettingsPage title="...">` (`@/layouts/settings-page`).
@@ -467,7 +467,7 @@ Periksa dengan pencarian di proyek Anda sebelum menghapus, lalu pastikan tidak a
 
 Jalankan perintah A11 (starter Laravel memakai Pest). Lalu coba di browser: daftar dan verifikasi email, masuk dengan kata sandi dan dengan kode, buat tim, pindah tim, buka halaman edit tim, undang anggota, terima undangan dari akun kedua, dan pastikan akun kedua mendapat **403** di `/settings/mail`.
 
-Halaman tim, daftar, konfirmasi kata sandi, dan hapus akun berasal dari starter Laravel, jadi tetap berbahasa Inggris sampai Anda terjemahkan.
+Halaman tim, daftar, dan hapus akun berasal dari starter Laravel, jadi tetap berbahasa Inggris sampai Anda terjemahkan.
 
 ---
 

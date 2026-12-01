@@ -3,6 +3,20 @@
 Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis dengan bagian
 **Backend**, **Frontend** (apakah perlu `vendor:publish --tag=lir-kit-js --force`), dan **Upgrade** (langkah khusus).
 
+## [0.11.0] - 2026-12-01: halaman konfirmasi kata sandi
+
+### Backend
+- `lir-kit:install --starter` ikut menyalin halaman konfirmasi kata sandi.
+
+### Frontend
+- Starter punya `pages/auth/confirm-password.tsx`: teks Indonesia dan Inggris, tombol **Kembali ke dashboard**, dan **Lupa kata sandi?** yang keluar dari akun lalu membuka halaman atur ulang (halaman itu hanya untuk yang belum masuk).
+- Terjemahan baru di `lang.en.json`: perlu `vendor:publish --tag=lir-kit-js --force` bila memakai bahasa Inggris.
+
+### Upgrade
+- `composer require susantokun/lir-kit:^0.11`.
+- Proyek yang sudah punya `resources/js/pages/auth/confirm-password.tsx` (mis. dari starter kit Laravel) tidak berubah sendiri. Salin dari `vendor/susantokun/lir-kit/stubs/starter/js/pages/auth/confirm-password.tsx`.
+  Halaman ini memakai alamat Fortify `POST /user/confirm-password` dan `/logout`, dan tombol kembalinya menuju `/dashboard`; sesuaikan bila alamat aplikasi Anda berbeda.
+
 ## [0.10.1] - 2026-12-01: menu saat bagian access mati
 
 ### Backend

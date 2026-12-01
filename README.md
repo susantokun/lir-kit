@@ -89,7 +89,7 @@ sudah punya sebagian berkas ini, jadi baca peringatan di [panduan penerapan](doc
 
 | Berkas | Isi |
 |---|---|
-| `resources/js/pages/auth/{login,forgot-password,reset-password,two-factor-challenge,verify-email}.tsx` | halaman auth (memanggil URL bawaan Fortify: `/login`, `/forgot-password`, `/reset-password`, `/two-factor-challenge`, `/email/verification-notification`) |
+| `resources/js/pages/auth/{login,forgot-password,reset-password,two-factor-challenge,verify-email,confirm-password}.tsx` | halaman auth (memanggil URL bawaan Fortify: `/login`, `/forgot-password`, `/reset-password`, `/two-factor-challenge`, `/email/verification-notification`, `/user/confirm-password`) |
 | `resources/js/pages/settings/{login-method,mail,menu,profile,security,appearance}.tsx` | halaman pengaturan: metode masuk, email pengirim dan template, editor menu, profil, keamanan (kata sandi dan 2FA), tema |
 | `resources/js/layouts/app-layout.tsx`, `settings-page.tsx` | bingkai halaman: `<AppLayout title="...">`, dan `<SettingsPage title="...">` untuk halaman pengaturan (menu samping dari folder menu yang memuatnya) |
 | `resources/js/config/brand.ts` | nama aplikasi dan teks panel kiri halaman masuk |
