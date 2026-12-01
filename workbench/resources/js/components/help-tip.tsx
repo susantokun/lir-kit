@@ -63,7 +63,8 @@ export function HelpTip({
                 side="top"
                 className="max-w-72 text-left leading-relaxed text-pretty"
             >
-                {children}
+                {/* One block: the tooltip is a flex row, which would split text and inline tags into columns. */}
+                <span className="block">{children}</span>
             </TooltipContent>
         </Tooltip>
     );
