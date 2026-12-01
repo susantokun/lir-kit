@@ -3,6 +3,23 @@
 Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis dengan bagian
 **Backend**, **Frontend** (apakah perlu `vendor:publish --tag=lir-kit-js --force`), dan **Upgrade** (langkah khusus).
 
+## [0.10.1] - 2026-12-01: menu saat bagian access mati
+
+### Backend
+- `LirKit::permissions()`: saat bagian `access` dimatikan, kini mengembalikan izin yang diloloskan Gate aplikasi (sebelumnya mengikuti tabel peran kit, yang biasanya kosong, sehingga menu pengaturan hilang). Saat `access` aktif tidak berubah.
+
+### Frontend
+- Perlu `vendor:publish --tag=lir-kit-js --force` bila ingin: kartu SSO dan Keamanan sesi tidak lagi memanggil server saat bagiannya dimatikan (dibaca dari prop `features`). Tampilannya sama.
+- Starter `layouts/app-layout.tsx`: daftar izin menu kini dibaca dari prop `menuPermissions`. Nama lama `permissions` masih dibaca bila berupa daftar. Halaman yang punya prop `permissions` sendiri (halaman tim starter Laravel) tidak lagi membuat halaman putih.
+
+### Tooling
+- Panduan penerapan: bagian C untuk starter Laravel dengan teams, catatan shadcn yang memakai pnpm, dan cara sementara bila Composer belum melihat versi terbaru.
+
+### Upgrade
+- `composer update susantokun/lir-kit`.
+- Berkas starter milik proyek tidak ikut diperbarui. Disarankan: bagikan `menuPermissions` di `share()`, lalu salin perubahan `app-layout.tsx` dari starter. Lakukan keduanya sekaligus; bila hanya nama prop yang diganti, menu tidak lagi disaring menurut izin.
+- Bila `access` dimatikan dan Anda mengisi daftar izin sendiri di `share()`, cara itu tetap berjalan.
+
 ## [0.10.0] - 2026-12-01: komponen siap pakai ulang, editor menu, dan penanda pratinjau
 
 ### Frontend

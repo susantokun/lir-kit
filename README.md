@@ -30,7 +30,7 @@ PHP 8.3+, Laravel 12/13, Inertia (React), Tailwind v4 + komponen shadcn/ui (gaya
 `popover`, `radio-group`, `scroll-area`, `separator`, `sheet`, `sidebar`, `skeleton`, `spinner`, `switch`, `textarea`, `tooltip`.
 Tambah yang belum ada dengan `npx shadcn@latest add <nama>` (`sidebar` ikut membawa `@/hooks/use-mobile`). Ikon memakai `lucide-react`.
 Paket **`@base-ui/react`** juga wajib (shadcn tidak selalu memasangnya). **shadcn berbasis Radix tidak didukung**, termasuk bawaan starter kit React Laravel:
-ikuti [panduan penerapan](docs/PENERAPAN.md) bagian A, yang sudah diuji pada starter itu.
+ikuti [panduan penerapan](docs/PENERAPAN.md) bagian A, yang sudah diuji pada starter itu. Untuk starter dengan **teams** (SaaS), ikuti bagian C.
 
 ## 1. Pasang
 
@@ -117,7 +117,8 @@ Kit membawa layar **Pengguna** (cari, undang, ubah, nonaktifkan, hapus) dan **Pe
    ```
    Tanpa `register_gate`, panggil `$user->hasLirPermission('laporan.lihat')` (trait `Lir\Kit\Concerns\HasLirRoles` di model User) dari Gate Anda sendiri.
 2. **Buat Superadmin pertama** dari terminal: `php artisan lir-kit:grant email@anda.co.id` (peran `superadmin` bawaan memegang semua hak akses dan tidak bisa diubah).
-3. **Bagikan hak akses ke halaman** supaya menu menyembunyikan yang tidak boleh dibuka: `'permissions' => fn () => \Lir\Kit\LirKit::permissions($request->user())` di middleware Inertia (dan `auth.user.id`). `config/nav.ts` starter memetakan halaman ke hak akses lewat `REQUIRES`.
+3. **Bagikan hak akses ke halaman** supaya menu menyembunyikan yang tidak boleh dibuka: `'menuPermissions' => fn () => \Lir\Kit\LirKit::permissions($request->user())` di middleware Inertia (dan `auth.user.id`). `config/nav.ts` starter memetakan halaman ke hak akses lewat `REQUIRES`.
+   (Nama lama `permissions` masih dibaca starter, tetapi bisa tertimpa prop halaman bernama sama.) Bila bagian `access` dimatikan, daftar ini berisi izin yang diloloskan Gate aplikasi.
 
 Pengguna tetap milik aplikasi: kit membacanya lewat `Lir\Kit\Contracts\UserDirectory` (bawaan: model Eloquent di `user_model` dengan kolom `name`, `email`, dan `status` bila ada). Ikat implementasi sendiri bila pengguna Anda hidup di tempat lain. Undangan mengirim email berisi tautan masuk; bila masuk dengan kode email aktif, pengguna cukup memakai kode, jika tidak email membawa tautan atur kata sandi (rute `password.reset` milik aplikasi). Peran dipisah per tenant mengikuti `tenant_resolver`; Superadmin terakhir dan akun yang sedang dipakai tidak bisa dihapus atau dinonaktifkan.
 

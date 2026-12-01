@@ -42,6 +42,8 @@ Langkah manual di bawah tetap berlaku; installer hanya menggantikan perintah pub
 Langkah ini sudah diuji pada **starter kit React resmi Laravel** (Laravel 13, Fortify, Inertia 3), yaitu yang dibuat `laravel new` dengan pilihan React.
 Kerjakan berurutan, dan **commit dulu** sebelum mulai supaya perubahannya bisa ditinjau.
 
+> **Memilih teams saat `laravel new`?** Ikuti [bagian C](#c-proyek-baru-dengan-teams). Di sana langkah 1 berbeda (**tanpa** `--force`) dan daftar berkas yang dihapus juga berbeda.
+
 ### 0. Ganti shadcn ke Base UI
 
 Starter kit Laravel memakai shadcn berbasis **Radix**. Kit hanya bekerja dengan **Base UI**. Dengan Radix, build tetap lolos tetapi menu sidebar rusak dan tautannya tidak bisa diklik.
@@ -56,6 +58,9 @@ npx shadcn@latest add alert avatar badge breadcrumb button card checkbox collaps
 ```powershell
 npm install @base-ui/react
 ```
+
+> **shadcn memakai pnpm padahal proyek Anda memakai npm?** (muncul `pnpm-lock.yaml`, dan `node_modules` berubah susunan.) Pada uji coba, ini terjadi di proyek yang berisi `pnpm-workspace.yaml` bawaan starter.
+> Pindahkan sementara berkas itu sebelum `shadcn add`, lalu kembalikan. Bila sudah telanjur: hapus `pnpm-lock.yaml`, lalu jalankan `npm ci`.
 
 3. Hapus berkas bawaan Laravel yang masih memakai gaya Radix (`asChild`) dan sudah digantikan kit (hanya bila belum Anda ubah):
    - di `resources/js/components`: `app-header.tsx`, `app-sidebar.tsx`, `app-sidebar-header.tsx`, `breadcrumbs.tsx`, `delete-user.tsx`, `manage-passkeys.tsx`, `nav-footer.tsx`, `nav-main.tsx`, `nav-user.tsx`, `passkey-item.tsx`, `user-menu-content.tsx`
@@ -191,7 +196,7 @@ Tambahkan di `app/Http/Middleware/HandleInertiaRequests.php`:
 
 ```php
 'menuOverrides' => fn () => $request->user() ? \Lir\Kit\LirKit::menuOverrides() : [],
-'permissions'   => fn () => \Lir\Kit\LirKit::permissions($request->user()),
+'menuPermissions' => fn () => \Lir\Kit\LirKit::permissions($request->user()),
 'features'      => fn () => \Lir\Kit\LirKit::features(),   // menu starter mengikuti bagian yang aktif
 'site'          => fn () => \Lir\Kit\LirKit::site(),       // identitas situs dan desain
 'license'       => fn () => \Lir\Kit\LirKit::license(),
@@ -203,6 +208,8 @@ Tambahkan di `app/Http/Middleware/HandleInertiaRequests.php`:
 ```
 
 `auth.user` harus memuat `id`, `name`, dan `email` (starter Laravel sudah membagikannya).
+
+> Nama `menuPermissions` sengaja bukan `permissions`: halaman aplikasi boleh punya prop `permissions` sendiri (halaman tim starter Laravel punya), dan prop halaman menimpa nilai bersama.
 
 ### 8. Superadmin pertama
 
@@ -319,6 +326,151 @@ Uji manual: login kata sandi tetap jalan, email uji terkirim, akun nonaktif teta
 
 ---
 
+## C. Proyek baru dengan teams
+
+Untuk SaaS yang pelanggannya berupa tim: starter kit React Laravel dengan **teams**. Sudah diuji pada Laravel 13 (Fortify, tanpa passkeys). Passkeys dan hapus akun bawaan perlu perhatian sendiri (lihat C3).
+
+### C0. Yang perlu diputuskan dulu
+
+| Hal | Penjelasan |
+|---|---|
+| Bagian yang dipasang | `otp,mail,menu,audit,site,design,locale,sessions`. **`access` dimatikan**: anggota dan peran tim sudah diurus teams, sedangkan layar Pengguna kit menampilkan **semua** akun, dan hapus atau ubah di sana mengenai akunnya, bukan keanggotaan tim |
+| Pengaturan kit | Email pengirim, metode masuk, template email, situs, desain, dan log audit berlaku untuk **seluruh aplikasi**. Beri `lir-kit.manage` hanya kepada pemilik platform, jangan kepada admin pelanggan |
+| `tenant_resolver` | Biarkan kosong: satu susunan menu untuk semua tim |
+
+### C1. shadcn Base UI
+
+Seperti A0 langkah 1 dan 2, tambah komponen yang dipakai halaman tim:
+
+```powershell
+npx shadcn@latest add label select toggle toggle-group --overwrite
+```
+
+**Jangan** ikuti daftar hapus di A0 dulu; lihat C6.
+
+### C2. Pasang tanpa menimpa
+
+```powershell
+composer require susantokun/lir-kit
+```
+
+```powershell
+php artisan lir-kit:install --only=otp,mail,menu,audit,site,design,locale,sessions --starter
+```
+
+Tanpa `--force`, halaman yang sudah ada dilewati. `--force` akan membuang undangan tim di halaman masuk dan hapus akun di Profil.
+
+### C3. Gabungkan halaman
+
+Salin dari `vendor/susantokun/lir-kit/stubs/starter/js`, menimpa milik proyek:
+
+- `pages/auth/{login,forgot-password,reset-password,two-factor-challenge,verify-email}.tsx`
+- `pages/settings/{profile,security,appearance}.tsx`
+- `layouts/app-layout.tsx`
+
+Lalu:
+
+1. **`pages/auth/login.tsx`**: terima prop `teamInvitation`, tampilkan `<TeamInvitationAlert invitation={teamInvitation} action="Log in" />`, dan ganti teks "hubungi administrator" dengan tautan `/register` (bawa `?invitation=` bila ada).
+2. **`pages/settings/profile.tsx`**: tambahkan `<DeleteUser />` (`@/components/delete-user`) di bagian bawah. Bila memakai passkeys, pertahankan juga halaman Keamanan bawaan untuk mengelolanya.
+3. **`layouts/auth-layout.tsx`** (dipakai Daftar dan Konfirmasi kata sandi): bungkus isinya dengan `AuthSplitLayout` dari `@/lir-kit/layouts/auth-split-layout`, dengan judul dan deskripsi di atas `children`.
+4. **`app.tsx`**: seperti A2 (`layout` satu baris, `delay={0}`).
+5. **`pages/dashboard.tsx`**: bungkus dengan `<AppLayout title="Dashboard">`, pertahankan `PendingInvitationsModal`.
+6. **`pages/teams/{index,edit}.tsx`**: bungkus dengan `<SettingsPage title="...">` (`@/layouts/settings-page`).
+7. Semua halaman yang dibungkus diberi `NamaHalaman.layout = [] as never[];`.
+
+**Pengalih tim** di `app-layout.tsx`. Slot `sidebarHeader` **menggantikan** blok merek, jadi sertakan mereknya:
+
+```tsx
+sidebarHeader={
+  <div className="flex flex-col gap-1">
+    <div className="flex items-center gap-2 p-2 text-sm font-semibold group-data-[collapsible=icon]:p-0">
+      <BrandMark src={site?.logo ?? undefined} className="size-8" />
+      <span className="truncate group-data-[collapsible=icon]:hidden">{site?.name ?? APP_NAME}</span>
+    </div>
+    <TeamSwitcher />
+  </div>
+}
+```
+
+(`BrandMark` dari `@/lir-kit/shell/brand-mark`.)
+
+**Menu** (`config/nav.ts`). Dashboard berada di `/{tim}/dashboard`. Beri kunci tetap agar susunan di editor menu tidak berbeda per tim: tambah parameter `teamSlug?: string` pada `buildNav` (isi dari `currentTeam?.slug` di `app-layout.tsx`, termasuk di daftar dependensi `useMemo`), lalu:
+
+```ts
+{ key: '/dashboard', href: teamSlug ? `/${teamSlug}/dashboard` : '/dashboard', label: t('Dashboard'), icon: LayoutDashboardIcon },
+```
+
+Tambahkan juga `/settings/teams` ke folder Akun.
+
+### C4. Ubah komponen tim ke Base UI
+
+Berkasnya: `team-switcher`, semua `*-modal`, `delete-user`, dan `pages/teams/*`. Banyak dari kesalahan ini **lolos** cek tipe dan build, jadi coba setiap tombolnya.
+
+| Radix (bawaan) | Base UI |
+|---|---|
+| `<XTrigger asChild><Button/></XTrigger>`, `<DialogClose asChild>` | `<XTrigger render={<Button />}>isi</XTrigger>` |
+| `<Button asChild><Link/></Button>` | `<Button nativeButton={false} render={<Link href="..." />}>` |
+| Tombol kirim tanpa `type` (juga di `confirm-password.tsx`) | tambahkan `type="submit"` |
+| `onSelect` pada `DropdownMenuItem` | `onClick` |
+| `DropdownMenuLabel` berdiri sendiri | letakkan di dalam `DropdownMenuGroup` |
+| `Dialog` di dalam menu (tim baru di pengalih tim) | simpan status `open`, taruh `CreateTeamModal` **di luar** `DropdownMenu`, buka lewat `onClick` item |
+| `<Select>` menampilkan nilai mentah | beri `items={daftar}` berisi `{ value, label }` |
+| `w-(--radix-dropdown-menu-trigger-width)` | `w-(--anchor-width)` |
+
+### C5. Sambungkan backend
+
+**Rute** (`routes/web.php`). Masuk dengan kode email dan SSO hanya mengenal alamat tetap, jadi sediakan `/dashboard` yang meneruskan ke tim aktif:
+
+```php
+Route::get('dashboard', function (Request $request) {
+    $team = $request->user()->currentTeam ?? $request->user()->personalTeam();
+
+    abort_if($team === null, 403);
+
+    return redirect()->route('dashboard', ['current_team' => $team->slug]);
+})->middleware(['auth', 'verified'])->name('dashboard.current');
+```
+
+Setel `'redirect_after_login' => '/dashboard'` di `config/lir-kit.php`, tambahkan `require __DIR__.'/lir-kit-pages.php';`, dan di berkas itu ganti middleware grupnya menjadi `['auth', 'verified', 'can:lir-kit.manage']`.
+
+**Pemilik platform.** Pendaftaran terbuka untuk umum, jadi emailnya wajib sudah terverifikasi. Di `config/lir-kit.php`:
+
+```php
+'platform_owners' => array_values(array_filter(array_map(
+    fn (string $email) => strtolower(trim($email)),
+    explode(',', (string) env('LIR_PLATFORM_OWNERS', '')),
+))),
+```
+
+Di `AppServiceProvider::boot()`:
+
+```php
+Gate::define('lir-kit.manage', fn (User $user) => $user->hasVerifiedEmail()
+    && in_array(strtolower($user->email), (array) config('lir-kit.platform_owners'), true));
+```
+
+Lalu isi `LIR_PLATFORM_OWNERS=anda@perusahaan.co.id` di `.env`. `HasLirRoles` dan `lir-kit:grant` tidak dipakai.
+
+**Fortify** seperti A4 (props login lewat `LirKit::loginProps`, dan `authenticateThrough`), pertahankan `teamInvitation`.
+
+**`share()`** seperti A7. Walau `access` dimatikan, `LirKit::permissions()` mengembalikan izin yang diloloskan Gate Anda, jadi menu pengaturan tampil untuk pemilik platform.
+
+Sisanya: `@import './lir-kit-starter.css';`, `APP_LOCALE=id`, dan jadwal `lir-kit:audit-verify` di `routes/console.php` (berkas itu sudah mengimpor `Schedule`; jangan impor dua kali).
+
+### C6. Bersihkan komponen lama
+
+Setelah C3 dan C4, hapus **hanya** berkas yang sudah tidak diimpor. Pada uji coba, yang tersisa tanpa pengimpor: `components/app-*.tsx`, `appearance-tabs`, `breadcrumbs`, `manage-two-factor`, `two-factor-*`, `nav-*`, `user-info`, `user-menu-content`,
+folder `layouts/app`, `layouts/settings`, `layouts/auth`, `components/ui/{navigation-menu,icon,input-otp}`, dan hooks `use-two-factor-auth`, `use-clipboard`, `use-mobile-navigation`, `use-current-url`.
+Periksa dengan pencarian di proyek Anda sebelum menghapus, lalu pastikan tidak ada lagi impor Radix atau `asChild`.
+
+### C7. Verifikasi
+
+Jalankan perintah A11 (starter Laravel memakai Pest). Lalu coba di browser: daftar dan verifikasi email, masuk dengan kata sandi dan dengan kode, buat tim, pindah tim, buka halaman edit tim, undang anggota, terima undangan dari akun kedua, dan pastikan akun kedua mendapat **403** di `/settings/mail`.
+
+Halaman tim, daftar, konfirmasi kata sandi, dan hapus akun berasal dari starter Laravel, jadi tetap berbahasa Inggris sampai Anda terjemahkan.
+
+---
+
 ## Memperbarui kit
 
 Selama `0.x`, `composer update` tidak naik seri (misalnya dari 0.9 ke 0.10). Untuk naik seri:
@@ -364,4 +516,6 @@ Aturan: hanya ubah `adapters.ts` di folder kit; sisanya dibungkus di berkas Anda
 | Login lagi tidak diminta konfirmasi | Satu sesi per akun mati, atau `EnsureSingleSession` belum ada di pipeline login | README 4b |
 | Masuk dengan username selalu ditolak | `LIR_LOGIN_USERNAME` belum `true`, kolom belum ada, atau `Fortify::authenticateUsing` belum dipasang | README 4c |
 | SSO ditolak penyedia | Redirect URI tidak sama persis, atau Client ID/Secret salah | Salin alamat callback dari layar pengaturan; pastikan `APP_URL` benar |
-| Menu tidak ikut hak akses | `permissions` belum dibagikan | Tambah ke `share()` (langkah A7) |
+| Menu tidak ikut hak akses | `menuPermissions` belum dibagikan | Tambah ke `share()` (langkah A7) |
+| Halaman putih, console: `includes is not a function` | Prop `permissions` milik halaman menimpa daftar izin menu | Bagikan sebagai `menuPermissions`, dan pakai `app-layout.tsx` starter terbaru (bagian C) |
+| Composer hanya menemukan versi lama padahal sudah terbit | Data Packagist untuk Composer belum tersegarkan | Tunggu, atau sementara: `composer config repositories.lir-kit vcs https://github.com/susantokun/lir-kit` (hapus lagi sesudahnya) |
