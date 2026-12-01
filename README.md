@@ -249,8 +249,8 @@ Jika dilanjutkan, sesi lama otomatis berakhir. Pengaturan disimpan per tenant (`
 Daftar perusahaan seorang pengguna diambil dari `user_tenants_resolver` (mis. `fn ($user) => $user->companies()->pluck('companies.id')->all()`); tanpa itu dipakai tenant dari peran kit, lalu tenant saat ini.
 
 - Login dengan kode email dan SSO sudah menanyakan konfirmasi sendiri.
-- Login kata sandi perlu middleware `lir.single-session`. Dengan Fortify, taruh `\Lir\Kit\Http\Middleware\EnsureSingleSession::class` paling depan di `Fortify::authenticateThrough()`
-  (sebelum pengalihan 2FA dan percobaan masuk). Konfirmasi hanya muncul bila email dan kata sandinya benar.
+- Login kata sandi perlu middleware `lir.single-session`. Dengan Fortify, taruh `\Lir\Kit\Http\Middleware\EnsureSingleSession::class` di `Fortify::authenticateThrough()`
+  **setelah** pembatas percobaan (`EnsureLoginIsNotThrottled`) dan **sebelum** pengalihan 2FA serta percobaan masuk ([PENERAPAN](docs/PENERAPAN.md) langkah A4). Konfirmasi hanya muncul bila email dan kata sandinya benar.
 - Halaman masuk perlu `SessionConflictDialog` yang mengirim ulang dengan `takeover: true` (starter sudah memakainya).
 - Perangkat yang sesinya diakhiri keluar pada permintaan berikutnya dan diarahkan ke halaman masuk dengan prop `notice = 'replaced'` (ada di `LirKit::loginProps()`).
 - Login lewat "ingat saya" mengambil alih tanpa bertanya.
@@ -265,9 +265,9 @@ Daftar perusahaan seorang pengguna diambil dari `user_tenants_resolver` (mis. `f
 
 Aplikasi yang punya `LoginHooks` sendiri tetap memakai aturannya sendiri untuk konfirmasi sesi. Bila tidak ingin kit mencatat apa pun, setel `features.sessions` ke `false`.
 
-## 4c. Masuk dengan username (opsional)
+## 4c. Username dan nomor telepon (opsional)
 
-Mati secara bawaan. Untuk menyalakannya:
+Keduanya mati secara bawaan. Untuk menyalakan masuk dengan username:
 
 ```bash
 php artisan lir-kit:install --username     # atau manual:
@@ -284,8 +284,31 @@ Fortify::authenticateUsing(fn (Request $request) => \Lir\Kit\LirKit::attemptLogi
 ```
 
 Nama field di formulir tetap `email`; isian yang mengandung `@` dibaca sebagai email. `attemptLogin()` juga menolak akun nonaktif.
-Field **username** lalu muncul di layar Pengguna dan di Profil (`<UsernameCard />` dari `@/lir-kit/username-card`); halaman masuk memakai prop `usernameLogin`.
+Field **username** lalu muncul di layar Pengguna dan di Profil; halaman masuk memakai prop `usernameLogin`.
 Aturannya 3-40 karakter: huruf kecil, angka, titik, strip, garis bawah, dan unik. Migrasi hanya menambah kolom bila belum ada. Login kode email dan lupa kata sandi tetap memakai email.
+
+**Username bawaan.** Pengguna yang dibuat lewat layar Pengguna tanpa username mendapat username dari emailnya (`sari.w@...` menjadi `sari.w`, lalu `sari.w2` bila sudah dipakai).
+Untuk akun yang sudah ada, jalankan sekali:
+
+```bash
+php artisan lir-kit:usernames
+```
+
+Akun yang dibuat di luar layar itu (halaman daftar atau SSO) belum punya username sampai perintah ini dijalankan lagi.
+
+**Nomor telepon:** `php artisan lir-kit:install --phone` (atau `vendor:publish --tag=lir-kit-phone` lalu `migrate`), kemudian `LIR_USER_PHONE=true`. Fieldnya muncul di layar Pengguna dan ikut bisa dicari.
+
+**Di halaman Profil** (starter), keduanya menjadi bagian formulir "Informasi akun" dengan satu tombol Simpan. Untuk halaman profil sendiri:
+
+```tsx
+import { AccountFields, useAccountFields } from '@/lir-kit/account-fields';
+
+const extras = useAccountFields();
+// di dalam FormGrid: <AccountFields fields={extras} />
+// sebelum mengirim formulir Anda: if (await extras.save()) { ... }
+```
+
+Kartu terpisah `<UsernameCard />` tetap tersedia.
 
 ## 4d. Sembunyikan Superadmin (opsional)
 
@@ -300,6 +323,13 @@ Superadmin tetap melihat semuanya. Di layar buatan aplikasi sendiri, pakai `\Lir
 Batasannya: validasi "email sudah dipakai" masih bisa menandakan bahwa sebuah alamat terdaftar, dan log server atau tabel milik aplikasi tidak ikut disaring.
 
 ## 5. Pakai layar pengaturan
+
+**CC email** (Pengaturan > Email, paling banyak 10 alamat) menerima salinan email aplikasi selama "Pakai server email ini" menyala.
+Email yang bisa dipakai masuk ke akun **tidak pernah disalin**: kode masuk, undangan, atur ulang kata sandi, dan verifikasi email, termasuk turunannya.
+Bila aplikasi Anda punya email lain yang memuat kode atau tautan masuk, daftarkan kelas Notification atau Mailable-nya di `lir-kit.mail_cc_except`; kit tidak bisa menebaknya.
+Penerima CC terlihat oleh penerima utama.
+
+**Bilah simpan** untuk halaman panjang memakai satu komponen, `<SaveBar dirty={...}>` dari `@/lir-kit/save-bar`: status di kiri, tombol di kanan (tulis tombol utama paling akhir).
 
 Kit hanya menyediakan **komponen**; Anda menaruhnya di halaman pengaturan sendiri:
 

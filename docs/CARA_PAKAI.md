@@ -120,7 +120,7 @@ composer require susantokun/lir-kit
 php artisan lir-kit:install --starter --force
 ```
 
-`--force` hanya untuk proyek baru yang berkasnya belum diubah. Installer menanyakan bagian yang mau dipakai (login OTP, email, menu, pengguna dan peran, audit, situs, license, bahasa, desain) dan **warna utama** proyek.
+`--force` hanya untuk proyek baru yang berkasnya belum diubah. Installer menanyakan bagian yang mau dipakai (login OTP, email, menu, pengguna dan peran, audit, situs, license, bahasa, desain, SSO, sesi dan riwayat login) dan **warna utama** proyek.
 Tanpa ditanya soal warna: `--color=blue` atau `--color="#0ea5e9"`. Warna, huruf, sidebar, dan halaman masuk bisa diatur nanti di **Pengaturan > Desain** (ada tema siap pakai).
 Tanpa pertanyaan: tambahkan `--all`, atau pilih sendiri, misalnya `--only=otp,audit`. Boleh dijalankan lagi untuk mengubah pilihan.
 
@@ -128,17 +128,19 @@ Installer **tidak** mengerjakan semuanya. Lanjutkan [PENERAPAN](PENERAPAN.md) ba
 
 - [ ] `app.tsx` dan Dashboard
 - [ ] `require __DIR__.'/lir-kit-pages.php';` di `routes/web.php`
-- [ ] Fortify: props halaman login dan pipeline login
+- [ ] Fortify: props halaman login dan pipeline login (termasuk `EnsureSingleSession`)
 - [ ] Izin `lir-kit.manage` (tanpa ini layar pengaturan 403)
 - [ ] Trait `HasLirRoles` di model User
 - [ ] Prop di `share()` middleware Inertia (termasuk `lirLocale`, dan `APP_LOCALE=id`)
 - [ ] Superadmin pertama: `php artisan lir-kit:grant email@anda.co.id`
-- [ ] Bila dipakai: satu sesi per akun, masuk dengan username (`--username`), sembunyikan Superadmin ([README](../README.md) 4b sampai 4d)
+- [ ] Bila dipakai: satu sesi per akun, username (`--username`, lalu `php artisan lir-kit:usernames`), nomor telepon (`--phone`), sembunyikan Superadmin ([README](../README.md) 4b sampai 4d)
 - [ ] Sesuaikan `brand.ts`, `nav.ts`, `account.ts`, `adapters.ts`, dan impor CSS starter
 
 ---
 
 ## 4. Pasang di proyek berjalan
+
+Untuk proyek yang belum memakai kit. Yang sudah memakai kit, lanjut ke [5. Update di proyek](#5-update-di-proyek).
 
 Cadangkan database dan buat branch baru dulu. **Jangan** langsung menerbitkan starter.
 

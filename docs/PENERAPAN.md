@@ -26,11 +26,11 @@ composer require susantokun/lir-kit
 php artisan lir-kit:install
 ```
 
-Installer menampilkan daftar bagian (login OTP, email, menu, pengguna dan peran, audit, situs, license), menulis pilihan ke `config/lir-kit.php`,
+Installer menampilkan daftar bagian (login OTP, email, menu, pengguna dan peran, audit, situs, license, bahasa, desain, SSO, sesi dan riwayat login), menulis pilihan ke `config/lir-kit.php`,
 menjalankan `migrate`, menyalin komponen React, dan (bila Anda setuju) hanya halaman starter milik bagian yang dipilih. Di akhir ia mencetak langkah manual
 yang relevan (Gate, `share()`, dan lainnya). Aman diulang untuk mengubah pilihan.
 
-Tanpa pertanyaan (skrip, CI): `php artisan lir-kit:install --only=otp,audit --starter` atau `--all`. Opsi lain: `--color=blue` (warna utama, README 6f), `--no-migrate`, `--no-js`, `--force`.
+Tanpa pertanyaan (skrip, CI): `php artisan lir-kit:install --only=otp,audit --starter` atau `--all`. Opsi lain: `--color=blue` (warna utama, README 6f), `--username` dan `--phone` (kolom username dan telepon, README 4c), `--no-migrate`, `--no-js`, `--force`.
 Bagian yang dimatikan tidak mendaftarkan rute dan perintahnya (404). `otp` otomatis membawa `mail`.
 
 Langkah manual di bawah tetap berlaku; installer hanya menggantikan perintah publish dan pemilihan bagian.
@@ -135,14 +135,17 @@ Fortify::loginView(fn (Request $request) => Inertia::render('auth/login', [
 ] + \Lir\Kit\LirKit::loginProps($request)));
 ```
 
-Di method `boot()` yang sama, tambahkan pipeline login. Isinya pipeline bawaan Fortify ditambah penjaga kit di paling awal, yang menutup login kata sandi saat mode "kode email saja".
-`Features` di sini adalah `Laravel\Fortify\Features`. Bila Anda sudah punya `authenticateThrough`, cukup sisipkan baris pertama.
+Di method `boot()` yang sama, tambahkan pipeline login. Isinya pipeline bawaan Fortify ditambah dua penjaga kit: `EnsurePasswordLoginAllowed` menutup login kata sandi saat mode "kode email saja",
+dan `EnsureSingleSession` meminta konfirmasi bila satu sesi per akun dinyalakan (selama mati, ia tidak berpengaruh).
+`Features` di sini adalah `Laravel\Fortify\Features`. Bila Anda sudah punya `authenticateThrough`, cukup sisipkan kedua baris `\Lir\Kit\...` di posisi yang sama.
+`EnsureSingleSession` harus berada **setelah** pembatas percobaan dan **sebelum** 2FA.
 
 ```php
 Fortify::authenticateThrough(fn () => array_filter([
     \Lir\Kit\Http\Middleware\EnsurePasswordLoginAllowed::class,
     config('fortify.limiters.login') ? null : \Laravel\Fortify\Actions\EnsureLoginIsNotThrottled::class,
     config('fortify.lowercase_usernames') ? \Laravel\Fortify\Actions\CanonicalizeUsername::class : null,
+    \Lir\Kit\Http\Middleware\EnsureSingleSession::class,
     Features::enabled(Features::twoFactorAuthentication()) ? \Laravel\Fortify\Actions\RedirectIfTwoFactorAuthenticatable::class : null,
     \Laravel\Fortify\Actions\AttemptToAuthenticate::class,
     \Laravel\Fortify\Actions\PrepareAuthenticatedSession::class,
@@ -150,6 +153,16 @@ Fortify::authenticateThrough(fn () => array_filter([
 ```
 
 Halaman lupa kata sandi, atur ulang, 2FA, dan verifikasi email memakai view bawaan starter Laravel; tidak perlu diubah.
+
+**Hanya bila ingin masuk dengan username** (README 4c): jalankan `php artisan lir-kit:install --username` (pilih lagi bagian yang sama), setel `LIR_LOGIN_USERNAME=true` di `.env`,
+pastikan `username` boleh diisi di model User, lalu tambahkan di `boot()` yang sama (`Request` adalah `Illuminate\Http\Request`):
+
+```php
+Fortify::authenticateUsing(fn (Request $request) => \Lir\Kit\LirKit::attemptLogin(
+    (string) $request->input('email'),
+    (string) $request->input('password'),
+));
+```
 
 ### 5. Izin (wajib, tanpa ini semua layar pengaturan 403)
 
@@ -214,8 +227,10 @@ php artisan lir-kit:grant email@anda.co.id
 - [ ] `LoginHooks` (akun nonaktif, SSO, sesi tunggal, 2FA, audit); lihat bagian "Hubungkan aturan aplikasi" di README
 - [ ] Jadwal: `Schedule::command('lir-kit:audit-verify')->dailyAt('03:00');`
 - [ ] SSO: daftarkan `{APP_URL}/login/sso/callback` di penyedia, lalu atur di Pengaturan > Metode Masuk atau `LIR_SSO_*` di `.env` (README 4a)
-- [ ] Satu sesi per akun: pasang `EnsureSingleSession` paling depan di pipeline Fortify, lalu nyalakan di Pengaturan > Metode Masuk (README 4b)
-- [ ] Masuk dengan username: `lir-kit:install --username`, `LIR_LOGIN_USERNAME=true`, `Fortify::authenticateUsing` (README 4c)
+- [ ] Satu sesi per akun: nyalakan di Pengaturan > Metode Masuk atau `LIR_SINGLE_SESSION=true` (pipeline sudah dipasang di langkah A4; README 4b)
+- [ ] Masuk dengan username: langkah A4 bagian username, lalu `php artisan lir-kit:usernames` untuk akun yang sudah ada (README 4c)
+- [ ] Nomor telepon: `lir-kit:install --phone` dan `LIR_USER_PHONE=true` (README 4c)
+- [ ] CC email: bila aplikasi punya email berisi kode atau tautan masuk buatan sendiri, daftarkan di `lir-kit.mail_cc_except` (README 5)
 - [ ] Sembunyikan Superadmin: `LIR_HIDE_SUPERADMIN=true` (README 4d)
 - [ ] License: `LIR_LICENSE_SERVER_URL`, `LIR_LICENSE_PUBLIC_KEY`, `LIR_LICENSE_ENFORCE` di `.env`; jadwal `lir-kit:license-check --jitter=300`
 
@@ -235,9 +250,14 @@ php artisan test
 
 Lalu buka `/login`, masuk sebagai Superadmin, dan cek: menu sidebar bisa diklik, halaman Pengaturan terbuka (Desain, Email, Menu, Pengguna, Peran, Audit), serta Profil dan Keamanan bisa disimpan.
 
+Untuk sesi dan riwayat login: halaman Keamanan menampilkan kartu **Sesi & riwayat login**. Bila satu sesi per akun dinyalakan, masuk dari peramban kedua (atau jendela privat) harus meminta konfirmasi,
+dan peramban pertama keluar pada klik berikutnya.
+
 ---
 
 ## B. Proyek yang sudah berjalan
+
+Bagian ini untuk proyek yang **belum** memakai kit. Bila kit sudah terpasang (misalnya versi 0.4), langsung ke [Memperbarui kit](#memperbarui-kit).
 
 Prinsip: **pasang paket dulu, aktifkan fitur satu per satu**. Jangan langsung menerbitkan starter penuh karena akan menambah halaman auth, `app-layout`, dan nav yang bisa bertabrakan dengan milik Anda (berkas yang sudah ada tidak ditimpa tanpa `--force`).
 
@@ -245,7 +265,9 @@ Prinsip: **pasang paket dulu, aktifkan fitur satu per satu**. Jangan langsung me
 
 - [ ] Backup database
 - [ ] Commit/stash perubahan; kerjakan di branch terpisah
-- [ ] Migrasi kit hanya **menambah** tabel berawalan `lir_`; tabel Anda tidak diubah
+- [ ] Migrasi kit hanya **menambah** tabel berawalan `lir_`; tabel Anda tidak diubah (kecuali Anda sendiri menerbitkan migrasi username)
+- [ ] Cek [Prasyarat](#prasyarat). Bila shadcn proyek masih **Radix**, komponen React kit tidak bisa dipakai sebelum diganti ke Base UI (langkah A0), dan penggantian itu berdampak ke semua halaman Anda
+- [ ] Setelah `migrate`, bagian `sessions` **langsung** mencatat riwayat login. Bila belum diinginkan, setel `features.sessions` ke `false`
 
 ### 2. Pasang paket
 
@@ -264,6 +286,9 @@ Definisikan Gate `lir-kit.manage`. Bila sudah punya sistem peran sendiri, petaka
 
 Penting untuk proyek lama: akun nonaktif, SSO, sesi tunggal, 2FA, riwayat login, audit. Buat kelas yang mengimplementasikan `Lir\Kit\Contracts\LoginHooks` dan ikat di `AppServiceProvider::register()`. Tanpa ini kit memakai `DefaultLoginHooks`.
 
+Bila proyek **sudah punya** aturan satu sesi dan riwayat login sendiri, isi `sessionConflict()` dan `recordLogin()` dengan milik Anda, dan setel `features.sessions` ke `false` agar tidak tercatat ganda.
+Bila ingin memakai milik kit sambil tetap punya aturan sendiri, turunkan kelas Anda dari `Lir\Kit\Support\DefaultLoginHooks` dan jangan timpa dua method itu.
+
 ### 5. Aktifkan fitur bertahap (dari yang paling aman)
 
 Tanpa `features` di config, semua bagian aktif seperti biasa. Untuk proyek yang hanya butuh sebagian, jalankan `php artisan lir-kit:install --only=...` (lihat atas)
@@ -276,6 +301,8 @@ dan bagian lain tidak mendaftarkan rute apa pun.
 | 3 | Login OTP | `OtpLoginForm` di halaman login; middleware `EnsurePasswordLoginAllowed` | **Jangan pilih "OTP saja"** sebelum email terbukti terkirim |
 | 4 | Pengguna dan peran | config `permissions`, trait `HasLirRoles`, `lir-kit:grant` | Bila tabel pengguna tidak standar, ikat `UserDirectory` sendiri |
 | 5 | Audit, Situs, License | lihat README 6b, 6c, 6d | License mati secara bawaan |
+| 6 | Sesi dan riwayat login | `<OwnLoginHistory />` di halaman keamanan; `<SessionPolicyCard />` di pengaturan; `SessionConflictDialog` di halaman masuk; `EnsureSingleSession` (langkah A4) atau middleware `lir.single-session` di rute POST login | Nyalakan satu sesi **setelah** halaman masuk bisa menampilkan dialognya. Tanpa dialog, login kedua tertahan |
+| 7 | Username dan Superadmin tersembunyi | README 4c dan 4d | Username menambah kolom di tabel `users`; cek dulu apakah kolomnya sudah ada dan unik |
 
 ### 6. Starter secara selektif
 
@@ -294,8 +321,21 @@ Uji manual: login kata sandi tetap jalan, email uji terkirim, akun nonaktif teta
 
 ## Memperbarui kit
 
+Selama `0.x`, `composer update` tidak naik seri (misalnya dari 0.4 ke 0.8). Untuk naik seri:
+
+```powershell
+composer require susantokun/lir-kit:^0.8
+```
+
+Bila masih di seri yang sama:
+
 ```powershell
 composer update susantokun/lir-kit
+```
+
+Lalu:
+
+```powershell
 php artisan migrate
 php artisan vendor:publish --tag=lir-kit-js --force   # hanya bila CHANGELOG menyebutnya
 git diff resources/js/lir-kit                          # pulihkan adapters.ts bila tertimpa
@@ -320,6 +360,7 @@ Aturan: hanya ubah `adapters.ts` di folder kit; sisanya dibungkus di berkas Anda
 | Setelah update, `adapters.ts` kembali bawaan | `--force` menimpanya | Pulihkan dari git |
 | Tidak bisa menyimpan mode OTP | Mailer masih `log`/`array` di produksi | Atur SMTP dan kirim email uji dulu |
 | SSO: "Akun ini tidak bisa masuk dengan SSO" | Belum terdaftar, domain tidak diizinkan, akun tidak aktif, atau penyedia tidak mengirim email terverifikasi | Alasannya ada di log (`lir-kit: masuk SSO gagal`) |
+| Login kedua gagal dengan pesan berisi data perangkat, tanpa dialog | Halaman masuk belum memakai `SessionConflictDialog` | Tambahkan dialognya, atau matikan satu sesi per akun (README 4b) |
 | Login lagi tidak diminta konfirmasi | Satu sesi per akun mati, atau `EnsureSingleSession` belum ada di pipeline login | README 4b |
 | Masuk dengan username selalu ditolak | `LIR_LOGIN_USERNAME` belum `true`, kolom belum ada, atau `Fortify::authenticateUsing` belum dipasang | README 4c |
 | SSO ditolak penyedia | Redirect URI tidak sama persis, atau Client ID/Secret salah | Salin alamat callback dari layar pengaturan; pastikan `APP_URL` benar |

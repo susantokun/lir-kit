@@ -3,6 +3,31 @@
 Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis dengan bagian
 **Backend**, **Frontend** (apakah perlu `vendor:publish --tag=lir-kit-js --force`), dan **Upgrade** (langkah khusus).
 
+## [0.9.0] - 2026-12-01: daftar pengguna, telepon, CC email, dan URL bahasa Inggris
+
+### Backend
+- Layar Pengguna: filter `?status=active|inactive`, serta `last_login_at` dan `online` per pengguna (dari bagian `sessions`; `supports_activity` bernilai `false` bila mati).
+- Username bawaan dari email untuk pengguna baru tanpa username; perintah baru `lir-kit:usernames` mengisi akun lama. Daftar pengguna menawarkan `suggested_username`.
+- Nomor telepon (opsional, mati secara bawaan): config `phone.*` (`LIR_USER_PHONE`), publish tag `lir-kit-phone`, opsi `lir-kit:install --phone`. Tag `lir-kit-username` kini hanya menerbitkan migrasi username.
+- `GET/PUT /lir-kit/username` juga membaca dan mengubah nomor telepon sendiri (`phone_enabled`, `phone`).
+- CC email di Pengaturan > Email (field baru `cc` pada kunci `mail`, tanpa migrasi). Email kode masuk, undangan, atur ulang kata sandi, dan verifikasi email tidak pernah di-CC; tambahan lewat config `mail_cc_except`.
+
+### Frontend
+- Perlu `vendor:publish --tag=lir-kit-js --force`. Berkas baru `save-bar.tsx` dan `account-fields.tsx`.
+- Layar Pengguna dirancang ulang: kolom kontak dan terakhir masuk, penanda online, kartu ringkasan yang bisa diklik, filter status, dan footer tabel. Formulirnya dua kolom.
+- Riwayat login dirancang ulang: ringkasan, tampilan kosong, dan ikon perangkat.
+- Pengaturan Situs dirancang ulang: dua kolom dengan pratinjau tab peramban, menu samping, dan halaman masuk.
+- Bilah simpan Desain, Menu, dan Situs memakai `SaveBar`: tombol di kanan. Tombol di `FormCard` juga pindah ke kanan.
+- `ImagePicker` punya pilihan `stacked`.
+- Starter: halaman Profil baru (satu formulir). **Alamat halaman kini bahasa Inggris**: `/access/users`, `/access/roles`, `/access/audit`.
+
+### Upgrade
+- `composer require susantokun/lir-kit:^0.9`, `php artisan migrate`, lalu `vendor:publish --tag=lir-kit-js --force` dan pulihkan `adapters.ts`.
+- Proyek yang sudah memakai starter **tidak berubah**: rute dan menunya milik proyek. Bila ingin ikut alamat baru, ubah `routes/lir-kit-pages.php` dan `config/nav.ts` bersamaan
+  (`/akses/pengguna` ke `/access/users`, `/akses/peran` ke `/access/roles`, `/akses/audit` ke `/access/audit`, dan `/laporan` bawaan contoh ke `/reports`), perbarui tautan sendiri atau tambahkan `Route::redirect`.
+  Pengaturan di editor menu tersimpan berdasarkan alamat, jadi atur ulang entri yang alamatnya berubah.
+- Username sudah menyala: jalankan `php artisan lir-kit:usernames` sekali.
+
 ## [0.8.0] - 2026-11-30: riwayat login, satu sesi per akun, username, dan Superadmin tersembunyi
 
 Versi 0.4.1 sampai 0.7.0 di bawah tidak diberi tag sendiri: semuanya terbit bersama rilis ini. Dari 0.4.0, baca bagian **Upgrade** tiap versi tersebut.
