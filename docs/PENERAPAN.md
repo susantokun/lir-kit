@@ -321,10 +321,10 @@ Uji manual: login kata sandi tetap jalan, email uji terkirim, akun nonaktif teta
 
 ## Memperbarui kit
 
-Selama `0.x`, `composer update` tidak naik seri (misalnya dari 0.4 ke 0.8). Untuk naik seri:
+Selama `0.x`, `composer update` tidak naik seri (misalnya dari 0.9 ke 0.10). Untuk naik seri:
 
 ```powershell
-composer require susantokun/lir-kit:^0.8
+composer require susantokun/lir-kit:^0.10
 ```
 
 Bila masih di seri yang sama:

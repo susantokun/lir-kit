@@ -3,6 +3,22 @@
 Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis dengan bagian
 **Backend**, **Frontend** (apakah perlu `vendor:publish --tag=lir-kit-js --force`), dan **Upgrade** (langkah khusus).
 
+## [0.10.0] - 2026-12-01: komponen siap pakai ulang, editor menu, dan penanda pratinjau
+
+### Frontend
+- Perlu `vendor:publish --tag=lir-kit-js --force`. Berkas baru `preview.tsx` (`PreviewCard`, `PreviewBadge`, `PREVIEW_TONE`).
+- Editor menu dirancang ulang: ringkasan dan tombol di atas, bagian yang lebih padat (isi terlihat walau ditutup), alamat tiap menu, label Tersembunyi, serta pratinjau menu samping yang langsung mengikuti perubahan.
+- Semua pratinjau kini memakai satu warna khusus dengan garis putus-putus dan label **Pratinjau**: kartu pratinjau di Pengaturan Situs, gambar yang dipilih tetapi belum disimpan, dan bilah simpan Desain saat halaman menampilkan desain yang belum disimpan.
+- **Komponen baru yang bisa dipakai di layar aplikasi sendiri:** `account/profile-card`, `account/account-info-card`, `account/password-card`, `account/two-factor-card`, `stat-card`, `empty-state`, `tones` (README 7b).
+  Halaman Profil dan Keamanan di starter kini hanya menyusun komponen tersebut, jadi perbaikan berikutnya ikut lewat update.
+- Daftar pengguna: email kini teks biasa, bukan tautan.
+- Daftar pengguna: **Kirim ulang undangan** dan **Aktifkan kembali** kini meminta konfirmasi dulu.
+- Template email kode masuk: daftar isian (`{kode}`, `{nama}`, dan lainnya) tidak lagi berantakan di dalam tooltip. Kini tampil di bawah isi email sebagai tombol, lengkap dengan artinya; klik untuk menyisipkannya di posisi kursor.
+
+### Upgrade
+- `composer require susantokun/lir-kit:^0.10`, lalu `vendor:publish --tag=lir-kit-js --force` dan pulihkan `adapters.ts`.
+- Halaman Profil dan Keamanan milik proyek tetap berjalan tanpa diubah. Agar ikut diperbarui di masa depan, ganti isinya dengan versi starter (salin dari `vendor/susantokun/lir-kit/stubs/starter`).
+
 ## [0.9.0] - 2026-12-01: daftar pengguna, telepon, CC email, dan URL bahasa Inggris
 
 ### Backend

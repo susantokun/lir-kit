@@ -471,6 +471,28 @@ tetapi periksa sendiri warna yang sangat terang di mode terang.
 `resources/js/lir-kit/adapters.ts` adalah **satu-satunya** file kit yang sebaiknya Anda ubah: isi `t()` dengan sistem terjemahan Anda,
 `notify()` dengan toast Anda bila punya (bawaannya sudah memakai toast kit, `toast.tsx`), dan `KIT_API` bila awalan rute berbeda. Terjemahan Inggris kit ada di `resources/js/lang.en.json` (gabungkan ke kamus Anda).
 
+## 7b. Komponen untuk layar Anda sendiri
+
+Semua ada di `@/lir-kit/...` setelah `vendor:publish --tag=lir-kit-js`, mengikuti tema aplikasi, dan teksnya lewat `t()`. Bagian yang dimatikan (atau belum diatur) tidak tampil.
+
+| Komponen | Impor dari | Untuk | Prop utama |
+|---|---|---|---|
+| `ProfileCard` | `account/profile-card` | foto, nama, username, email | `user`, `username`, `avatarUrl` (kosong: tanpa unggah) |
+| `AccountInfoCard` | `account/account-info-card` | formulir nama, email, username, telepon | `user`, `fields` dari `useAccountFields()`, `endpoint` |
+| `PasswordCard` | `account/password-card` | ganti kata sandi | `endpoint` (bawaan Fortify) |
+| `TwoFactorCard` | `account/two-factor-card` | verifikasi dua langkah (URL Fortify) | `twoFactor: { enabled, pending }` |
+| `OwnLoginHistory`, `LoginHistory` | `login-history` | sesi dan riwayat login | `sessions`, `data` |
+| `StatCard` | `stat-card` | angka dengan ikon, bisa jadi tombol filter | `icon`, `label`, `value`, `tone`, `selected`, `onSelect` |
+| `EmptyState` | `empty-state` | daftar kosong | `icon`, `title`, `hint`, tombol sebagai isi |
+| `TONES` | `tones` | warna status: `success`, `warning`, `danger`, `neutral`, `primary`, `accent` | |
+| `PreviewCard`, `PreviewBadge` | `preview` | menandai pratinjau | `title`, `description` |
+| `SaveBar` | `save-bar` | bilah simpan mengambang | `dirty`, `preview`, tombol sebagai isi |
+| `FormCard`, `FormGrid` | `layouts/form-card` | kartu formulir | `title`, `onSubmit`, `busy` |
+| `FormDrawer` | `form-drawer` | formulir di panel samping | `open`, `title`, `onSubmit` |
+| `ImagePicker` | `image-picker` | pilih dan lihat gambar | `current`, `onFile`, `maxKb`, `stacked` |
+
+Halaman masuk, lupa kata sandi, atur ulang, 2FA, dan verifikasi email sengaja tetap berkas starter milik proyek (tempat merek dan teks Anda), sehingga perubahannya tidak ikut lewat update.
+
 ## Cara update (penting)
 
 Kit memakai **semver** dan `CHANGELOG.md` mencatat tiap rilis. Alurnya:

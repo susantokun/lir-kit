@@ -172,10 +172,10 @@ composer show susantokun/lir-kit
 composer update susantokun/lir-kit
 ```
 
-Bila naik seri (misalnya dari `0.4` ke `0.8`), `composer update` saja tidak cukup:
+Bila naik seri (misalnya dari `0.9` ke `0.10`), `composer update` saja tidak cukup:
 
 ```powershell
-composer require susantokun/lir-kit:^0.8
+composer require susantokun/lir-kit:^0.10
 ```
 
 4. Jalankan migrasi:
