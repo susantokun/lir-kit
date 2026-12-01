@@ -21,7 +21,7 @@ import {
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
   DropdownMenu,
@@ -49,11 +49,14 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { ApiError, api, notify, t } from '../adapters';
+import { EmptyState } from '../empty-state';
 import { FormDrawer } from '../form-drawer';
 import { PageActions } from '../layouts/page-actions';
 import { LoginHistory, LoginHistorySkeleton, type LoginOverview } from '../login-history';
 import { SearchSelect } from '../search-select';
+import { StatCard } from '../stat-card';
 import { pageLocale, timeAgo } from '../time-ago';
+import { TONES } from '../tones';
 import { NoticeDialog } from '../shell/notice-dialog';
 import { UserAvatar } from '../shell/user-menu';
 import { cn } from '@/lib/utils';
@@ -96,11 +99,6 @@ type Form = {
   send_invitation: boolean;
 };
 
-const ACTIVE_BADGE =
-  'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400';
-const INACTIVE_BADGE =
-  'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400';
-
 /** Soft colours for the initials, picked by name so a person keeps theirs. */
 const AVATAR_TINTS = [
   '[&_[data-slot=avatar-fallback]]:bg-sky-500/15 [&_[data-slot=avatar-fallback]]:text-sky-700 dark:[&_[data-slot=avatar-fallback]]:text-sky-300',
@@ -113,50 +111,9 @@ const AVATAR_TINTS = [
 const tintOf = (name: string) =>
   AVATAR_TINTS[[...name].reduce((sum, c) => sum + c.charCodeAt(0), 0) % AVATAR_TINTS.length];
 
-/** One figure above the list; clicking it shows just those people. */
-function Stat({
-  icon,
-  tint,
-  label,
-  value,
-  selected,
-  onSelect,
-}: {
-  icon: ReactNode;
-  tint: string;
-  label: string;
-  value: number;
-  selected: boolean;
-  onSelect: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={selected}
-      onClick={onSelect}
-      className="rounded-xl text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-    >
-      <Card
-        size="sm"
-        className={cn('h-full transition-colors hover:bg-muted/40', selected && 'ring-2 ring-primary')}
-      >
-        <CardContent className="flex items-center gap-3">
-          <span className={cn('flex size-11 shrink-0 items-center justify-center rounded-xl', tint)}>
-            {icon}
-          </span>
-          <div className="flex flex-col gap-1">
-            <span className="text-xs text-muted-foreground">{label}</span>
-            <span className="text-2xl leading-none font-semibold tabular-nums">{value}</span>
-          </div>
-        </CardContent>
-      </Card>
-    </button>
-  );
-}
-
 function RoleBadge({ role }: { role: RoleRef }) {
   return role.key === 'superadmin' ? (
-    <Badge variant="outline" className="border-violet-500/30 bg-violet-500/10 text-violet-700 dark:text-violet-300">
+    <Badge variant="outline" className={TONES.accent}>
       <ShieldCheckIcon data-icon="inline-start" />
       {role.name}
     </Badge>
@@ -212,6 +169,10 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
   const [saving, setSaving] = useState(false);
   const [removing, setRemoving] = useState<UserRow | null>(null);
   const [deactivating, setDeactivating] = useState<UserRow | null>(null);
+  const [reactivating, setReactivating] = useState<UserRow | null>(null);
+  /** The person about to get an invitation again: it is a real email, so it is asked about first. */
+  const [inviting, setInviting] = useState<UserRow | null>(null);
+  const [sending, setSending] = useState(false);
   /** The person whose sign-in history is open; `history` stays null while it loads. */
   const [viewing, setViewing] = useState<UserRow | null>(null);
   const [history, setHistory] = useState<LoginOverview | null>(null);
@@ -355,14 +316,20 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
     }
 
     setDeactivating(null);
+    setReactivating(null);
   };
 
   const invite = async (user: UserRow) => {
+    setSending(true);
+
     try {
       await api(`/users/${user.id}/invite`, { method: 'POST' });
       notify(t('Undangan dikirim ke {email}.', { email: user.email }));
     } catch (e) {
       notify((e as ApiError).message, true);
+    } finally {
+      setSending(false);
+      setInviting(null);
     }
   };
 
@@ -401,18 +368,18 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
     <div className="flex flex-col gap-4">
       {listing && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <Stat
-            icon={<UsersRoundIcon className="size-5" />}
-            tint="bg-primary/10 text-primary"
+          <StatCard
+            icon={UsersRoundIcon}
+            tone="primary"
             label={t('Total pengguna')}
             value={listing.stats.total}
             selected={status === ''}
             onSelect={() => showOnly('')}
           />
           {listing.stats.active !== null && (
-            <Stat
-              icon={<UserCheckIcon className="size-5" />}
-              tint="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+            <StatCard
+              icon={UserCheckIcon}
+              tone="success"
               label={t('Aktif')}
               value={listing.stats.active}
               selected={status === 'active'}
@@ -420,9 +387,9 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
             />
           )}
           {listing.stats.inactive !== null && (
-            <Stat
-              icon={<UserRoundXIcon className="size-5" />}
-              tint="bg-amber-500/10 text-amber-600 dark:text-amber-400"
+            <StatCard
+              icon={UserRoundXIcon}
+              tone="warning"
               label={t('Nonaktif')}
               value={listing.stats.inactive}
               selected={status === 'inactive'}
@@ -549,10 +516,10 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
                     </TableCell>
                     <TableCell className="hidden md:table-cell">
                       <div className="flex flex-col gap-1 text-sm">
-                        <a href={`mailto:${user.email}`} className="flex items-center gap-2 hover:underline">
+                        <span className="flex items-center gap-2">
                           <MailIcon className="size-3.5 shrink-0 text-muted-foreground" />
                           {user.email}
-                        </a>
+                        </span>
                         {listing.supports_phone && (
                           <span className="flex items-center gap-2 text-muted-foreground">
                             <PhoneIcon className="size-3.5 shrink-0" />
@@ -575,7 +542,7 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
                       <TableCell>
                         <Badge
                           variant="outline"
-                          className={user.status === 'inactive' ? INACTIVE_BADGE : ACTIVE_BADGE}
+                          className={user.status === 'inactive' ? TONES.warning : TONES.success}
                         >
                           <span className="size-1.5 rounded-full bg-current" />
                           {user.status === 'inactive' ? t('Nonaktif') : t('Aktif')}
@@ -606,7 +573,7 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
                               <ShieldIcon className="text-muted-foreground" />
                               {t('Ubah peran')}
                             </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => invite(user)}>
+                            <DropdownMenuItem onClick={() => setInviting(user)}>
                               <SendIcon className="text-muted-foreground" />
                               {t('Kirim ulang undangan')}
                             </DropdownMenuItem>
@@ -619,7 +586,7 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
                                 <DropdownMenuSeparator />
                                 {listing.supports_status &&
                                   (user.status === 'inactive' ? (
-                                    <DropdownMenuItem onClick={() => setStatus(user, 'active')}>
+                                    <DropdownMenuItem onClick={() => setReactivating(user)}>
                                       <UserCheckIcon className="text-muted-foreground" />
                                       {t('Aktifkan kembali')}
                                     </DropdownMenuItem>
@@ -650,17 +617,17 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
             {listing && listing.data.length === 0 && (
               <TableRow className="hover:bg-transparent">
                 <TableCell colSpan={columns} className="py-12">
-                  <div className="flex flex-col items-center gap-2 text-center">
-                    <span className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
-                      <UsersRoundIcon className="size-5" />
-                    </span>
-                    <p className="text-sm font-medium">{t('Tidak ada pengguna yang cocok.')}</p>
+                  <EmptyState
+                    icon={UsersRoundIcon}
+                    title={t('Tidak ada pengguna yang cocok.')}
+                    className="border-0 bg-transparent py-4"
+                  >
                     {filtered && (
                       <Button variant="outline" size="sm" onClick={reset}>
                         {t('Hapus filter')}
                       </Button>
                     )}
-                  </div>
+                  </EmptyState>
                 </TableCell>
               </TableRow>
             )}
@@ -837,6 +804,33 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
           </div>
         </DialogContent>
       </Dialog>
+
+      <NoticeDialog
+        open={inviting !== null}
+        tone="info"
+        icon={SendIcon}
+        title={t('Kirim undangan ke {nama}?', { nama: inviting?.name })}
+        description={t('Email undangan berisi cara masuk akan dikirim ke {email}.', {
+          email: inviting?.email,
+        })}
+        confirmLabel={t('Ya, kirim undangan')}
+        busy={sending}
+        onConfirm={() => inviting && void invite(inviting)}
+        onCancel={() => setInviting(null)}
+        dismissible
+      />
+
+      <NoticeDialog
+        open={reactivating !== null}
+        tone="info"
+        icon={UserCheckIcon}
+        title={t('Aktifkan kembali {nama}?', { nama: reactivating?.name })}
+        description={t('Akun ini bisa masuk lagi dengan peran yang dimilikinya.')}
+        confirmLabel={t('Ya, aktifkan')}
+        onConfirm={() => reactivating && void setStatus(reactivating, 'active')}
+        onCancel={() => setReactivating(null)}
+        dismissible
+      />
 
       <NoticeDialog
         open={removing !== null}

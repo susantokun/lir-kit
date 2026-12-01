@@ -14,7 +14,7 @@ import {
   UnplugIcon,
   type LucideIcon,
 } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -29,7 +29,10 @@ import {
 import { cn } from '@/lib/utils';
 import { ApiError, api, notify, t } from './adapters';
 import { CollapsibleCard } from './collapsible-card';
+import { EmptyState } from './empty-state';
+import { StatCard } from './stat-card';
 import { pageLocale, timeAgo } from './time-ago';
+import { TONES } from './tones';
 
 export type LoginEntry = {
   id: string;
@@ -55,16 +58,11 @@ const PER_PAGE = 10;
 /** The server sends at most this many rows. */
 const LIMIT = 100;
 
-const GOOD = 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400';
-const BAD = 'bg-destructive/10 text-destructive';
-const WARN = 'bg-amber-500/10 text-amber-700 dark:text-amber-400';
-const PLAIN = 'bg-muted text-muted-foreground';
-
 const EVENTS: Record<string, { label: () => string; icon: LucideIcon; style: string }> = {
-  berhasil: { label: () => t('Masuk'), icon: LogInIcon, style: GOOD },
-  gagal: { label: () => t('Gagal masuk'), icon: CircleXIcon, style: BAD },
-  keluar: { label: () => t('Keluar'), icon: LogOutIcon, style: PLAIN },
-  diakhiri: { label: () => t('Sesi diakhiri'), icon: UnplugIcon, style: WARN },
+  berhasil: { label: () => t('Masuk'), icon: LogInIcon, style: TONES.success },
+  gagal: { label: () => t('Gagal masuk'), icon: CircleXIcon, style: TONES.danger },
+  keluar: { label: () => t('Keluar'), icon: LogOutIcon, style: TONES.neutral },
+  diakhiri: { label: () => t('Sesi diakhiri'), icon: UnplugIcon, style: TONES.warning },
 };
 
 /** The server describes a device as "Chrome 158 · Android 14 · Ponsel", in the reader's language. */
@@ -76,53 +74,11 @@ function deviceIcon(device: string | null): LucideIcon {
   return /ponsel|phone/i.test(device ?? '') ? SmartphoneIcon : MonitorIcon;
 }
 
-function IconTile({ icon: Icon, style = PLAIN }: { icon: LucideIcon; style?: string }) {
+function IconTile({ icon: Icon, style = TONES.neutral }: { icon: LucideIcon; style?: string }) {
   return (
     <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-lg', style)}>
       <Icon className="size-4" />
     </span>
-  );
-}
-
-function Stat({
-  icon,
-  style,
-  label,
-  value,
-}: {
-  icon: LucideIcon;
-  style: string;
-  label: string;
-  value: ReactNode;
-}) {
-  return (
-    <div className="flex items-center gap-3 rounded-xl border p-3">
-      <IconTile icon={icon} style={style} />
-      <div className="flex min-w-0 flex-col">
-        <span className="text-xs text-muted-foreground">{label}</span>
-        <span className="truncate text-sm font-semibold tabular-nums">{value}</span>
-      </div>
-    </div>
-  );
-}
-
-function Nothing({
-  icon: Icon,
-  title,
-  hint,
-}: {
-  icon: LucideIcon;
-  title: string;
-  hint: string;
-}) {
-  return (
-    <div className="flex flex-col items-center gap-1 rounded-xl border border-dashed bg-muted/30 px-4 py-8 text-center">
-      <span className="mb-1 flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
-        <Icon className="size-5" />
-      </span>
-      <p className="text-sm font-medium">{title}</p>
-      <p className="max-w-sm text-xs text-muted-foreground">{hint}</p>
-    </div>
   );
 }
 
@@ -151,21 +107,18 @@ export function LoginHistory({ sessions, data }: LoginOverview) {
   return (
     <div className="flex flex-col gap-6">
       <div className="grid gap-3 sm:grid-cols-3">
-        <Stat
+        <StatCard
           icon={LogInIcon}
-          style={GOOD}
+          tone="success"
           label={t('Terakhir masuk')}
-          value={lastSignIn ? timeAgo(lastSignIn.waktu) : t('Belum pernah')}
+          value={
+            <span className="text-base">{lastSignIn ? timeAgo(lastSignIn.waktu) : t('Belum pernah')}</span>
+          }
         />
-        <Stat
-          icon={MonitorSmartphoneIcon}
-          style="bg-primary/10 text-primary"
-          label={t('Perangkat aktif')}
-          value={sessions.length}
-        />
-        <Stat
+        <StatCard icon={MonitorSmartphoneIcon} tone="primary" label={t('Perangkat aktif')} value={sessions.length} />
+        <StatCard
           icon={ShieldAlertIcon}
-          style={failed > 0 ? BAD : PLAIN}
+          tone={failed > 0 ? 'danger' : 'neutral'}
           label={t('Gagal masuk')}
           value={failed}
         />
@@ -174,7 +127,7 @@ export function LoginHistory({ sessions, data }: LoginOverview) {
       <section>
         <Heading title={t('Sesi aktif')} count={sessions.length} />
         {sessions.length === 0 ? (
-          <Nothing
+          <EmptyState
             icon={MonitorOffIcon}
             title={t('Tidak sedang masuk di perangkat mana pun.')}
             hint={t('Perangkat muncul di sini selama akun ini masih masuk.')}
@@ -211,7 +164,7 @@ export function LoginHistory({ sessions, data }: LoginOverview) {
       <section>
         <Heading title={t('Riwayat login')} count={data.length} />
         {data.length === 0 ? (
-          <Nothing
+          <EmptyState
             icon={HistoryIcon}
             title={t('Belum ada riwayat login.')}
             hint={t('Login, percobaan yang gagal, dan keluar akan tercatat di sini mulai sekarang.')}

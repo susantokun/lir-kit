@@ -21,6 +21,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Spinner } from '@/components/ui/spinner';
 import { ApiError, KIT_API, notify, t } from './adapters';
 import { ImagePicker } from './image-picker';
+import { PreviewCard } from './preview';
 import { SaveBar } from './save-bar';
 
 type Site = {
@@ -127,15 +128,13 @@ function SitePreview({
   const caption = 'mb-1.5 text-xs font-medium text-muted-foreground';
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t('Pratinjau')}</CardTitle>
-        <CardDescription>{t('Berubah selagi Anda mengisi, sebelum disimpan.')}</CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
+    <PreviewCard
+      title={t('Tampilan situs')}
+      description={t('Berubah selagi Anda mengisi, sebelum disimpan.')}
+    >
         <div>
           <p className={caption}>{t('Tab peramban')}</p>
-          <div className="rounded-xl border bg-muted/50 px-2 pt-2">
+          <div className="rounded-xl border bg-muted px-2 pt-2">
             <div className="flex w-4/5 items-center gap-2 rounded-t-lg border border-b-0 bg-card px-3 py-2">
               <Mark src={favicon} name={name} className="size-4 rounded-sm text-[0.6rem]" />
               <span className="truncate text-xs">{name}</span>
@@ -145,7 +144,7 @@ function SitePreview({
         </div>
         <div>
           <p className={caption}>{t('Menu samping')}</p>
-          <div className="flex items-center gap-2.5 rounded-xl border p-3">
+          <div className="flex items-center gap-2.5 rounded-xl border bg-card p-3">
             <Mark src={logo} name={name} className="size-9 rounded-lg text-sm" />
             <div className="grid min-w-0 leading-tight">
               <span className="truncate text-sm font-semibold">{name}</span>
@@ -157,7 +156,7 @@ function SitePreview({
         </div>
         <div>
           <p className={caption}>{t('Halaman masuk')}</p>
-          <div className="flex flex-col items-center gap-1.5 rounded-xl border p-4 text-center">
+          <div className="flex flex-col items-center gap-1.5 rounded-xl border bg-card p-4 text-center">
             <Mark src={logo} name={name} className="size-11 rounded-xl text-base" />
             <span className="max-w-full truncate text-sm font-semibold">{name}</span>
             {tagline && <span className="text-xs text-muted-foreground">{tagline}</span>}
@@ -169,8 +168,7 @@ function SitePreview({
             )}
           </div>
         </div>
-      </CardContent>
-    </Card>
+    </PreviewCard>
   );
 }
 

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { notify, t } from './adapters';
+import { PREVIEW_TONE, PreviewBadge } from './preview';
 import { NoticeDialog } from './shell/notice-dialog';
 
 /**
@@ -77,6 +78,8 @@ export function ImagePicker({
 
   const locked = busy || disabled;
   const shown = preview ?? current ?? null;
+  /** A chosen picture that nothing is uploading yet: what you see is not saved. */
+  const unsaved = preview !== null && !busy;
   const [confirming, setConfirming] = useState(false);
 
   const remove = () => {
@@ -89,7 +92,7 @@ export function ImagePicker({
     <div className={stacked ? 'flex flex-col items-center gap-3 text-center' : 'flex items-center gap-4'}>
       <div
         aria-busy={busy}
-        className={`relative flex ${stacked ? 'size-28' : 'size-20'} shrink-0 items-center justify-center overflow-hidden border bg-muted ${shape === 'round' ? 'rounded-full' : 'rounded-2xl'}`}
+        className={`relative flex ${stacked ? 'size-28' : 'size-20'} shrink-0 items-center justify-center overflow-hidden border bg-muted ${shape === 'round' ? 'rounded-full' : 'rounded-2xl'} ${unsaved ? PREVIEW_TONE.outline : ''}`}
       >
         {shown ? (
           <img src={shown} alt="" className="size-full object-cover" />
@@ -132,6 +135,7 @@ export function ImagePicker({
             </Button>
           )}
         </div>
+        {unsaved && <PreviewBadge className="w-fit" />}
         <p className="text-xs text-muted-foreground">
           {hint ?? t('JPG, PNG, atau WebP, maksimal 2 MB.')}
         </p>

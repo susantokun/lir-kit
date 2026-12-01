@@ -249,7 +249,7 @@ export function DesignSettingsCard() {
         </div>
       </div>
 
-      <SaveBar dirty={dirty}>
+      <SaveBar dirty={dirty} preview>
         <Button
           type="button"
           variant="outline"

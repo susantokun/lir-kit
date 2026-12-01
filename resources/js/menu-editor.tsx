@@ -15,23 +15,20 @@ import {
 import { useEffect, useState } from 'react';
 import { FormDialog } from './form-dialog';
 import { NoticeDialog } from './shell/notice-dialog';
+import { PreviewCard } from './preview';
 import {
   arrangeNav,
   overridesFromTree,
+  visibleNav,
   type ArrGroup,
   type ArrNode,
   type KitNavGroup,
+  type KitNavItem,
   type MenuOverride,
 } from './menu';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import {
@@ -44,6 +41,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
 import { MENU_ICONS } from './menu-icons';
 import { SaveBar } from './save-bar';
+import { TONES } from './tones';
 import { cn } from '@/lib/utils';
 import { ApiError, api, notify, t } from './adapters';
 
@@ -127,6 +125,7 @@ function IconPicker({
             type="button"
             variant="outline"
             size="icon"
+            className="size-8 shrink-0"
             aria-label={t('Pilih ikon')}
           />
         }
@@ -229,6 +228,69 @@ function FoldButton({
   );
 }
 
+/** A title that reads as text until it is pointed at or edited. */
+const TITLE_INPUT =
+  'h-8 border-transparent bg-transparent px-2 shadow-none hover:border-input focus-visible:border-ring focus-visible:bg-background dark:bg-transparent';
+
+function PreviewEntry({ item }: { item: KitNavItem }) {
+  const Icon = item.icon;
+
+  return (
+    <li>
+      <span className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm">
+        <Icon className="size-4 shrink-0 text-muted-foreground" />
+        <span className="truncate">{item.label}</span>
+      </span>
+      {item.children && (
+        <ul className="ml-4 border-l pl-2">
+          {item.children.map((child) => (
+            <PreviewEntry key={child.key ?? child.href} item={child} />
+          ))}
+        </ul>
+      )}
+    </li>
+  );
+}
+
+/** The sidebar as it will look once saved: hidden entries and empty folders are gone. */
+function SidebarPreview({ tree }: { tree: ArrGroup[] }) {
+  const groups = visibleNav(tree);
+
+  return (
+    <PreviewCard
+      title={t('Menu samping')}
+      description={t('Mengikuti susunan di kiri. Baru berlaku setelah disimpan.')}
+    >
+      <nav
+        aria-label={t('Pratinjau menu samping')}
+        className="max-h-[60vh] overflow-y-auto rounded-xl border bg-card p-2"
+      >
+        {groups.length === 0 && (
+          <p className="px-2 py-4 text-center text-sm text-muted-foreground">
+            {t('Tidak ada menu yang tampil.')}
+          </p>
+        )}
+        {groups.map((group) => (
+          <div key={group.key} className="py-1.5">
+            <p className="truncate px-2 pb-1 text-xs font-medium text-muted-foreground">
+              {group.label}
+            </p>
+            <ul>
+              {group.items.map((item) => (
+                <PreviewEntry key={item.key ?? item.href} item={item} />
+              ))}
+            </ul>
+          </div>
+        ))}
+      </nav>
+    </PreviewCard>
+  );
+}
+
+/** Everything hidden, at every level. */
+const countHidden = (nodes: ArrNode[]): number =>
+  nodes.reduce((sum, node) => sum + (node.hidden ? 1 : 0) + countHidden(node.children ?? []), 0);
+
 /** How many entries sit inside, at every level. */
 const countEntries = (nodes: ArrNode[]): number =>
   nodes.reduce((sum, node) => sum + 1 + countEntries(node.children ?? []), 0);
@@ -280,7 +342,7 @@ function Row({
   const canDrop = dnd.dragging !== null && sameList(dnd.dragging, path) && !samePath(dnd.dragging, path);
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-1">
       <div
         draggable={armed}
         onDragStart={(e) => {
@@ -308,20 +370,22 @@ function Row({
           }
         }}
         className={cn(
-          'flex flex-wrap items-center gap-2 rounded-lg border bg-card p-2',
-          node.hidden && 'opacity-60',
+          'group/row flex flex-wrap items-center gap-1.5 rounded-lg border bg-card py-1 pr-1.5 pl-1 transition-colors hover:border-ring/40 hover:bg-muted/30',
+          node.hidden && 'border-dashed bg-muted/40',
           samePath(dnd.dragging, path) && 'opacity-40',
           canDrop && samePath(dnd.over, path) && 'ring-2 ring-primary',
         )}
-        style={{ marginLeft: (depth - 2) * 20 }}
       >
         <Grip onPress={setArmed} />
-        {isFolder && (
+        {isFolder ? (
           <FoldButton
             open={open}
             name={node.label}
             onClick={() => folds.toggle(node.key)}
           />
+        ) : (
+          // Keeps the icons of pages and folders in one column.
+          <span aria-hidden className="size-7 shrink-0" />
         )}
         <IconPicker
           value={node.iconName}
@@ -330,32 +394,36 @@ function Row({
         />
         <Input
           aria-label={t('Judul menu')}
-          className="h-9 min-w-40 flex-1"
+          className={cn(TITLE_INPUT, 'min-w-32 flex-1', node.hidden && 'text-muted-foreground')}
           maxLength={60}
           placeholder={node.defaultLabel}
           value={node.label}
           disabled={node.custom && node.kind === 'link'}
           onChange={(e) => onTitle(path, e.target.value)}
         />
-        {node.custom && (
-          <Badge variant="secondary">
-            {node.kind === 'folder' ? t('Folder') : t('Tautan')}
+        {!isFolder && (
+          <code className="hidden max-w-56 truncate rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground @2xl:inline">
+            {node.href}
+          </code>
+        )}
+        {isFolder && (
+          <Badge variant="outline">
+            {t('Folder')} · {countEntries(node.children ?? [])}
           </Badge>
         )}
-        {!node.custom && isFolder && (
-          <Badge variant="outline">{t('Folder')}</Badge>
+        {node.custom && <Badge variant="secondary">{t('Buatan sendiri')}</Badge>}
+        {node.hidden && (
+          <Badge variant="outline" className={TONES.warning}>
+            {t('Tersembunyi')}
+          </Badge>
         )}
-        {isFolder && !open && (
-          <span className="text-xs text-muted-foreground">
-            {t('{count} menu', { count: countEntries(node.children ?? []) })}
-          </span>
-        )}
-        <div className="ml-auto flex items-center gap-1">
+        <div className="ml-auto flex items-center text-muted-foreground">
           <Button
             type="button"
             variant="ghost"
-            size="icon"
+            size="icon-sm"
             aria-label={t('Naikkan')}
+            title={t('Naikkan')}
             disabled={index === 0}
             onClick={() => onMove(path, -1)}
           >
@@ -364,18 +432,20 @@ function Row({
           <Button
             type="button"
             variant="ghost"
-            size="icon"
+            size="icon-sm"
             aria-label={t('Turunkan')}
+            title={t('Turunkan')}
             disabled={index === count - 1}
             onClick={() => onMove(path, 1)}
           >
             <ArrowDownIcon />
           </Button>
+          <span aria-hidden className="mx-1 h-4 w-px bg-border" />
           {isFolder && depth < 4 && (
             <Button
               type="button"
               variant="ghost"
-              size="icon"
+              size="icon-sm"
               aria-label={t('Tambah menu di dalam folder')}
               title={t('Tambah menu di dalam folder')}
               onClick={() => onAdd(path)}
@@ -388,8 +458,9 @@ function Row({
               <Button
                 type="button"
                 variant="ghost"
-                size="icon"
+                size="icon-sm"
                 aria-label={t('Ubah')}
+                title={t('Ubah')}
                 onClick={() => onEdit(path)}
               >
                 <PencilIcon />
@@ -397,8 +468,10 @@ function Row({
               <Button
                 type="button"
                 variant="ghost"
-                size="icon"
+                size="icon-sm"
+                className="hover:text-destructive"
                 aria-label={t('Hapus')}
+                title={t('Hapus')}
                 onClick={() => setConfirmRemove(true)}
               >
                 <Trash2Icon />
@@ -408,10 +481,14 @@ function Row({
           <Button
             type="button"
             variant="ghost"
-            size="icon"
+            size="icon-sm"
             disabled={node.locked}
             title={
-              node.locked ? t('Menu ini tidak bisa disembunyikan.') : undefined
+              node.locked
+                ? t('Menu ini tidak bisa disembunyikan.')
+                : node.hidden
+                  ? t('Tampilkan')
+                  : t('Sembunyikan')
             }
             aria-label={node.hidden ? t('Tampilkan') : t('Sembunyikan')}
             onClick={() => onToggle(path)}
@@ -437,24 +514,28 @@ function Row({
         }}
         onCancel={() => setConfirmRemove(false)}
       />
-      {open && node.children?.map((child, i) => (
-        <Row
-          key={child.key}
-          node={child}
-          path={[...path, i]}
-          index={i}
-          count={node.children!.length}
-          dnd={dnd}
-          folds={folds}
-          onTitle={onTitle}
-          onIcon={onIcon}
-          onToggle={onToggle}
-          onMove={onMove}
-          onAdd={onAdd}
-          onEdit={onEdit}
-          onRemove={onRemove}
-        />
-      ))}
+      {open && !!node.children?.length && (
+        <div className="ml-5 flex flex-col gap-1 border-l-2 pl-3">
+          {node.children.map((child, i) => (
+            <Row
+              key={child.key}
+              node={child}
+              path={[...path, i]}
+              index={i}
+              count={node.children!.length}
+              dnd={dnd}
+              folds={folds}
+              onTitle={onTitle}
+              onIcon={onIcon}
+              onToggle={onToggle}
+              onMove={onMove}
+              onAdd={onAdd}
+              onEdit={onEdit}
+              onRemove={onRemove}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -779,230 +860,258 @@ export function MenuEditor({
     }
   };
 
+  const everything = tree.flatMap((group) => group.items);
+  const hiddenCount = countHidden(everything) + tree.filter((group) => group.hidden).length;
+
   return (
     <>
-      <div className="flex max-w-4xl flex-col gap-6">
+      <div className="@container">
         {overrides === null ? (
-          <Skeleton className="h-96 w-full" />
+          <Skeleton className="h-96 w-full rounded-xl" />
         ) : (
-          <>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="self-end"
-              onClick={() => setOpened(new Set(allOpen ? [] : foldable))}
-            >
-              {allOpen ? (
-                <ChevronsDownUpIcon data-icon="inline-start" />
-              ) : (
-                <ChevronsUpDownIcon data-icon="inline-start" />
-              )}
-              {allOpen ? t('Tutup semua') : t('Buka semua')}
-            </Button>
-          {tree.map((group, g) => (
-            <Card
-              key={group.key}
-              draggable={armedGroup === g}
-              onDragStart={() => setDraggingGroup(g)}
-              onDragEnd={() => {
-                setDraggingGroup(null);
-                setOverGroup(null);
-                setArmedGroup(null);
-              }}
-              onDragOver={(e) => {
-                if (draggingGroup !== null && draggingGroup !== g) {
-                  e.preventDefault();
-                  setOverGroup(g);
-                }
-              }}
-              onDrop={(e) => {
-                if (draggingGroup !== null) {
-                  e.preventDefault();
-                  dropGroup(g);
-                }
-              }}
-              className={cn(
-                draggingGroup === g && 'opacity-40',
-                draggingGroup !== null && overGroup === g && draggingGroup !== g && 'ring-2 ring-primary',
-              )}
-            >
-              <CardHeader>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Grip onPress={(on) => setArmedGroup(on ? g : null)} />
-                  <FoldButton
-                    open={folds.isOpen(group.key)}
-                    name={group.label}
-                    onClick={() => folds.toggle(group.key)}
-                  />
-                  <Input
-                    aria-label={t('Judul bagian')}
-                    className="h-9 max-w-xs font-medium"
-                    maxLength={60}
-                    placeholder={group.defaultLabel}
-                    value={group.label}
-                    onChange={(e) =>
-                      change(
-                        tree.map((x, i) =>
-                          i === g
-                            ? {
-                                ...x,
-                                label: e.target.value,
-                              }
-                            : x,
-                        ),
-                      )
-                    }
-                  />
-                  {group.custom && (
-                    <Badge variant="secondary">{t('Buatan sendiri')}</Badge>
-                  )}
-                  {!folds.isOpen(group.key) && (
-                    <button
-                      type="button"
-                      className="text-sm text-muted-foreground hover:text-foreground"
-                      onClick={() => folds.toggle(group.key)}
-                    >
-                      {t('{count} menu', { count: countEntries(group.items) })}
-                    </button>
-                  )}
-                  <div className="ml-auto flex items-center gap-1">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      aria-label={t('Naikkan')}
-                      disabled={g === 0}
-                      onClick={() => {
-                        const next = [...tree];
-                        [next[g], next[g - 1]] = [next[g - 1], next[g]];
-                        change(next);
-                      }}
-                    >
-                      <ArrowUpIcon />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      aria-label={t('Turunkan')}
-                      disabled={g === tree.length - 1}
-                      onClick={() => {
-                        const next = [...tree];
-                        [next[g], next[g + 1]] = [next[g + 1], next[g]];
-                        change(next);
-                      }}
-                    >
-                      <ArrowDownIcon />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      aria-label={
-                        group.hidden ? t('Tampilkan') : t('Sembunyikan')
-                      }
-                      onClick={() =>
-                        change(
-                          tree.map((x, i) =>
-                            i === g
-                              ? {
-                                  ...x,
-                                  hidden: !x.hidden,
-                                }
-                              : x,
-                          ),
-                        )
-                      }
-                    >
-                      {group.hidden ? <EyeOffIcon /> : <EyeIcon />}
-                    </Button>
-                    {group.custom && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        aria-label={t('Hapus bagian')}
-                        title={t('Hapus bagian')}
-                        onClick={() => setRemovingGroup(group)}
-                      >
-                        <Trash2Icon />
-                      </Button>
-                    )}
-                  </div>
+          <div className="grid items-start gap-6 @5xl:grid-cols-[minmax(0,1fr)_20rem]">
+            <div className="@container flex min-w-0 flex-col gap-3">
+              <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-2 pl-3">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+                  <span>
+                    <strong className="font-semibold text-foreground tabular-nums">{tree.length}</strong>{' '}
+                    {t('bagian')}
+                  </span>
+                  <span>
+                    <strong className="font-semibold text-foreground tabular-nums">
+                      {countEntries(everything)}
+                    </strong>{' '}
+                    {t('menu')}
+                  </span>
+                  <span>
+                    <strong className="font-semibold text-foreground tabular-nums">{hiddenCount}</strong>{' '}
+                    {t('tersembunyi')}
+                  </span>
                 </div>
-                <CardDescription>
-                  {group.hidden
-                    ? t('Bagian ini disembunyikan.')
-                    : group.custom && group.items.length === 0
-                      ? t('Bagian kosong tidak tampil di sidebar.')
-                      : null}
-                </CardDescription>
-              </CardHeader>
-              {folds.isOpen(group.key) && (
-              <CardContent className="flex flex-col gap-2">
-                {group.items.map((item, i) => (
-                  <Row
-                    key={item.key}
-                    node={item}
-                    path={[g, i]}
-                    index={i}
-                    count={group.items.length}
-                    dnd={dnd}
-                    folds={folds}
-                    onTitle={onTitle}
-                    onIcon={onIcon}
-                    onToggle={onToggle}
-                    onMove={onMove}
-                    onAdd={openAdd}
-                    onEdit={openEdit}
-                    onRemove={onRemove}
-                  />
-                ))}
+                <div className="ml-auto flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setOpened(new Set(allOpen ? [] : foldable))}
+                  >
+                    {allOpen ? (
+                      <ChevronsDownUpIcon data-icon="inline-start" />
+                    ) : (
+                      <ChevronsUpDownIcon data-icon="inline-start" />
+                    )}
+                    {allOpen ? t('Tutup semua') : t('Buka semua')}
+                  </Button>
+                  <Button type="button" variant="outline" size="sm" onClick={() => setGroupTitle('')}>
+                    <PlusIcon data-icon="inline-start" />
+                    {t('Tambah bagian')}
+                  </Button>
+                </div>
+              </div>
+
+              {tree.map((group, g) => {
+                const expanded = folds.isOpen(group.key);
+
+                return (
+                  <Card
+                    key={group.key}
+                    draggable={armedGroup === g}
+                    onDragStart={() => setDraggingGroup(g)}
+                    onDragEnd={() => {
+                      setDraggingGroup(null);
+                      setOverGroup(null);
+                      setArmedGroup(null);
+                    }}
+                    onDragOver={(e) => {
+                      if (draggingGroup !== null && draggingGroup !== g) {
+                        e.preventDefault();
+                        setOverGroup(g);
+                      }
+                    }}
+                    onDrop={(e) => {
+                      if (draggingGroup !== null) {
+                        e.preventDefault();
+                        dropGroup(g);
+                      }
+                    }}
+                    className={cn(
+                      'gap-0 overflow-hidden py-0',
+                      draggingGroup === g && 'opacity-40',
+                      draggingGroup !== null && overGroup === g && draggingGroup !== g && 'ring-2 ring-primary',
+                    )}
+                  >
+                    <div className={cn('flex flex-wrap items-center gap-1.5 py-2 pr-2.5 pl-2', expanded && 'border-b bg-muted/40')}>
+                      <Grip onPress={(on) => setArmedGroup(on ? g : null)} />
+                      <FoldButton
+                        open={expanded}
+                        name={group.label}
+                        onClick={() => folds.toggle(group.key)}
+                      />
+                      <Input
+                        aria-label={t('Judul bagian')}
+                        className={cn(TITLE_INPUT, 'max-w-56 min-w-32 flex-1 font-semibold')}
+                        maxLength={60}
+                        placeholder={group.defaultLabel}
+                        value={group.label}
+                        onChange={(e) =>
+                          change(tree.map((x, i) => (i === g ? { ...x, label: e.target.value } : x)))
+                        }
+                      />
+                      <Badge variant="secondary" className="tabular-nums">
+                        {t('{count} menu', { count: countEntries(group.items) })}
+                      </Badge>
+                      {group.custom && <Badge variant="outline">{t('Buatan sendiri')}</Badge>}
+                      {group.hidden && (
+                        <Badge variant="outline" className={TONES.warning}>
+                          {t('Tersembunyi')}
+                        </Badge>
+                      )}
+                      <div className="ml-auto flex items-center text-muted-foreground">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label={t('Naikkan')}
+                          title={t('Naikkan')}
+                          disabled={g === 0}
+                          onClick={() => {
+                            const next = [...tree];
+                            [next[g], next[g - 1]] = [next[g - 1], next[g]];
+                            change(next);
+                          }}
+                        >
+                          <ArrowUpIcon />
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label={t('Turunkan')}
+                          title={t('Turunkan')}
+                          disabled={g === tree.length - 1}
+                          onClick={() => {
+                            const next = [...tree];
+                            [next[g], next[g + 1]] = [next[g + 1], next[g]];
+                            change(next);
+                          }}
+                        >
+                          <ArrowDownIcon />
+                        </Button>
+                        <span aria-hidden className="mx-1 h-4 w-px bg-border" />
+                        {group.custom && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            className="hover:text-destructive"
+                            aria-label={t('Hapus bagian')}
+                            title={t('Hapus bagian')}
+                            onClick={() => setRemovingGroup(group)}
+                          >
+                            <Trash2Icon />
+                          </Button>
+                        )}
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label={group.hidden ? t('Tampilkan') : t('Sembunyikan')}
+                          title={group.hidden ? t('Tampilkan') : t('Sembunyikan')}
+                          onClick={() =>
+                            change(tree.map((x, i) => (i === g ? { ...x, hidden: !x.hidden } : x)))
+                          }
+                        >
+                          {group.hidden ? <EyeOffIcon /> : <EyeIcon />}
+                        </Button>
+                      </div>
+                      {/* Closed: what is inside, at a glance; a click opens the section. */}
+                      {!expanded && (
+                        <button
+                          type="button"
+                          className="flex w-full flex-wrap items-center gap-1.5 rounded-md pt-1 pr-1 pb-0.5 pl-16 text-left"
+                          aria-label={t('Buka {name}', { name: group.label })}
+                          onClick={() => folds.toggle(group.key)}
+                        >
+                          {group.items.map((item) => {
+                            const Icon = item.icon;
+
+                            return (
+                              <span
+                                key={item.key}
+                                className={cn(
+                                  'flex items-center gap-1.5 rounded-md bg-muted px-2 py-1 text-xs text-muted-foreground',
+                                  item.hidden && 'line-through opacity-60',
+                                )}
+                              >
+                                <Icon className="size-3.5" />
+                                {item.label}
+                              </span>
+                            );
+                          })}
+                          {group.items.length === 0 && (
+                            <span className="text-xs text-muted-foreground">
+                              {t('Bagian kosong tidak tampil di sidebar.')}
+                            </span>
+                          )}
+                        </button>
+                      )}
+                    </div>
+                    {expanded && (
+                      <div className="flex flex-col gap-1 p-3">
+                        {group.items.map((item, i) => (
+                          <Row
+                            key={item.key}
+                            node={item}
+                            path={[g, i]}
+                            index={i}
+                            count={group.items.length}
+                            dnd={dnd}
+                            folds={folds}
+                            onTitle={onTitle}
+                            onIcon={onIcon}
+                            onToggle={onToggle}
+                            onMove={onMove}
+                            onAdd={openAdd}
+                            onEdit={openEdit}
+                            onRemove={onRemove}
+                          />
+                        ))}
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="mt-1 w-full border border-dashed text-muted-foreground"
+                          onClick={() => openAdd([g])}
+                        >
+                          <PlusIcon data-icon="inline-start" />
+                          {t('Tambah menu')}
+                        </Button>
+                      </div>
+                    )}
+                  </Card>
+                );
+              })}
+
+              <SaveBar dirty={dirty}>
                 <Button
-                  type="button"
                   variant="outline"
-                  size="sm"
-                  className="self-start"
-                  onClick={() => openAdd([g])}
+                  disabled={saving}
+                  onClick={() => setConfirmReset(true)}
                 >
-                  <PlusIcon data-icon="inline-start" />
-                  {t('Tambah menu')}
+                  <RotateCcwIcon data-icon="inline-start" />
+                  {t('Kembalikan ke bawaan')}
                 </Button>
-              </CardContent>
-              )}
-            </Card>
-          ))}
-          </>
-        )}
+                <Button onClick={save} disabled={saving || !dirty}>
+                  {saving && <Spinner data-icon="inline-start" />}
+                  {t('Simpan menu')}
+                </Button>
+              </SaveBar>
+            </div>
 
-        {overrides !== null && (
-          <Button
-            type="button"
-            variant="outline"
-            className="self-start"
-            onClick={() => setGroupTitle('')}
-          >
-            <PlusIcon data-icon="inline-start" />
-            {t('Tambah bagian')}
-          </Button>
-        )}
-
-        {overrides !== null && (
-          <SaveBar dirty={dirty}>
-            <Button
-              variant="outline"
-              disabled={saving}
-              onClick={() => setConfirmReset(true)}
-            >
-              <RotateCcwIcon data-icon="inline-start" />
-              {t('Kembalikan ke bawaan')}
-            </Button>
-            <Button onClick={save} disabled={saving || !dirty}>
-              {saving && <Spinner data-icon="inline-start" />}
-              {t('Simpan menu')}
-            </Button>
-          </SaveBar>
+            <div className="@5xl:sticky @5xl:top-18">
+              <SidebarPreview tree={tree} />
+            </div>
+          </div>
         )}
       </div>
 

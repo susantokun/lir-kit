@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -40,6 +40,26 @@ export function LoginCodeEmailCard() {
     setData(d);
     setSubject(d.custom.subject || d.defaults.subject);
     setBody(d.custom.body || d.defaults.body);
+  };
+
+  const bodyRef = useRef<HTMLTextAreaElement>(null);
+
+  /** Puts a placeholder where the cursor is in the body (over the selection, if any). */
+  const insert = (token: string) => {
+    const field = bodyRef.current;
+    const start = field?.selectionStart ?? body.length;
+    const end = field?.selectionEnd ?? start;
+    const next = body.slice(0, start) + token + body.slice(end);
+
+    if (next.length > 3000) {
+      return;
+    }
+
+    setBody(next);
+    requestAnimationFrame(() => {
+      field?.focus();
+      field?.setSelectionRange(start + token.length, start + token.length);
+    });
   };
 
   useEffect(() => {
@@ -108,22 +128,40 @@ export function LoginCodeEmailCard() {
               <FieldLabel htmlFor="code-mail-body">{t('Isi email')}</FieldLabel>
               <Textarea
                 id="code-mail-body"
+                ref={bodyRef}
                 rows={8}
                 maxLength={3000}
                 value={body}
                 onChange={(e) => setBody(e.target.value)}
               />
+              {/* One plain sentence: some projects show this as a tooltip, which lays out mixed content badly. */}
               <FieldDescription>
-                {t(
-                  'Kotak berisi kode ditampilkan otomatis di bawah isi. Pisahkan paragraf dengan baris kosong. Isian yang bisa dipakai:',
-                )}{' '}
-                {data.placeholders.map((p, i) => (
-                  <span key={p.key}>
-                    {i > 0 && ', '}
-                    <code title={p.label}>{`{${p.key}}`}</code>
-                  </span>
-                ))}
+                {t('Kotak berisi kode ditampilkan otomatis di bawah isi. Pisahkan paragraf dengan baris kosong.')}
               </FieldDescription>
+              <div className="flex flex-col gap-2 rounded-lg border bg-muted/30 p-3">
+                <p className="text-xs text-muted-foreground">
+                  {t('Isian otomatis. Klik untuk menyisipkannya di posisi kursor pada isi email.')}
+                </p>
+                <ul className="grid gap-2 sm:grid-cols-2">
+                  {data.placeholders.map((p) => (
+                    <li key={p.key}>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-auto w-full justify-start gap-2 bg-card py-1.5 text-left whitespace-normal"
+                        disabled={busy}
+                        onClick={() => insert(`{${p.key}}`)}
+                      >
+                        <code className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-xs font-medium">
+                          {`{${p.key}}`}
+                        </code>
+                        <span className="text-xs font-normal text-muted-foreground">{p.label}</span>
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </Field>
 
             <div className="flex flex-wrap gap-2">
