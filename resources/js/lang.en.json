@@ -634,5 +634,9 @@
     "Bulan ini": "This month",
     "Atur ulang": "Reset",
     "Terapkan": "Apply",
-    "Hapus periode": "Clear period"
+    "Hapus periode": "Clear period",
+    "Konfirmasi kata sandi": "Confirm password",
+    "Halaman ini dilindungi. Masukkan kata sandi Anda untuk melanjutkan.": "This page is protected. Enter your password to continue.",
+    "Kembali ke dashboard": "Back to dashboard",
+    "Lupa kata sandi? Keluar lalu atur ulang": "Forgot your password? Sign out and reset it"
 }

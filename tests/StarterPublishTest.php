@@ -22,3 +22,13 @@ it('keeps the starter apart from the components the kit republishes', function (
         ->and(is_file(__DIR__.'/../stubs/starter/js/pages/auth/login.tsx'))->toBeTrue()
         ->and(is_file(__DIR__.'/../resources/js/layouts/app-shell.tsx'))->toBeTrue();
 });
+
+it('ships every starter page the installer lists, the password confirmation one included', function () {
+    $pages = Lir\Kit\Console\InstallCommand::STARTER;
+
+    expect($pages['*'])->toContain('pages/auth/confirm-password.tsx');
+
+    foreach (array_merge(...array_values($pages)) as $page) {
+        expect(is_file(__DIR__.'/../stubs/starter/js/'.$page))->toBeTrue("Berkas starter tidak ada: {$page}");
+    }
+});

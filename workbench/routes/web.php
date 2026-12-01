@@ -96,6 +96,15 @@ Route::middleware(['web', HandleInertiaRequests::class])->group(function () {
         return redirect()->route('login');
     })->name('logout');
 
+    // Asked again before a sensitive page (Fortify: GET and POST /user/confirm-password).
+    Route::get('user/confirm-password', fn () => Inertia::render('auth/confirm-password'))->middleware('auth')->name('password.confirm');
+    Route::post('user/confirm-password', function (Request $request) {
+        $request->validate(['password' => ['required', 'current_password']]);
+        $request->session()->put('auth.password_confirmed_at', time());
+
+        return redirect()->intended('/dashboard');
+    })->middleware(['auth', 'throttle:6,1']);
+
     // Views only: the playground has no second factor or mail verification. The code "123456" passes the challenge.
     Route::get('two-factor-challenge', fn () => Inertia::render('auth/two-factor-challenge'))->name('two-factor.login');
     Route::post('two-factor-challenge', function (Request $request) {
