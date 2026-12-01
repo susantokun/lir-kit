@@ -1,3 +1,4 @@
+import { usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import {
   Card,
@@ -23,9 +24,15 @@ export function SessionPolicyCard() {
   const [policy, setPolicy] = useState<Policy | null>(null);
   const [asking, setAsking] = useState<boolean | null>(null);
   const [saving, setSaving] = useState(false);
-  const [missing, setMissing] = useState(false);
+  // Known to be off from the shared prop `features`: no request that could only answer 404.
+  const off = usePage<{ features?: Record<string, boolean> }>().props.features?.sessions === false;
+  const [missing, setMissing] = useState(off);
 
   useEffect(() => {
+    if (off) {
+      return;
+    }
+
     api<Policy>('/session-policy')
       .then(setPolicy)
       .catch((e: ApiError) => {
@@ -35,7 +42,7 @@ export function SessionPolicyCard() {
           notify(e.message, true);
         }
       });
-  }, []);
+  }, [off]);
 
   if (missing) {
     return null;

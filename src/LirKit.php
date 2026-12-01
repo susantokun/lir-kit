@@ -4,6 +4,7 @@ namespace Lir\Kit;
 
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Lir\Kit\Http\Controllers\SsoLoginController;
 use Lir\Kit\Models\MenuSetting;
@@ -131,14 +132,23 @@ class LirKit
     }
 
     /**
-     * What this person may do, to share with every page (e.g. as the Inertia prop `permissions`) so the menu can hide
-     * what they cannot open. Empty for a guest; every permission for a superadmin.
+     * What this person may do, to share with every page (as the Inertia prop `menuPermissions`) so the menu can hide
+     * what they cannot open. Empty for a guest; every permission for a superadmin. With the `access` part off there
+     * are no kit roles to read, so it lists the known permissions the application's Gate allows.
      *
      * @return list<string>
      */
     public static function permissions(?Authenticatable $user): array
     {
-        return app(Access::class)->permissionsOf($user);
+        $access = app(Access::class);
+
+        if ($user === null || Features::enabled(Features::ACCESS)) {
+            return $access->permissionsOf($user);
+        }
+
+        $gate = Gate::forUser($user);
+
+        return array_values(array_filter($access->keys(), fn (string $ability) => $gate->allows($ability)));
     }
 
     /**

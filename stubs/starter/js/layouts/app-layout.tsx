@@ -17,7 +17,9 @@ type Shared = {
   license?: SharedLicense;
   menuOverrides?: MenuOverride[];
   /** From LirKit::permissions(); when the app does not share it, the whole menu shows. */
-  permissions?: string[];
+  menuPermissions?: string[];
+  /** The older name of the same prop. A page may use it for something of its own, so it only counts as a list. */
+  permissions?: unknown;
   /** From LirKit::features(): the parts of the kit that are on; a page of a part that is off leaves the menu. */
   features?: Record<string, boolean>;
 };
@@ -27,7 +29,8 @@ type Shared = {
  * saved in the menu editor applied.
  */
 export function useNavGroups(): KitNavGroup[] {
-  const { menuOverrides, permissions, features } = usePage<Shared>().props;
+  const { menuOverrides, menuPermissions, permissions: olderName, features } = usePage<Shared>().props;
+  const permissions = menuPermissions ?? (Array.isArray(olderName) ? (olderName as string[]) : undefined);
 
   return useMemo(
     () => applyMenu(buildNav(permissions, features), menuOverrides ?? []),

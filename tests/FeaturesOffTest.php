@@ -63,3 +63,14 @@ it('keeps audit entries out of the audit table when the audit part is off', func
 
     expect(AuditLog::query()->count())->toBe(0);
 });
+
+it('shares what the Gate allows when the access part is off, so the menu keeps its pages', function () {
+    config(['lir-kit.permissions' => ['Laporan' => ['laporan.lihat' => 'Lihat laporan', 'laporan.ekspor' => 'Ekspor laporan']]]);
+    $manager = $this->manager();
+    Gate::define('laporan.lihat', fn () => true);
+    $other = Lir\Kit\Tests\TestUser::query()->create(['name' => 'Lain', 'email' => 'lain@contoh.co.id']);
+
+    expect(LirKit::permissions($manager))->toBe(['lir-kit.manage', 'laporan.lihat'])
+        ->and(LirKit::permissions($other))->toBe(['laporan.lihat'])
+        ->and(LirKit::permissions(null))->toBe([]);
+});

@@ -1,3 +1,4 @@
+import { usePage } from '@inertiajs/react';
 import { CopyIcon, PlugZapIcon, TriangleAlertIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -86,7 +87,9 @@ export function SsoSettingsCard() {
   const [form, setForm] = useState<Form | null>(null);
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const [busy, setBusy] = useState<'save' | 'test' | null>(null);
-  const [missing, setMissing] = useState(false);
+  // Known to be off from the shared prop `features`: no request that could only answer 404.
+  const off = usePage<{ features?: Record<string, boolean> }>().props.features?.sso === false;
+  const [missing, setMissing] = useState(off);
 
   const load = (payload: Payload) => {
     setData(payload);
@@ -94,6 +97,10 @@ export function SsoSettingsCard() {
   };
 
   useEffect(() => {
+    if (off) {
+      return;
+    }
+
     api<Payload>('/sso')
       .then(load)
       .catch((e: ApiError) => {
@@ -103,7 +110,7 @@ export function SsoSettingsCard() {
           notify(e.message, true);
         }
       });
-  }, []);
+  }, [off]);
 
   if (missing) {
     return null;
