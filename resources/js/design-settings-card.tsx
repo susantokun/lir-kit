@@ -28,6 +28,7 @@ import {
   type DesignForm,
   type DesignKey,
 } from './design-options';
+import { SaveBar } from './save-bar';
 import { ThemeColorPicker } from './theme-color-picker';
 
 type Payload = {
@@ -248,11 +249,7 @@ export function DesignSettingsCard() {
         </div>
       </div>
 
-      <div className="sticky bottom-4 z-10 flex flex-wrap items-center gap-3 rounded-xl border bg-card/95 p-3 shadow-lg backdrop-blur">
-        <Button onClick={() => void save()} disabled={saving || !dirty}>
-          {saving && <Spinner data-icon="inline-start" />}
-          {t('Simpan desain')}
-        </Button>
+      <SaveBar dirty={dirty}>
         <Button
           type="button"
           variant="outline"
@@ -260,15 +257,16 @@ export function DesignSettingsCard() {
           onClick={() => change(formOf({}))}
         >
           <RotateCcwIcon data-icon="inline-start" />
-          {/* The icon alone on narrow screens, so the bar stays one line. */}
+          {/* The icon alone on narrow screens, so the bar stays short. */}
           <span className="sr-only @md:not-sr-only">
             {t('Kembalikan semua ke bawaan')}
           </span>
         </Button>
-        <span className="text-sm text-muted-foreground" aria-live="polite">
-          {dirty ? t('Ada perubahan yang belum disimpan.') : null}
-        </span>
-      </div>
+        <Button onClick={() => void save()} disabled={saving || !dirty}>
+          {saving && <Spinner data-icon="inline-start" />}
+          {t('Simpan desain')}
+        </Button>
+      </SaveBar>
     </div>
   );
 }

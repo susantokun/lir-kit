@@ -20,7 +20,7 @@ class MailSettings
     public const ENCRYPTIONS = ['tls', 'ssl', 'none'];
 
     /**
-     * @return array{enabled: bool, host: string, port: int, encryption: string, username: string, from_address: string, from_name: string, has_password: bool}
+     * @return array{enabled: bool, host: string, port: int, encryption: string, username: string, from_address: string, from_name: string, cc: string, has_password: bool}
      */
     public function all(): array
     {
@@ -34,6 +34,7 @@ class MailSettings
             'username' => (string) ($stored['username'] ?? ''),
             'from_address' => (string) ($stored['from_address'] ?? config('mail.from.address')),
             'from_name' => (string) ($stored['from_name'] ?? config('mail.from.name')),
+            'cc' => (string) ($stored['cc'] ?? ''),
             'has_password' => filled($stored['password'] ?? null),
         ];
     }
@@ -57,9 +58,33 @@ class MailSettings
             'password' => $password,
             'from_address' => $values['from_address'],
             'from_name' => $values['from_name'],
+            // A screen from before CC existed does not send it, and must not wipe it.
+            'cc' => array_key_exists('cc', $values) ? implode(', ', self::addresses((string) $values['cc'])) : ($stored['cc'] ?? ''),
         ]]);
         Cache::forget('lir-kit:setting:'.self::KEY);
         $this->apply();
+    }
+
+    /**
+     * The addresses in what was typed: separated by commas, semicolons or spaces, each one once.
+     *
+     * @return list<string>
+     */
+    public static function addresses(string $typed): array
+    {
+        return array_values(array_unique(preg_split('/[\s,;]+/', $typed, -1, PREG_SPLIT_NO_EMPTY) ?: []));
+    }
+
+    /**
+     * Who gets a copy of outgoing mail: only while the settings saved here are in use.
+     *
+     * @return list<string>
+     */
+    public function ccAddresses(): array
+    {
+        $stored = $this->stored();
+
+        return ($stored['enabled'] ?? false) ? self::addresses((string) ($stored['cc'] ?? '')) : [];
     }
 
     /**

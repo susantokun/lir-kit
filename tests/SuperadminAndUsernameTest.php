@@ -157,3 +157,127 @@ it('ships a migration that adds the column only when it is missing', function ()
 
     expect(Schema::hasColumn('users', 'username'))->toBeTrue();
 });
+
+it('gives a new account a default username from its email, and keeps it unique', function () {
+    usernames();
+    TestUser::query()->create(['name' => 'Lama', 'email' => 'lama@contoh.co.id', 'username' => 'sari.w']);
+
+    $this->actingAs($this->admin)->postJson('/lir-kit/users', ['name' => 'Sari', 'email' => 'Sari.W+kantor@contoh.co.id', 'send_invitation' => false])
+        ->assertCreated()->assertJsonPath('data.username', 'sari.wkantor');
+    $this->postJson('/lir-kit/users', ['name' => 'Sari', 'email' => 'sari.w@lain.co.id', 'send_invitation' => false])
+        ->assertCreated()->assertJsonPath('data.username', 'sari.w2');
+});
+
+it('offers a different default to each listed person who has no username yet, without saving it', function () {
+    usernames();
+    TestUser::query()->create(['name' => 'Budi A', 'email' => 'budi@satu.co.id']);
+    TestUser::query()->create(['name' => 'Budi B', 'email' => 'budi@dua.co.id']);
+
+    $rows = collect($this->actingAs($this->admin)->getJson('/lir-kit/users?q=Budi')->assertOk()->json('data'));
+
+    expect($rows->pluck('suggested_username')->all())->toBe(['budi', 'budi2'])
+        ->and(TestUser::query()->whereNotNull('username')->count())->toBe(0);
+});
+
+it('fills the missing usernames from the terminal and leaves the others alone', function () {
+    usernames();
+    $this->admin->forceFill(['username' => 'bos'])->save();
+    $short = TestUser::query()->create(['name' => 'Al', 'email' => 'al@contoh.co.id']);
+
+    $this->artisan('lir-kit:usernames')->assertSuccessful();
+
+    expect($this->admin->refresh()->username)->toBe('bos')
+        ->and($this->developer->refresh()->username)->toBe('dev')
+        ->and($short->refresh()->username)->toBe('useral');
+});
+
+it('does not fill usernames while they are off', function () {
+    $this->artisan('lir-kit:usernames')->assertFailed();
+});
+
+function phones(): void
+{
+    Schema::table('users', fn ($table) => $table->string('phone', 30)->nullable());
+    config(['lir-kit.phone.enabled' => true]);
+}
+
+it('leaves the phone number out until the setting is on and the column exists', function () {
+    config(['lir-kit.phone.enabled' => true]);
+
+    $this->actingAs($this->admin)->getJson('/lir-kit/users')->assertOk()->assertJsonPath('supports_phone', false);
+    $this->putJson("/lir-kit/users/{$this->admin->id}", ['name' => 'Admin', 'email' => 'admin@contoh.co.id', 'roles' => [$this->adminRole->id], 'phone' => '0812 3456 7890'])->assertOk();
+});
+
+it('saves, finds, keeps and removes a phone number', function () {
+    phones();
+    $url = "/lir-kit/users/{$this->admin->id}";
+    $body = ['name' => 'Admin', 'email' => 'admin@contoh.co.id', 'roles' => [$this->adminRole->id]];
+
+    $this->actingAs($this->admin)->putJson($url, $body + ['phone' => '+62 812-3456-7890'])->assertOk()->assertJsonPath('data.phone', '+62 812-3456-7890');
+    $this->getJson('/lir-kit/users?q=3456')->assertJsonPath('meta.total', 1)->assertJsonPath('supports_phone', true);
+    $this->putJson($url, $body)->assertOk()->assertJsonPath('data.phone', '+62 812-3456-7890');
+    $this->putJson($url, $body + ['phone' => null])->assertOk()->assertJsonPath('data.phone', null);
+});
+
+it('refuses a phone number that is not one', function (string $phone) {
+    phones();
+
+    $this->actingAs($this->admin)->postJson('/lir-kit/users', ['name' => 'X', 'email' => 'x@contoh.co.id', 'phone' => $phone])
+        ->assertUnprocessable()->assertJsonValidationErrors('phone');
+})->with(['abc', '123', '0812<script>']);
+
+it('ships a migration that adds the phone column only when it is missing', function () {
+    $migration = require __DIR__.'/../stubs/migrations/2026_06_01_000003_add_phone_to_users_table.php';
+    $migration->up();
+    $migration->up();
+
+    expect(Schema::hasColumn('users', 'phone'))->toBeTrue();
+});
+
+it('filters the list by status', function () {
+    TestUser::query()->create(['name' => 'Lama', 'email' => 'lama@contoh.co.id'])->forceFill(['status' => 'inactive'])->save();
+
+    $this->actingAs($this->admin)->getJson('/lir-kit/users?status=inactive')->assertOk()
+        ->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.email', 'lama@contoh.co.id');
+    $this->getJson('/lir-kit/users?status=active')->assertJsonPath('meta.total', 2);
+    $this->getJson('/lir-kit/users?status=apa-saja')->assertJsonPath('meta.total', 3);
+});
+
+it('tells when each person last signed in and who is using the app now', function () {
+    Lir\Kit\Models\LoginHistory::query()->create(['user_id' => (string) $this->admin->id, 'event' => 'berhasil']);
+    Lir\Kit\Models\UserSession::query()->create(['user_id' => (string) $this->admin->id, 'token_hash' => 'a', 'device' => 'X', 'last_activity_at' => now()]);
+    Lir\Kit\Models\UserSession::query()->create(['user_id' => (string) $this->developer->id, 'token_hash' => 'b', 'device' => 'X', 'last_activity_at' => now()->subHour()]);
+
+    $rows = collect($this->actingAs($this->admin)->getJson('/lir-kit/users')->assertOk()->assertJsonPath('supports_activity', true)->json('data'))->keyBy('email');
+
+    expect($rows['admin@contoh.co.id']['online'])->toBeTrue()
+        ->and($rows['admin@contoh.co.id']['last_login_at'])->not->toBeNull()
+        ->and($rows['dev@rahasia.id']['online'])->toBeFalse()
+        ->and($rows['dev@rahasia.id']['last_login_at'])->toBeNull();
+});
+
+it('leaves activity out of the list while sessions are switched off', function () {
+    config(['lir-kit.features' => ['sessions' => false]]);
+
+    $this->actingAs($this->admin)->getJson('/lir-kit/users')->assertOk()
+        ->assertJsonPath('supports_activity', false)->assertJsonPath('data.0.online', false);
+});
+
+it('lets people change their own phone number, on its own or with the username', function () {
+    usernames();
+    phones();
+    $this->actingAs($this->admin);
+
+    $this->putJson('/lir-kit/username', ['phone' => '0812 3456 7890'])->assertOk()->assertJsonPath('phone', '0812 3456 7890')->assertJsonPath('phone_enabled', true);
+    $this->putJson('/lir-kit/username', ['username' => 'Bos', 'phone' => null])->assertOk()->assertJsonPath('username', 'bos')->assertJsonPath('phone', null);
+    $this->putJson('/lir-kit/username', ['phone' => 'abc'])->assertUnprocessable()->assertJsonValidationErrors('phone');
+
+    expect($this->admin->refresh()->username)->toBe('bos');
+});
+
+it('offers the phone number alone while usernames are off', function () {
+    phones();
+
+    $this->actingAs($this->admin)->putJson('/lir-kit/username', ['phone' => '0812 3456 7890'])->assertOk()->assertJsonPath('enabled', false);
+    $this->putJson('/lir-kit/username', ['username' => 'bos'])->assertNotFound();
+});

@@ -43,6 +43,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
 import { MENU_ICONS } from './menu-icons';
+import { SaveBar } from './save-bar';
 import { cn } from '@/lib/utils';
 import { ApiError, api, notify, t } from './adapters';
 
@@ -988,11 +989,7 @@ export function MenuEditor({
         )}
 
         {overrides !== null && (
-          <div className="sticky bottom-4 z-10 flex flex-wrap items-center gap-2 rounded-xl border bg-background/95 p-3 shadow-sm backdrop-blur">
-            <Button onClick={save} disabled={saving || !dirty}>
-              {saving && <Spinner data-icon="inline-start" />}
-              {t('Simpan menu')}
-            </Button>
+          <SaveBar dirty={dirty}>
             <Button
               variant="outline"
               disabled={saving}
@@ -1001,12 +998,11 @@ export function MenuEditor({
               <RotateCcwIcon data-icon="inline-start" />
               {t('Kembalikan ke bawaan')}
             </Button>
-            {dirty && (
-              <span className="text-sm text-muted-foreground">
-                {t('Ada perubahan yang belum disimpan.')}
-              </span>
-            )}
-          </div>
+            <Button onClick={save} disabled={saving || !dirty}>
+              {saving && <Spinner data-icon="inline-start" />}
+              {t('Simpan menu')}
+            </Button>
+          </SaveBar>
         )}
       </div>
 

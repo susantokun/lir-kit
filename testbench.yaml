@@ -35,6 +35,7 @@ env:
   APP_ENV: local
   APP_LOCALE: id
   LIR_LOGIN_USERNAME: true
+  LIR_USER_PHONE: true
   APP_DEBUG: true
   DB_CONNECTION: sqlite
   SESSION_DRIVER: file

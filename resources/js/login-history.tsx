@@ -1,10 +1,20 @@
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
+  CircleXIcon,
   HistoryIcon,
+  LogInIcon,
+  LogOutIcon,
+  MonitorIcon,
+  MonitorOffIcon,
   MonitorSmartphoneIcon,
+  ShieldAlertIcon,
+  SmartphoneIcon,
+  TabletIcon,
+  UnplugIcon,
+  type LucideIcon,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -16,6 +26,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { cn } from '@/lib/utils';
 import { ApiError, api, notify, t } from './adapters';
 import { CollapsibleCard } from './collapsible-card';
 import { pageLocale, timeAgo } from './time-ago';
@@ -44,21 +55,89 @@ const PER_PAGE = 10;
 /** The server sends at most this many rows. */
 const LIMIT = 100;
 
-const EVENTS: Record<string, { label: () => string; style: string }> = {
-  berhasil: {
-    label: () => t('Masuk'),
-    style: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
-  },
-  gagal: {
-    label: () => t('Gagal masuk'),
-    style: 'border-destructive/30 bg-destructive/10 text-destructive',
-  },
-  keluar: { label: () => t('Keluar'), style: '' },
-  diakhiri: {
-    label: () => t('Sesi diakhiri'),
-    style: 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400',
-  },
+const GOOD = 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400';
+const BAD = 'bg-destructive/10 text-destructive';
+const WARN = 'bg-amber-500/10 text-amber-700 dark:text-amber-400';
+const PLAIN = 'bg-muted text-muted-foreground';
+
+const EVENTS: Record<string, { label: () => string; icon: LucideIcon; style: string }> = {
+  berhasil: { label: () => t('Masuk'), icon: LogInIcon, style: GOOD },
+  gagal: { label: () => t('Gagal masuk'), icon: CircleXIcon, style: BAD },
+  keluar: { label: () => t('Keluar'), icon: LogOutIcon, style: PLAIN },
+  diakhiri: { label: () => t('Sesi diakhiri'), icon: UnplugIcon, style: WARN },
 };
+
+/** The server describes a device as "Chrome 158 · Android 14 · Ponsel", in the reader's language. */
+function deviceIcon(device: string | null): LucideIcon {
+  if (/tablet/i.test(device ?? '')) {
+    return TabletIcon;
+  }
+
+  return /ponsel|phone/i.test(device ?? '') ? SmartphoneIcon : MonitorIcon;
+}
+
+function IconTile({ icon: Icon, style = PLAIN }: { icon: LucideIcon; style?: string }) {
+  return (
+    <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-lg', style)}>
+      <Icon className="size-4" />
+    </span>
+  );
+}
+
+function Stat({
+  icon,
+  style,
+  label,
+  value,
+}: {
+  icon: LucideIcon;
+  style: string;
+  label: string;
+  value: ReactNode;
+}) {
+  return (
+    <div className="flex items-center gap-3 rounded-xl border p-3">
+      <IconTile icon={icon} style={style} />
+      <div className="flex min-w-0 flex-col">
+        <span className="text-xs text-muted-foreground">{label}</span>
+        <span className="truncate text-sm font-semibold tabular-nums">{value}</span>
+      </div>
+    </div>
+  );
+}
+
+function Nothing({
+  icon: Icon,
+  title,
+  hint,
+}: {
+  icon: LucideIcon;
+  title: string;
+  hint: string;
+}) {
+  return (
+    <div className="flex flex-col items-center gap-1 rounded-xl border border-dashed bg-muted/30 px-4 py-8 text-center">
+      <span className="mb-1 flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
+        <Icon className="size-5" />
+      </span>
+      <p className="text-sm font-medium">{title}</p>
+      <p className="max-w-sm text-xs text-muted-foreground">{hint}</p>
+    </div>
+  );
+}
+
+function Heading({ title, count }: { title: string; count: number }) {
+  return (
+    <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold">
+      {title}
+      {count > 0 && (
+        <Badge variant="secondary" className="tabular-nums">
+          {count}
+        </Badge>
+      )}
+    </h3>
+  );
+}
 
 /** Where a person is signed in now, and their sign-ins, ten per page. */
 export function LoginHistory({ sessions, data }: LoginOverview) {
@@ -66,76 +145,139 @@ export function LoginHistory({ sessions, data }: LoginOverview) {
   const pages = Math.max(1, Math.ceil(data.length / PER_PAGE));
   const current = Math.min(page, pages);
   const rows = data.slice((current - 1) * PER_PAGE, current * PER_PAGE);
+  const lastSignIn = data.find((r) => r.event === 'berhasil');
+  const failed = data.filter((r) => r.event === 'gagal').length;
 
   return (
-    <div className="flex flex-col gap-5">
-      <div>
-        <h3 className="mb-2 text-sm font-medium">{t('Sesi aktif')}</h3>
+    <div className="flex flex-col gap-6">
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Stat
+          icon={LogInIcon}
+          style={GOOD}
+          label={t('Terakhir masuk')}
+          value={lastSignIn ? timeAgo(lastSignIn.waktu) : t('Belum pernah')}
+        />
+        <Stat
+          icon={MonitorSmartphoneIcon}
+          style="bg-primary/10 text-primary"
+          label={t('Perangkat aktif')}
+          value={sessions.length}
+        />
+        <Stat
+          icon={ShieldAlertIcon}
+          style={failed > 0 ? BAD : PLAIN}
+          label={t('Gagal masuk')}
+          value={failed}
+        />
+      </div>
+
+      <section>
+        <Heading title={t('Sesi aktif')} count={sessions.length} />
         {sessions.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            {t('Tidak sedang masuk di perangkat mana pun.')}
-          </p>
+          <Nothing
+            icon={MonitorOffIcon}
+            title={t('Tidak sedang masuk di perangkat mana pun.')}
+            hint={t('Perangkat muncul di sini selama akun ini masih masuk.')}
+          />
         ) : (
-          <ul className="flex flex-col gap-2">
+          <ul className="grid gap-2 sm:grid-cols-[repeat(auto-fit,minmax(18rem,1fr))]">
             {sessions.map((s, i) => (
-              <li key={i} className="flex items-center gap-3 rounded-lg border p-3 text-sm">
-                <MonitorSmartphoneIcon className="size-5 shrink-0 text-muted-foreground" />
-                <div className="flex min-w-0 flex-1 flex-col">
+              <li
+                key={i}
+                className={cn(
+                  'flex items-center gap-3 rounded-xl border p-3 text-sm',
+                  s.current && 'border-emerald-500/40 bg-emerald-500/5',
+                )}
+              >
+                <IconTile icon={deviceIcon(s.device)} />
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="flex flex-wrap items-center gap-2 font-medium">
                     {s.device}
                     {s.current && <Badge variant="secondary">{t('Perangkat ini')}</Badge>}
                   </span>
-                  <span className="text-xs text-muted-foreground">
-                    {s.location ? `${s.location} · ` : ''}IP {s.ip ?? '—'} ·{' '}
+                  <span className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
+                    <span className="size-1.5 rounded-full bg-emerald-500" />
                     {t('aktif {kapan}', { kapan: timeAgo(s.last_activity) })}
+                    <span>·</span>
+                    {s.location ? `${s.location} · ` : ''}IP {s.ip ?? '—'}
                   </span>
                 </div>
               </li>
             ))}
           </ul>
         )}
-      </div>
+      </section>
 
-      <div>
-        <h3 className="mb-2 text-sm font-medium">{t('Riwayat login')}</h3>
+      <section>
+        <Heading title={t('Riwayat login')} count={data.length} />
         {data.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t('Belum ada riwayat login.')}</p>
+          <Nothing
+            icon={HistoryIcon}
+            title={t('Belum ada riwayat login.')}
+            hint={t('Login, percobaan yang gagal, dan keluar akan tercatat di sini mulai sekarang.')}
+          />
         ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t('Waktu')}</TableHead>
-                <TableHead>{t('Kejadian')}</TableHead>
-                <TableHead>{t('Perangkat')}</TableHead>
-                <TableHead>{t('Lokasi')}</TableHead>
-                <TableHead>{t('Alamat IP')}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((r) => (
-                <TableRow key={r.id}>
-                  <TableCell className="whitespace-nowrap text-muted-foreground">
-                    {r.waktu ? new Date(r.waktu).toLocaleString(pageLocale()) : '—'}
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex flex-col gap-1">
-                      <Badge variant="outline" className={`w-fit ${EVENTS[r.event]?.style ?? ''}`}>
-                        {EVENTS[r.event]?.label() ?? r.event}
-                      </Badge>
-                      {r.detail && (
-                        <span className="text-xs whitespace-normal text-muted-foreground">
-                          {r.detail}
-                        </span>
-                      )}
-                    </div>
-                  </TableCell>
-                  <TableCell title={r.user_agent ?? undefined}>{r.device ?? '—'}</TableCell>
-                  <TableCell>{r.location ?? '—'}</TableCell>
-                  <TableCell className="text-muted-foreground">{r.ip ?? '—'}</TableCell>
+          <div className="overflow-hidden rounded-xl border">
+            <Table>
+              <TableHeader className="bg-muted/50">
+                <TableRow>
+                  <TableHead className="pl-3">{t('Waktu')}</TableHead>
+                  <TableHead>{t('Kejadian')}</TableHead>
+                  <TableHead>{t('Perangkat')}</TableHead>
+                  <TableHead>{t('Lokasi')}</TableHead>
+                  <TableHead className="pr-3">{t('Alamat IP')}</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {rows.map((r) => {
+                  const event = EVENTS[r.event];
+                  const EventIcon = event?.icon ?? HistoryIcon;
+                  const DeviceIcon = deviceIcon(r.device);
+
+                  return (
+                    <TableRow key={r.id}>
+                      <TableCell className="pl-3 whitespace-nowrap">
+                        <div className="flex flex-col">
+                          <span className="font-medium">{timeAgo(r.waktu)}</span>
+                          <span className="text-xs text-muted-foreground tabular-nums">
+                            {r.waktu
+                              ? new Date(r.waktu).toLocaleString(pageLocale(), {
+                                  dateStyle: 'medium',
+                                  timeStyle: 'short',
+                                })
+                              : '—'}
+                          </span>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex flex-col gap-1">
+                          <Badge variant="outline" className={cn('w-fit border-transparent', event?.style)}>
+                            <EventIcon data-icon="inline-start" />
+                            {event?.label() ?? r.event}
+                          </Badge>
+                          {r.detail && (
+                            <span className="max-w-64 text-xs whitespace-normal text-muted-foreground">
+                              {r.detail}
+                            </span>
+                          )}
+                        </div>
+                      </TableCell>
+                      <TableCell title={r.user_agent ?? undefined}>
+                        <span className="flex items-center gap-2">
+                          <DeviceIcon className="size-4 shrink-0 text-muted-foreground" />
+                          {r.device ?? '—'}
+                        </span>
+                      </TableCell>
+                      <TableCell>{r.location ?? '—'}</TableCell>
+                      <TableCell className="pr-3 font-mono text-xs text-muted-foreground">
+                        {r.ip ?? '—'}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </div>
         )}
         {data.length > PER_PAGE && (
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm">
@@ -176,7 +318,21 @@ export function LoginHistory({ sessions, data }: LoginOverview) {
             {t('Menampilkan {jumlah} catatan terakhir.', { jumlah: LIMIT })}
           </p>
         )}
+      </section>
+    </div>
+  );
+}
+
+/** The shape of LoginHistory while it loads. */
+export function LoginHistorySkeleton() {
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Skeleton className="h-16 rounded-xl" />
+        <Skeleton className="h-16 rounded-xl" />
+        <Skeleton className="h-16 rounded-xl" />
       </div>
+      <Skeleton className="h-40 rounded-xl" />
     </div>
   );
 }
@@ -214,7 +370,7 @@ export function OwnLoginHistory() {
       )}
       icon={<HistoryIcon className="size-4" />}
     >
-      {data === null ? <Skeleton className="h-40 w-full" /> : <LoginHistory {...data} />}
+      {data === null ? <LoginHistorySkeleton /> : <LoginHistory {...data} />}
     </CollapsibleCard>
   );
 }

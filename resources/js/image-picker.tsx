@@ -23,6 +23,7 @@ export function ImagePicker({
   disabled = false,
   maxKb,
   shape = 'square',
+  stacked = false,
   accept = 'image/png,image/jpeg,image/webp',
   hint,
 }: {
@@ -38,6 +39,8 @@ export function ImagePicker({
   disabled?: boolean;
   maxKb?: number;
   shape?: 'square' | 'round';
+  /** A bigger preview with the buttons and hint centred under it, for a narrow column. */
+  stacked?: boolean;
   accept?: string;
   hint?: string;
 }) {
@@ -83,10 +86,10 @@ export function ImagePicker({
   };
 
   return (
-    <div className="flex items-center gap-4">
+    <div className={stacked ? 'flex flex-col items-center gap-3 text-center' : 'flex items-center gap-4'}>
       <div
         aria-busy={busy}
-        className={`relative flex size-20 shrink-0 items-center justify-center overflow-hidden border bg-muted ${shape === 'round' ? 'rounded-full' : 'rounded-2xl'}`}
+        className={`relative flex ${stacked ? 'size-28' : 'size-20'} shrink-0 items-center justify-center overflow-hidden border bg-muted ${shape === 'round' ? 'rounded-full' : 'rounded-2xl'}`}
       >
         {shown ? (
           <img src={shown} alt="" className="size-full object-cover" />
@@ -104,8 +107,8 @@ export function ImagePicker({
           </div>
         )}
       </div>
-      <div className="flex flex-col gap-2">
-        <div className="flex flex-wrap gap-2">
+      <div className={stacked ? 'flex flex-col items-center gap-2' : 'flex flex-col gap-2'}>
+        <div className={stacked ? 'flex flex-wrap justify-center gap-2' : 'flex flex-wrap gap-2'}>
           <Button
             type="button"
             variant="outline"

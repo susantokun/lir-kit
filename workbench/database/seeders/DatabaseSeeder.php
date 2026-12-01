@@ -13,10 +13,10 @@ class DatabaseSeeder extends Seeder
     {
         // Sign in with the emailed code (shown on the page while APP_ENV=local) or with the password "password".
         $demo = User::query()->updateOrCreate(['email' => 'demo@lir-kit.test'], [
-            'name' => 'Demo', 'username' => 'demo', 'password' => 'password', 'email_verified_at' => now(),
+            'name' => 'Demo', 'username' => 'demo', 'phone' => '0812 1000 0001', 'password' => 'password', 'email_verified_at' => now(),
         ]);
         User::query()->updateOrCreate(['email' => 'nonaktif@lir-kit.test'], [
-            'name' => 'Nonaktif', 'password' => 'password', 'status' => 'inactive',
+            'name' => 'Nonaktif', 'username' => 'nonaktif', 'password' => 'password', 'status' => 'inactive',
         ]);
 
         $access = app(Access::class);
@@ -29,8 +29,8 @@ class DatabaseSeeder extends Seeder
         $member = Role::query()->firstOrCreate(['key' => 'anggota'], ['name' => 'Anggota', 'description' => 'Hanya melihat laporan.']);
         $access->syncPermissions($member, ['laporan.lihat']);
 
-        foreach ([['Ani Admin', 'ani@lir-kit.test', $admin], ['Budi Santoso', 'budi@lir-kit.test', $member], ['Citra Dewi', 'citra@lir-kit.test', $member]] as [$name, $email, $role]) {
-            $user = User::query()->updateOrCreate(['email' => $email], ['name' => $name, 'password' => 'password', 'email_verified_at' => now()]);
+        foreach ([['Ani Admin', 'ani', '0812 1000 0002', $admin], ['Budi Santoso', 'budi', '0812 1000 0003', $member], ['Citra Dewi', 'citra', '0812 1000 0004', $member]] as [$name, $username, $phone, $role]) {
+            $user = User::query()->updateOrCreate(['email' => $username.'@lir-kit.test'], ['name' => $name, 'username' => $username, 'phone' => $phone, 'password' => 'password', 'email_verified_at' => now()]);
             $access->syncRoles($user->id, [$role->id]);
         }
     }

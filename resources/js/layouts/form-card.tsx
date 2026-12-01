@@ -65,12 +65,13 @@ export function FormCard({
           {description && <CardDescription>{description}</CardDescription>}
         </CardHeader>
         <CardContent className="flex flex-col gap-5">{children}</CardContent>
-        <CardFooter>
+        {/* Buttons sit on the right, the main one in the corner, like the kit's SaveBar. */}
+        <CardFooter className="justify-end gap-3">
+          {extraActions}
           <Button type="submit" disabled={busy || disabled}>
             {busy && <Spinner data-icon="inline-start" />}
             {submitLabel}
           </Button>
-          {extraActions}
         </CardFooter>
       </form>
     </Card>

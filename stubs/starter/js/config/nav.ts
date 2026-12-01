@@ -24,10 +24,10 @@ setLockedKeys(['/dashboard', '/settings/menu', 'folder.pengaturan', 'folder.sist
 
 /** The permission a page needs to show in the menu (the same names as your Gate abilities). Pages not listed are open to everyone signed in. */
 const REQUIRES: Record<string, string> = {
-  '/laporan': 'laporan.lihat',
-  '/akses/pengguna': 'lir-kit.users',
-  '/akses/peran': 'lir-kit.roles',
-  '/akses/audit': 'lir-kit.manage',
+  '/reports': 'laporan.lihat',
+  '/access/users': 'lir-kit.users',
+  '/access/roles': 'lir-kit.roles',
+  '/access/audit': 'lir-kit.manage',
   '/settings/login-method': 'lir-kit.manage',
   '/settings/site': 'lir-kit.manage',
   '/settings/design': 'lir-kit.manage',
@@ -38,9 +38,9 @@ const REQUIRES: Record<string, string> = {
 
 /** The part of the kit a page belongs to (config 'lir-kit.features'). A page whose part is off is left out of the menu. */
 const FEATURE: Record<string, string> = {
-  '/akses/pengguna': 'access',
-  '/akses/peran': 'access',
-  '/akses/audit': 'audit',
+  '/access/users': 'access',
+  '/access/roles': 'access',
+  '/access/audit': 'audit',
   '/settings/login-method': 'otp',
   '/settings/site': 'site',
   '/settings/design': 'design',
@@ -78,7 +78,7 @@ export function buildNav(
       label: t('Utama'),
       items: [
         { href: '/dashboard', label: t('Dashboard'), icon: LayoutDashboardIcon },
-        { href: '/laporan', label: t('Laporan'), icon: FileTextIcon },
+        { href: '/reports', label: t('Laporan'), icon: FileTextIcon },
       ],
     },
     {
@@ -87,15 +87,15 @@ export function buildNav(
       items: [
         {
           key: 'folder.akses',
-          href: '/akses/pengguna',
+          href: '/access/users',
           label: t('Akses'),
           description: t('Atur siapa yang bisa masuk, apa yang boleh mereka lakukan, dan pantau aktivitasnya.'),
           icon: ShieldCheckIcon,
           children: [
-            { href: '/akses/pengguna', label: t('Pengguna'), icon: UsersIcon },
-            { href: '/akses/peran', label: t('Peran & Hak Akses'), icon: KeyRoundIcon },
+            { href: '/access/users', label: t('Pengguna'), icon: UsersIcon },
+            { href: '/access/roles', label: t('Peran & Hak Akses'), icon: KeyRoundIcon },
             { href: '/settings/login-method', label: t('Metode Masuk'), icon: MailCheckIcon },
-            { href: '/akses/audit', label: t('Log Audit'), icon: HistoryIcon },
+            { href: '/access/audit', label: t('Log Audit'), icon: HistoryIcon },
           ],
         },
       ],

@@ -26,6 +26,7 @@ class InstallCommand extends Command
         {--all : Pasang semua bagian}
         {--color= : Warna utama (blue,green,teal,violet,rose,red,orange, "#rrggbb", atau default)}
         {--username : Terbitkan migrasi kolom username untuk masuk dengan username}
+        {--phone : Terbitkan migrasi kolom nomor telepon}
         {--starter : Terbitkan halaman starter untuk bagian yang dipilih}
         {--no-migrate : Jangan jalankan migrasi}
         {--no-js : Jangan salin komponen React}
@@ -90,8 +91,10 @@ class InstallCommand extends Command
             fn (string $label, string $name) => [$label, $features[$name] ? 'dipasang' : 'dimatikan'],
         )->values()->all());
 
-        if ($this->option('username')) {
-            $this->call('vendor:publish', ['--tag' => 'lir-kit-username']);
+        foreach (['username', 'phone'] as $column) {
+            if ($this->option($column)) {
+                $this->call('vendor:publish', ['--tag' => 'lir-kit-'.$column]);
+            }
         }
 
         if (! $this->option('no-migrate')) {
@@ -440,6 +443,11 @@ class InstallCommand extends Command
 
         if ($this->option('username')) {
             $steps[] = 'Username: setel LIR_LOGIN_USERNAME=true dan pakai Fortify::authenticateUsing() dengan LirKit::attemptLogin() (README bagian 4c).';
+            $steps[] = 'Akun yang sudah ada: php artisan lir-kit:usernames (memberi username bawaan dari email).';
+        }
+
+        if ($this->option('phone')) {
+            $steps[] = 'Nomor telepon: setel LIR_USER_PHONE=true (README bagian 4c).';
         }
 
         if ($features[Features::SSO]) {

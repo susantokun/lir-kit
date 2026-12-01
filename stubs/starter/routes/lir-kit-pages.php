@@ -10,8 +10,8 @@ use Lir\Kit\Features;
 */
 Route::middleware(['auth'])->group(function () {
     $pages = [
-        Features::ACCESS => ['akses/pengguna' => 'access/users', 'akses/peran' => 'access/roles'],
-        Features::AUDIT => ['akses/audit' => 'access/audit'],
+        Features::ACCESS => ['access/users' => 'access/users', 'access/roles' => 'access/roles'],
+        Features::AUDIT => ['access/audit' => 'access/audit'],
         Features::OTP => ['settings/login-method' => 'settings/login-method'],
         Features::SITE => ['settings/site' => 'settings/site'],
         Features::DESIGN => ['settings/design' => 'settings/design'],

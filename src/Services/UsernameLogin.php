@@ -54,6 +54,61 @@ class UsernameLogin
     }
 
     /**
+     * A free username made from the part of the email before the "@": what someone gets when none is chosen.
+     *
+     * @param  list<string>  $reserved  names promised to others in the same run
+     */
+    public function suggest(string $email, ?Model $ignore = null, array $reserved = []): string
+    {
+        $base = (string) preg_replace('/[^a-z0-9._-]+/', '', Str::lower(Str::ascii(Str::before($email, '@'))));
+        $base = Str::substr(strlen($base) < 3 ? 'user'.$base : $base, 0, 34);
+        $name = $base;
+
+        for ($number = 2; in_array($name, $reserved, true) || $this->taken($name, $ignore); $number++) {
+            $name = $base.$number;
+        }
+
+        return $name;
+    }
+
+    /**
+     * Gives every account without a username its default one.
+     *
+     * @return int how many accounts got one
+     */
+    public function fillMissing(): int
+    {
+        if (! $this->enabled()) {
+            return 0;
+        }
+
+        $column = $this->column();
+        $model = $this->model();
+        $filled = 0;
+
+        $model->newQuery()
+            ->where(fn ($query) => $query->whereNull($column)->orWhere($column, ''))
+            ->eachById(function (Model $user) use ($column, &$filled) {
+                // A plain update: this is housekeeping, not a change the account's own events should react to.
+                $user->newQuery()->whereKey($user->getKey())
+                    ->update([$column => $this->suggest((string) $user->getAttribute('email'), $user)]);
+                $filled++;
+            }, 200, $model->getKeyName());
+
+        return $filled;
+    }
+
+    private function taken(string $name, ?Model $ignore): bool
+    {
+        $model = $this->model();
+
+        return $model->newQuery()
+            ->where($this->column(), $name)
+            ->when($ignore !== null, fn ($query) => $query->whereKeyNot($ignore->getKey()))
+            ->exists();
+    }
+
+    /**
      * The account for what was typed in the sign-in form: its email, or its username when usernames are on.
      */
     public function find(string $login): ?Model

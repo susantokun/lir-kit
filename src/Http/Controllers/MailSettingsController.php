@@ -2,6 +2,7 @@
 
 namespace Lir\Kit\Http\Controllers;
 
+use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -16,6 +17,8 @@ use Lir\Kit\Services\MailSettings;
  */
 class MailSettingsController extends Controller
 {
+    private const MAX_CC = 10;
+
     public function __construct(private MailSettings $mail, private LoginHooks $hooks) {}
 
     public function show(): JsonResponse
@@ -37,6 +40,7 @@ class MailSettingsController extends Controller
             'password' => ['nullable', 'string', 'max:500'],
             'from_address' => ['required', 'email', 'max:255'],
             'from_name' => ['required', 'string', 'max:100'],
+            'cc' => ['sometimes', 'nullable', 'string', 'max:2000', $this->addressList()],
         ]);
 
         $before = $this->mail->all();
@@ -44,6 +48,23 @@ class MailSettingsController extends Controller
         $this->hooks->audit('ubah_pengaturan_email', $request->user(), $before, $this->mail->all());
 
         return response()->json($this->mail->all());
+    }
+
+    private function addressList(): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail) {
+            $addresses = MailSettings::addresses((string) $value);
+
+            if (count($addresses) > self::MAX_CC) {
+                $fail(__('CC paling banyak :max alamat.', ['max' => self::MAX_CC]));
+            }
+
+            foreach ($addresses as $address) {
+                if (filter_var($address, FILTER_VALIDATE_EMAIL) === false) {
+                    $fail(__('Alamat CC tidak valid: :alamat', ['alamat' => $address]));
+                }
+            }
+        };
     }
 
     public function test(Request $request): JsonResponse

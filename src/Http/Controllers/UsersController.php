@@ -18,9 +18,11 @@ use Lir\Kit\Contracts\LoginHooks;
 use Lir\Kit\Contracts\UserDirectory;
 use Lir\Kit\Models\Role;
 use Lir\Kit\Services\Access;
+use Lir\Kit\Services\SessionTracker;
 use Lir\Kit\Services\SuperadminVisibility;
-use Lir\Kit\Services\UsernameLogin;
 use Lir\Kit\Services\UserInvitation;
+use Lir\Kit\Services\UsernameLogin;
+use Lir\Kit\Services\UserPhone;
 use Lir\Kit\Support\Licensing\LicenseState;
 
 /**
@@ -39,6 +41,8 @@ class UsersController extends Controller
         private LicenseState $license,
         private SuperadminVisibility $visibility,
         private UsernameLogin $logins,
+        private UserPhone $phones,
+        private SessionTracker $sessions,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -50,7 +54,11 @@ class UsersController extends Controller
 
         if ($search !== '') {
             $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search).'%';
-            $columns = $this->logins->enabled() ? ['name', 'email', $this->logins->column()] : ['name', 'email'];
+            $columns = array_values(array_filter([
+                'name', 'email',
+                $this->logins->enabled() ? $this->logins->column() : null,
+                $this->phones->enabled() ? $this->phones->column() : null,
+            ]));
             $query->where(function ($q) use ($columns, $like) {
                 foreach ($columns as $column) {
                     $q->orWhere($column, 'like', $like);
@@ -64,6 +72,10 @@ class UsersController extends Controller
             $query->whereIn($query->getModel()->getKeyName(), $holders);
         }
 
+        if ($this->users->supportsStatus() && in_array($request->query('status'), ['active', 'inactive'], true)) {
+            $query->where('status', $request->query('status'));
+        }
+
         $page = $query->orderBy('name')->paginate(self::PER_PAGE);
 
         return response()->json([
@@ -71,6 +83,8 @@ class UsersController extends Controller
             'meta' => ['total' => $page->total(), 'page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'per_page' => $page->perPage()],
             'roles' => $this->visibleRoles()->orderBy('name')->get(['id', 'key', 'name'])->all(),
             'supports_username' => $this->logins->enabled(),
+            'supports_phone' => $this->phones->enabled(),
+            'supports_activity' => $this->sessions->activity([]) !== null,
             'supports_status' => $this->users->supportsStatus(),
             'stats' => $this->stats(),
         ]);
@@ -108,7 +122,7 @@ class UsersController extends Controller
             'roles' => ['array'],
             'roles.*' => ['integer'],
             'send_invitation' => ['boolean'],
-        ] + $this->usernameRules(), $this->usernameMessages());
+        ] + $this->usernameRules() + $this->phoneRules(), $this->fieldMessages());
         $roleIds = $this->validRoleIds($data['roles'] ?? []);
         $this->license->guardUserQuota();
 
@@ -118,8 +132,12 @@ class UsersController extends Controller
             $attributes['status'] = 'active';
         }
 
-        if ($this->logins->enabled() && isset($data['username'])) {
-            $attributes[$this->logins->column()] = $data['username'];
+        if ($this->logins->enabled()) {
+            $attributes[$this->logins->column()] = $data['username'] ?? $this->logins->suggest($data['email']);
+        }
+
+        if ($this->phones->enabled() && isset($data['phone'])) {
+            $attributes[$this->phones->column()] = $data['phone'];
         }
 
         $user = DB::transaction(function () use ($attributes, $roleIds) {
@@ -150,7 +168,7 @@ class UsersController extends Controller
             'status' => ['nullable', Rule::in(['active', 'inactive'])],
             'roles' => ['array'],
             'roles.*' => ['integer'],
-        ] + $this->usernameRules($user), $this->usernameMessages());
+        ] + $this->usernameRules($user) + $this->phoneRules(), $this->fieldMessages());
         $roleIds = $this->keepingHiddenRoles($user, $this->validRoleIds($data['roles'] ?? []));
         $isSelf = (string) $user->getKey() === (string) $request->user()?->getAuthIdentifier();
 
@@ -170,6 +188,11 @@ class UsersController extends Controller
 
         if ($this->logins->enabled() && isset($data['username'])) {
             $attributes[$this->logins->column()] = $data['username'];
+        }
+
+        // Sent empty means "remove the number"; not sent at all leaves it alone.
+        if ($this->phones->enabled() && array_key_exists('phone', $data)) {
+            $attributes[$this->phones->column()] = $data['phone'];
         }
 
         if ($this->users->supportsStatus() && isset($data['status'])) {
@@ -279,11 +302,22 @@ class UsersController extends Controller
     }
 
     /**
+     * @return array<string, list<string>>
+     */
+    private function phoneRules(): array
+    {
+        return $this->phones->enabled() ? ['phone' => $this->phones->rules()] : [];
+    }
+
+    /**
      * @return array<string, string>
      */
-    private function usernameMessages(): array
+    private function fieldMessages(): array
     {
-        return ['username.regex' => __('Username hanya boleh berisi huruf kecil, angka, titik, strip, dan garis bawah.')];
+        return [
+            'username.regex' => __('Username hanya boleh berisi huruf kecil, angka, titik, strip, dan garis bawah.'),
+            'phone.regex' => __('Nomor telepon berisi 6-30 angka, boleh diawali + dan diberi spasi, strip, atau kurung.'),
+        ];
     }
 
     /**
@@ -331,17 +365,42 @@ class UsersController extends Controller
         $roles = $this->visibleRoles()->get(['id', 'key', 'name'])->keyBy('id');
         $withUsername = $this->logins->enabled();
         $withStatus = $this->users->supportsStatus();
+        $suggestions = $withUsername ? $this->suggestions($users) : [];
+        $activity = $this->sessions->activity($ids) ?? [];
 
         return $users->map(fn (Model $user) => [
             'id' => (string) $user->getKey(),
             'name' => $user->getAttribute('name'),
             'email' => $user->getAttribute('email'),
             'username' => $withUsername ? $user->getAttribute($this->logins->column()) : null,
+            'suggested_username' => $suggestions[(string) $user->getKey()] ?? null,
+            'phone' => $this->phones->of($user),
+            'last_login_at' => $activity[(string) $user->getKey()]['last_login_at'] ?? null,
+            'online' => $activity[(string) $user->getKey()]['online'] ?? false,
             'status' => $withStatus ? ($user->getAttribute('status') ?? 'active') : null,
             'roles' => collect($pivot->get((string) $user->getKey(), []))
                 ->map(fn ($row) => $roles->get($row->role_id))->filter()
                 ->map(fn (Role $r) => ['id' => $r->id, 'key' => $r->key, 'name' => $r->name])->values()->all(),
         ])->values()->all();
+    }
+
+    /**
+     * The default username offered in the form to each listed person who has none yet.
+     *
+     * @param  Collection<int, Model>  $users
+     * @return array<string, string>
+     */
+    private function suggestions(Collection $users): array
+    {
+        $suggestions = [];
+
+        foreach ($users as $user) {
+            if (blank($user->getAttribute($this->logins->column()))) {
+                $suggestions[(string) $user->getKey()] = $this->logins->suggest((string) $user->getAttribute('email'), $user, array_values($suggestions));
+            }
+        }
+
+        return $suggestions;
     }
 
     private function fail(string $message): never

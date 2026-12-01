@@ -111,10 +111,10 @@ Route::middleware(['web', HandleInertiaRequests::class])->group(function () {
 
     Route::middleware('auth')->group(function () {
         Route::get('dashboard', fn () => Inertia::render('dashboard'))->name('playground.dashboard');
-        Route::get('laporan', fn () => Inertia::render('reports'));
-        Route::get('akses/pengguna', fn () => Inertia::render('access/users'));
-        Route::get('akses/peran', fn () => Inertia::render('access/roles'));
-        Route::get('akses/audit', fn () => Inertia::render('access/audit'));
+        Route::get('reports', fn () => Inertia::render('reports'));
+        Route::get('access/users', fn () => Inertia::render('access/users'));
+        Route::get('access/roles', fn () => Inertia::render('access/roles'));
+        Route::get('access/audit', fn () => Inertia::render('access/audit'));
         Route::redirect('settings', '/settings/site');
         foreach (['site', 'design', 'login-method', 'mail', 'menu', 'license', 'profile', 'security', 'appearance'] as $page) {
             Route::get('settings/'.$page, fn () => Inertia::render('settings/'.$page))->name('playground.settings.'.$page);

@@ -161,6 +161,36 @@ class SessionTracker
         });
     }
 
+    /**
+     * For the users screen: when each person last signed in, and whether they are using the app right now (a session
+     * touched in the last five minutes). Null while this part is off or its tables are not there.
+     *
+     * @param  list<string>  $userIds
+     * @return array<string, array{last_login_at: ?string, online: bool}>|null
+     */
+    public function activity(array $userIds): ?array
+    {
+        if (! Features::enabled(Features::SESSIONS)) {
+            return null;
+        }
+
+        try {
+            $lastLogins = LoginHistory::query()->toBase()
+                ->whereIn('user_id', $userIds)->where('event', 'berhasil')
+                ->groupBy('user_id')->selectRaw('user_id, max(id) as id')->pluck('id', 'user_id');
+            $times = LoginHistory::query()->whereKey($lastLogins->values()->all())->get()->keyBy('user_id');
+            $online = UserSession::query()->whereIn('user_id', $userIds)->whereNull('ended_at')
+                ->where('last_activity_at', '>', now()->subMinutes(5))->pluck('user_id')->flip();
+        } catch (Throwable) {
+            return null;
+        }
+
+        return collect($userIds)->mapWithKeys(fn (string $id) => [$id => [
+            'last_login_at' => $times->get($id)?->created_at?->toIso8601String(),
+            'online' => $online->has($id),
+        ]])->all();
+    }
+
     public function prune(): void
     {
         $days = (int) config('lir-kit.sessions.keep_days', 180);

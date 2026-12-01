@@ -1,4 +1,7 @@
 {
+    "CC paling banyak :max alamat.": "CC takes at most :max addresses.",
+    "Alamat CC tidak valid: :alamat": "Invalid CC address: :alamat",
+    "Nomor telepon berisi 6-30 angka, boleh diawali + dan diberi spasi, strip, atau kurung.": "A phone number has 6-30 digits; it may start with + and use spaces, dashes or brackets.",
     "Tidak diketahui": "Unknown",
     "Peramban lain": "Other browser",
     "Sistem lain": "Other system",

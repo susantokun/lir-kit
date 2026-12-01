@@ -119,12 +119,28 @@ return [
     'hide_superadmin' => env('LIR_HIDE_SUPERADMIN', false),
 
     /*
+    | CC di Pengaturan > Email tidak pernah dikirim untuk email yang bisa dipakai masuk ke akun: kode masuk, undangan,
+    | atur ulang kata sandi, dan verifikasi email. Bila aplikasi punya email lain yang memuat kode atau tautan masuk,
+    | daftarkan kelas Notification atau Mailable-nya di sini.
+    */
+    'mail_cc_except' => [],
+
+    /*
     | Masuk dengan username selain email. Perlu kolomnya di tabel pengguna:
     |   php artisan vendor:publish --tag=lir-kit-username && php artisan migrate
     */
     'username' => [
         'enabled' => env('LIR_LOGIN_USERNAME', false),
         'column' => 'username',
+    ],
+
+    /*
+    | Nomor telepon di layar Pengguna. Perlu kolomnya di tabel pengguna:
+    |   php artisan vendor:publish --tag=lir-kit-phone && php artisan migrate
+    */
+    'phone' => [
+        'enabled' => env('LIR_USER_PHONE', false),
+        'column' => 'phone',
     ],
 
     /*

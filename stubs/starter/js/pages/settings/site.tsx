@@ -9,9 +9,7 @@ export default function Site() {
       title={t('Situs')}
       description={t('Identitas situs: nama, logo, kontak, dan favicon aplikasi.')}
     >
-      <div className="lg:w-2/3 2xl:w-1/2">
-        <SiteSettingsCard />
-      </div>
+      <SiteSettingsCard />
     </SettingsPage>
   );
 }

@@ -12,8 +12,12 @@ use Lir\Kit\Http\Middleware\EnsureSingleSession;
 use Lir\Kit\Http\Middleware\TrackSession;
 use Lir\Kit\Listeners\TrackAuthentication;
 use Lir\Kit\Services\UsernameLogin;
+use Lir\Kit\Services\UserPhone;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Mail\Events\MessageSending;
+use Lir\Kit\Console\FillUsernamesCommand;
+use Lir\Kit\Listeners\AddMailCc;
 use Lir\Kit\Console\GrantRoleCommand;
 use Lir\Kit\Console\InstallCommand;
 use Lir\Kit\Console\LicenseCheckCommand;
@@ -41,6 +45,7 @@ class LirKitServiceProvider extends ServiceProvider
         $this->app->singleton(Access::class);
         $this->app->singleton(LicenseState::class);
         $this->app->scoped(UsernameLogin::class);
+        $this->app->scoped(UserPhone::class);
     }
 
     public function boot(): void
@@ -73,6 +78,7 @@ class LirKitServiceProvider extends ServiceProvider
         // Left alone when the mail part is off, so .env keeps deciding.
         if (Features::enabled(Features::MAIL)) {
             $this->app->booted(fn () => $this->app->make(MailSettings::class)->apply());
+            Event::listen(MessageSending::class, [AddMailCc::class, 'handle']);
         }
 
         // Roles of the kit become Gate abilities: whoever holds a permission (or is superadmin) passes that ability.
@@ -87,6 +93,7 @@ class LirKitServiceProvider extends ServiceProvider
         if ($this->app->runningInConsole()) {
             $this->commands(array_values(array_filter([
                 InstallCommand::class,
+                FillUsernamesCommand::class,
                 Features::enabled(Features::ACCESS) ? GrantRoleCommand::class : null,
                 Features::enabled(Features::AUDIT) ? VerifyAuditCommand::class : null,
                 Features::enabled(Features::LICENSE) ? LicenseCheckCommand::class : null,
@@ -95,7 +102,9 @@ class LirKitServiceProvider extends ServiceProvider
             $this->publishes([__DIR__.'/../config/lir-kit.php' => config_path('lir-kit.php')], 'lir-kit-config');
             $this->publishes([__DIR__.'/../resources/views' => resource_path('views/vendor/lir-kit')], 'lir-kit-views');
             $this->publishes([__DIR__.'/../resources/js' => resource_path('js/lir-kit')], 'lir-kit-js');
-            $this->publishes([__DIR__.'/../stubs/migrations' => database_path('migrations')], 'lir-kit-username');
+            foreach (['username' => '2026_06_01_000002_add_username_to_users_table.php', 'phone' => '2026_06_01_000003_add_phone_to_users_table.php'] as $column => $migration) {
+                $this->publishes([__DIR__.'/../stubs/migrations/'.$migration => database_path('migrations/'.$migration)], 'lir-kit-'.$column);
+            }
 
             // The starter: pages and layout that become the project's own (never overwritten without --force).
             $this->publishes([

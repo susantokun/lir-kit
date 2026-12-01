@@ -106,6 +106,6 @@ it('registers the page routes of the parts that are on', function () {
 
     $uris = collect(Route::getRoutes()->getRoutes())->map->uri()->all();
 
-    expect($uris)->toContain('akses/pengguna', 'akses/peran', 'akses/audit', 'settings/design', 'settings/site', 'settings/menu')
+    expect($uris)->toContain('access/users', 'access/roles', 'access/audit', 'settings/design', 'settings/site', 'settings/menu')
         ->not->toContain('settings/license');
 });

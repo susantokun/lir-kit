@@ -1,6 +1,6 @@
 import { router } from '@inertiajs/react';
-import { GlobeIcon } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { GlobeIcon, ImageIcon, MailIcon, XIcon } from 'lucide-react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -21,6 +21,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Spinner } from '@/components/ui/spinner';
 import { ApiError, KIT_API, notify, t } from './adapters';
 import { ImagePicker } from './image-picker';
+import { SaveBar } from './save-bar';
 
 type Site = {
   name: string;
@@ -65,6 +66,114 @@ async function post(form: FormData): Promise<Site> {
   return data as Site;
 }
 
+/** A URL to show a chosen file before it is uploaded; the saved picture otherwise. */
+function usePreview(picture: Picture, saved: string | null | undefined): string | null {
+  const url = useMemo(
+    () => (picture.file ? URL.createObjectURL(picture.file) : null),
+    [picture.file],
+  );
+
+  useEffect(() => () => void (url && URL.revokeObjectURL(url)), [url]);
+
+  return url ?? (picture.removed ? null : (saved ?? null));
+}
+
+function UploadBox({
+  label,
+  where,
+  children,
+}: {
+  label: string;
+  where: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-3 rounded-xl border bg-muted/20 p-4">
+      <div className="flex flex-col gap-0.5">
+        <span className="text-sm font-medium">{label}</span>
+        <span className="text-xs text-muted-foreground">{where}</span>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function Mark({ src, name, className }: { src: string | null; name: string; className: string }) {
+  return src ? (
+    <img src={src} alt="" className={`shrink-0 object-cover ${className}`} />
+  ) : (
+    <span
+      className={`flex shrink-0 items-center justify-center bg-primary font-semibold text-primary-foreground ${className}`}
+    >
+      {name.slice(0, 1).toUpperCase()}
+    </span>
+  );
+}
+
+/** How the choices will look, before they are saved. */
+function SitePreview({
+  name,
+  tagline,
+  email,
+  logo,
+  favicon,
+}: {
+  name: string;
+  tagline: string;
+  email: string;
+  logo: string | null;
+  favicon: string | null;
+}) {
+  const caption = 'mb-1.5 text-xs font-medium text-muted-foreground';
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{t('Pratinjau')}</CardTitle>
+        <CardDescription>{t('Berubah selagi Anda mengisi, sebelum disimpan.')}</CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        <div>
+          <p className={caption}>{t('Tab peramban')}</p>
+          <div className="rounded-xl border bg-muted/50 px-2 pt-2">
+            <div className="flex w-4/5 items-center gap-2 rounded-t-lg border border-b-0 bg-card px-3 py-2">
+              <Mark src={favicon} name={name} className="size-4 rounded-sm text-[0.6rem]" />
+              <span className="truncate text-xs">{name}</span>
+              <XIcon className="ml-auto size-3 shrink-0 text-muted-foreground" />
+            </div>
+          </div>
+        </div>
+        <div>
+          <p className={caption}>{t('Menu samping')}</p>
+          <div className="flex items-center gap-2.5 rounded-xl border p-3">
+            <Mark src={logo} name={name} className="size-9 rounded-lg text-sm" />
+            <div className="grid min-w-0 leading-tight">
+              <span className="truncate text-sm font-semibold">{name}</span>
+              {tagline && (
+                <span className="truncate text-xs text-muted-foreground">{tagline}</span>
+              )}
+            </div>
+          </div>
+        </div>
+        <div>
+          <p className={caption}>{t('Halaman masuk')}</p>
+          <div className="flex flex-col items-center gap-1.5 rounded-xl border p-4 text-center">
+            <Mark src={logo} name={name} className="size-11 rounded-xl text-base" />
+            <span className="max-w-full truncate text-sm font-semibold">{name}</span>
+            {tagline && <span className="text-xs text-muted-foreground">{tagline}</span>}
+            {email && (
+              <span className="flex max-w-full items-center gap-1.5 text-xs text-muted-foreground">
+                <MailIcon className="size-3 shrink-0" />
+                <span className="truncate">{email}</span>
+              </span>
+            )}
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
 /**
  * Pengaturan > Situs: the site's name, a short line, a contact email, the logo and the favicon. Saved on the
  * server; share `LirKit::site()` with your pages (the Inertia prop `site`) to show them in the sidebar, the
@@ -77,6 +186,8 @@ export function SiteSettingsCard() {
   const [favicon, setFavicon] = useState<Picture>(NONE);
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const [saving, setSaving] = useState(false);
+  const logoPreview = usePreview(logo, saved?.logo);
+  const faviconPreview = usePreview(favicon, saved?.favicon);
 
   const load = (site: Site) => {
     setSaved(site);
@@ -131,110 +242,148 @@ export function SiteSettingsCard() {
 
   const error = (key: string) => errors[key]?.[0];
 
+  if (saved === null) {
+    return (
+      <div className="grid gap-6 lg:grid-cols-3">
+        <Skeleton className="h-96 rounded-xl lg:col-span-2" />
+        <Skeleton className="h-96 rounded-xl" />
+      </div>
+    );
+  }
+
+  const changed =
+    form.name !== (saved.name === saved.default_name ? '' : saved.name) ||
+    form.tagline !== (saved.tagline ?? '') ||
+    form.contact_email !== (saved.contact_email ?? '') ||
+    [logo, favicon].some((picture) => picture.file !== null || picture.removed);
+
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t('Identitas situs')}</CardTitle>
-        <CardDescription>
-          {t(
-            'Nama, logo, dan favicon yang tampil di menu samping, halaman masuk, dan tab peramban.',
-          )}
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        {saved === null ? (
-          <Skeleton className="h-64 w-full" />
-        ) : (
-          <FieldGroup>
-            <Field data-invalid={!!error('name')}>
-              <FieldLabel htmlFor="site-name">{t('Nama situs')}</FieldLabel>
-              <Input
-                id="site-name"
-                maxLength={60}
-                placeholder={saved.default_name}
-                value={form.name}
-                aria-invalid={!!error('name')}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
-              />
-              <FieldDescription>
-                {t('Kosongkan untuk memakai nama aplikasi ({name}).', {
-                  name: saved.default_name,
-                })}
-              </FieldDescription>
-              {error('name') && <FieldError>{error('name')}</FieldError>}
-            </Field>
-            <Field data-invalid={!!error('tagline')}>
-              <FieldLabel htmlFor="site-tagline">
-                {t('Deskripsi singkat')}
-              </FieldLabel>
-              <Input
-                id="site-tagline"
-                maxLength={120}
-                value={form.tagline}
-                aria-invalid={!!error('tagline')}
-                onChange={(e) => setForm({ ...form, tagline: e.target.value })}
-              />
-              {error('tagline') && <FieldError>{error('tagline')}</FieldError>}
-            </Field>
-            <Field data-invalid={!!error('contact_email')}>
-              <FieldLabel htmlFor="site-email">{t('Email kontak')}</FieldLabel>
-              <Input
-                id="site-email"
-                type="email"
-                placeholder="halo@perusahaan.co.id"
-                value={form.contact_email}
-                aria-invalid={!!error('contact_email')}
-                onChange={(e) =>
-                  setForm({ ...form, contact_email: e.target.value })
-                }
-              />
-              {error('contact_email') && (
-                <FieldError>{error('contact_email')}</FieldError>
-              )}
-            </Field>
+    <div className="@container">
+      <div className="grid items-start gap-6 @4xl:grid-cols-3">
+        <div className="flex flex-col gap-6 @4xl:col-span-2">
+          <Card>
+            <CardHeader>
+              <CardTitle>{t('Identitas situs')}</CardTitle>
+              <CardDescription>
+                {t('Nama dan keterangan yang dikenali orang saat membuka aplikasi.')}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <FieldGroup className="grid gap-5 @2xl:grid-cols-2">
+                <Field data-invalid={!!error('name')}>
+                  <FieldLabel htmlFor="site-name">{t('Nama situs')}</FieldLabel>
+                  <Input
+                    id="site-name"
+                    maxLength={60}
+                    placeholder={saved.default_name}
+                    value={form.name}
+                    aria-invalid={!!error('name')}
+                    onChange={(e) => setForm({ ...form, name: e.target.value })}
+                  />
+                  <FieldDescription>
+                    {t('Kosongkan untuk memakai nama aplikasi ({name}).', {
+                      name: saved.default_name,
+                    })}
+                  </FieldDescription>
+                  {error('name') && <FieldError>{error('name')}</FieldError>}
+                </Field>
+                <Field data-invalid={!!error('contact_email')}>
+                  <FieldLabel htmlFor="site-email">{t('Email kontak')}</FieldLabel>
+                  <Input
+                    id="site-email"
+                    type="email"
+                    placeholder="halo@perusahaan.co.id"
+                    value={form.contact_email}
+                    aria-invalid={!!error('contact_email')}
+                    onChange={(e) => setForm({ ...form, contact_email: e.target.value })}
+                  />
+                  {error('contact_email') && <FieldError>{error('contact_email')}</FieldError>}
+                </Field>
+                <Field data-invalid={!!error('tagline')} className="@2xl:col-span-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <FieldLabel htmlFor="site-tagline">{t('Deskripsi singkat')}</FieldLabel>
+                    <span className="text-xs text-muted-foreground tabular-nums">
+                      {form.tagline.length}/120
+                    </span>
+                  </div>
+                  <Input
+                    id="site-tagline"
+                    maxLength={120}
+                    placeholder={t('Satu kalimat tentang aplikasi ini')}
+                    value={form.tagline}
+                    aria-invalid={!!error('tagline')}
+                    onChange={(e) => setForm({ ...form, tagline: e.target.value })}
+                  />
+                  {error('tagline') && <FieldError>{error('tagline')}</FieldError>}
+                </Field>
+              </FieldGroup>
+            </CardContent>
+          </Card>
 
-            <div className="grid gap-6">
-              <Field data-invalid={!!error('logo')}>
-                <FieldLabel>{t('Logo')}</FieldLabel>
-                <ImagePicker
-                  current={logo.removed ? null : saved.logo}
-                  file={logo.file}
-                  busy={saving && logo.file !== null}
-                  disabled={saving}
-                  maxKb={2048}
-                  onFile={(file) => setLogo({ file, removed: false })}
-                  onRemove={() => setLogo({ file: null, removed: true })}
-                  fallback={<GlobeIcon className="size-8 text-muted-foreground" />}
-                />
-                {error('logo') && <FieldError>{error('logo')}</FieldError>}
-              </Field>
-              <Field data-invalid={!!error('favicon')}>
-                <FieldLabel>{t('Favicon')}</FieldLabel>
-                <ImagePicker
-                  current={favicon.removed ? null : saved.favicon}
-                  file={favicon.file}
-                  busy={saving && favicon.file !== null}
-                  disabled={saving}
-                  maxKb={512}
-                  accept="image/png,image/x-icon,image/vnd.microsoft.icon,image/jpeg,image/webp"
-                  hint={t('PNG atau ICO persegi, maksimal 512 KB.')}
-                  onFile={(file) => setFavicon({ file, removed: false })}
-                  onRemove={() => setFavicon({ file: null, removed: true })}
-                  fallback={<GlobeIcon className="size-8 text-muted-foreground" />}
-                />
-                {error('favicon') && <FieldError>{error('favicon')}</FieldError>}
-              </Field>
-            </div>
+          <Card>
+            <CardHeader>
+              <CardTitle>{t('Logo dan favicon')}</CardTitle>
+              <CardDescription>
+                {t('Tanpa gambar, aplikasi memakai tanda bawaannya.')}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid gap-4 @2xl:grid-cols-2">
+                <UploadBox label={t('Logo')} where={t('Menu samping dan halaman masuk')}>
+                  <ImagePicker
+                    current={logo.removed ? null : saved.logo}
+                    file={logo.file}
+                    busy={saving && logo.file !== null}
+                    disabled={saving}
+                    maxKb={2048}
+                    onFile={(file) => setLogo({ file, removed: false })}
+                    onRemove={() => setLogo({ file: null, removed: true })}
+                    fallback={<ImageIcon className="size-7 text-muted-foreground" />}
+                  />
+                  {error('logo') && <FieldError>{error('logo')}</FieldError>}
+                </UploadBox>
+                <UploadBox label={t('Favicon')} where={t('Ikon di tab peramban')}>
+                  <ImagePicker
+                    current={favicon.removed ? null : saved.favicon}
+                    file={favicon.file}
+                    busy={saving && favicon.file !== null}
+                    disabled={saving}
+                    maxKb={512}
+                    accept="image/png,image/x-icon,image/vnd.microsoft.icon,image/jpeg,image/webp"
+                    hint={t('PNG atau ICO persegi, maksimal 512 KB.')}
+                    onFile={(file) => setFavicon({ file, removed: false })}
+                    onRemove={() => setFavicon({ file: null, removed: true })}
+                    fallback={<GlobeIcon className="size-7 text-muted-foreground" />}
+                  />
+                  {error('favicon') && <FieldError>{error('favicon')}</FieldError>}
+                </UploadBox>
+              </div>
+            </CardContent>
+          </Card>
 
-            <div>
-              <Button onClick={save} disabled={saving}>
-                {saving && <Spinner data-icon="inline-start" />}
-                {t('Simpan pengaturan situs')}
+          <SaveBar dirty={changed}>
+            {changed && (
+              <Button variant="outline" disabled={saving} onClick={() => load(saved)}>
+                {t('Batalkan')}
               </Button>
-            </div>
-          </FieldGroup>
-        )}
-      </CardContent>
-    </Card>
+            )}
+            <Button onClick={save} disabled={saving || !changed}>
+              {saving && <Spinner data-icon="inline-start" />}
+              {t('Simpan pengaturan situs')}
+            </Button>
+          </SaveBar>
+        </div>
+
+        <div className="@4xl:sticky @4xl:top-4">
+          <SitePreview
+            name={form.name.trim() || saved.default_name}
+            tagline={form.tagline.trim()}
+            email={form.contact_email.trim()}
+            logo={logoPreview}
+            favicon={faviconPreview}
+          />
+        </div>
+      </div>
+    </div>
   );
 }

@@ -1,16 +1,22 @@
 import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
   HistoryIcon,
+  MailIcon,
   MailPlusIcon,
   MoreHorizontalIcon,
   PencilIcon,
+  PhoneIcon,
   PlusIcon,
   SearchIcon,
   SendIcon,
+  ShieldCheckIcon,
   ShieldIcon,
   Trash2Icon,
   UserCheckIcon,
   UserRoundXIcon,
   UsersRoundIcon,
+  XIcon,
 } from 'lucide-react';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
@@ -45,10 +51,12 @@ import {
 import { ApiError, api, notify, t } from '../adapters';
 import { FormDrawer } from '../form-drawer';
 import { PageActions } from '../layouts/page-actions';
-import { LoginHistory, type LoginOverview } from '../login-history';
+import { LoginHistory, LoginHistorySkeleton, type LoginOverview } from '../login-history';
 import { SearchSelect } from '../search-select';
+import { pageLocale, timeAgo } from '../time-ago';
 import { NoticeDialog } from '../shell/notice-dialog';
 import { UserAvatar } from '../shell/user-menu';
+import { cn } from '@/lib/utils';
 
 type RoleRef = { id: number; key: string; name: string };
 type UserRow = {
@@ -56,6 +64,11 @@ type UserRow = {
   name: string;
   email: string;
   username?: string | null;
+  /** The default offered to someone who has no username yet. */
+  suggested_username?: string | null;
+  phone?: string | null;
+  last_login_at?: string | null;
+  online?: boolean;
   status: 'active' | 'inactive' | null;
   roles: RoleRef[];
 };
@@ -65,6 +78,8 @@ type Listing = {
   roles: RoleRef[];
   supports_status: boolean;
   supports_username?: boolean;
+  supports_phone?: boolean;
+  supports_activity?: boolean;
   stats: { total: number; active: number | null; inactive: number | null };
 };
 /** Which part of a person the dialog changes: everything (adding), the profile, or the roles. */
@@ -75,6 +90,7 @@ type Form = {
   name: string;
   email: string;
   username: string;
+  phone: string;
   status: 'active' | 'inactive';
   roles: number[];
   send_invitation: boolean;
@@ -85,30 +101,85 @@ const ACTIVE_BADGE =
 const INACTIVE_BADGE =
   'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400';
 
-/** One figure above the list. */
+/** Soft colours for the initials, picked by name so a person keeps theirs. */
+const AVATAR_TINTS = [
+  '[&_[data-slot=avatar-fallback]]:bg-sky-500/15 [&_[data-slot=avatar-fallback]]:text-sky-700 dark:[&_[data-slot=avatar-fallback]]:text-sky-300',
+  '[&_[data-slot=avatar-fallback]]:bg-violet-500/15 [&_[data-slot=avatar-fallback]]:text-violet-700 dark:[&_[data-slot=avatar-fallback]]:text-violet-300',
+  '[&_[data-slot=avatar-fallback]]:bg-emerald-500/15 [&_[data-slot=avatar-fallback]]:text-emerald-700 dark:[&_[data-slot=avatar-fallback]]:text-emerald-300',
+  '[&_[data-slot=avatar-fallback]]:bg-amber-500/15 [&_[data-slot=avatar-fallback]]:text-amber-700 dark:[&_[data-slot=avatar-fallback]]:text-amber-300',
+  '[&_[data-slot=avatar-fallback]]:bg-rose-500/15 [&_[data-slot=avatar-fallback]]:text-rose-700 dark:[&_[data-slot=avatar-fallback]]:text-rose-300',
+];
+
+const tintOf = (name: string) =>
+  AVATAR_TINTS[[...name].reduce((sum, c) => sum + c.charCodeAt(0), 0) % AVATAR_TINTS.length];
+
+/** One figure above the list; clicking it shows just those people. */
 function Stat({
   icon,
+  tint,
   label,
   value,
+  selected,
+  onSelect,
 }: {
   icon: ReactNode;
+  tint: string;
   label: string;
   value: number;
+  selected: boolean;
+  onSelect: () => void;
 }) {
   return (
-    <Card size="sm">
-      <CardContent className="flex items-center gap-3">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
-          {icon}
-        </span>
-        <div className="flex flex-col">
-          <span className="text-2xl leading-none font-semibold tabular-nums">
-            {value}
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onSelect}
+      className="rounded-xl text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+    >
+      <Card
+        size="sm"
+        className={cn('h-full transition-colors hover:bg-muted/40', selected && 'ring-2 ring-primary')}
+      >
+        <CardContent className="flex items-center gap-3">
+          <span className={cn('flex size-11 shrink-0 items-center justify-center rounded-xl', tint)}>
+            {icon}
           </span>
-          <span className="text-xs text-muted-foreground">{label}</span>
-        </div>
-      </CardContent>
-    </Card>
+          <div className="flex flex-col gap-1">
+            <span className="text-xs text-muted-foreground">{label}</span>
+            <span className="text-2xl leading-none font-semibold tabular-nums">{value}</span>
+          </div>
+        </CardContent>
+      </Card>
+    </button>
+  );
+}
+
+function RoleBadge({ role }: { role: RoleRef }) {
+  return role.key === 'superadmin' ? (
+    <Badge variant="outline" className="border-violet-500/30 bg-violet-500/10 text-violet-700 dark:text-violet-300">
+      <ShieldCheckIcon data-icon="inline-start" />
+      {role.name}
+    </Badge>
+  ) : (
+    <Badge variant="secondary">{role.name}</Badge>
+  );
+}
+
+function LastSeen({ user }: { user: UserRow }) {
+  if (user.online) {
+    return (
+      <span className="text-sm font-medium text-emerald-700 dark:text-emerald-400">
+        {t('Sedang aktif')}
+      </span>
+    );
+  }
+
+  return user.last_login_at ? (
+    <span className="text-sm" title={new Date(user.last_login_at).toLocaleString(pageLocale())}>
+      {timeAgo(user.last_login_at)}
+    </span>
+  ) : (
+    <span className="text-sm text-muted-foreground">{t('Belum pernah masuk')}</span>
   );
 }
 
@@ -118,6 +189,7 @@ const EMPTY: Form = {
   name: '',
   email: '',
   username: '',
+  phone: '',
   status: 'active',
   roles: [],
   send_invitation: true,
@@ -131,6 +203,7 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
   const [search, setSearch] = useState('');
   const [debounced, setDebounced] = useState('');
   const [role, setRole] = useState('');
+  const [status, setStatusFilter] = useState<'' | 'active' | 'inactive'>('');
   const [page, setPage] = useState(1);
   const [listing, setListing] = useState<Listing | null>(null);
   const [loading, setLoading] = useState(true);
@@ -164,6 +237,10 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
       query.set('role', role);
     }
 
+    if (status) {
+      query.set('status', status);
+    }
+
     try {
       setListing(await api<Listing>(`/users?${query.toString()}`));
     } catch (e) {
@@ -171,7 +248,7 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
     } finally {
       setLoading(false);
     }
-  }, [page, debounced, role]);
+  }, [page, debounced, role, status]);
 
   useEffect(() => {
     void load();
@@ -186,7 +263,8 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
             part,
             name: user.name,
             email: user.email,
-            username: user.username ?? '',
+            username: user.username || user.suggested_username || '',
+            phone: user.phone ?? '',
             status: user.status ?? 'active',
             roles: user.roles.map((r) => r.id),
             send_invitation: false,
@@ -210,6 +288,8 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
         roles: form.roles,
         // Only sent when it is filled in, so changing roles of someone without one still works.
         ...(listing?.supports_username && form.username ? { username: form.username } : {}),
+        // Sent even when empty, so a number can be removed.
+        ...(listing?.supports_phone ? { phone: form.phone.trim() || null } : {}),
         ...(form.id
           ? listing?.supports_status
             ? { status: form.status }
@@ -298,61 +378,59 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
     }
   };
 
+  const filtered = search !== '' || role !== '' || status !== '';
+
+  const showOnly = (value: '' | 'active' | 'inactive') => {
+    setStatusFilter(value);
+    setPage(1);
+  };
+
+  const reset = () => {
+    setSearch('');
+    setDebounced('');
+    setRole('');
+    showOnly('');
+  };
+
   const meta = listing?.meta;
+  const activityShown = !!listing?.supports_activity;
+  const columns = 4 + (listing?.supports_status ? 1 : 0) + (activityShown ? 1 : 0);
   const error = (key: string) => errors[key]?.[0];
 
   return (
     <div className="flex flex-col gap-4">
       {listing && (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <Stat
             icon={<UsersRoundIcon className="size-5" />}
+            tint="bg-primary/10 text-primary"
             label={t('Total pengguna')}
             value={listing.stats.total}
+            selected={status === ''}
+            onSelect={() => showOnly('')}
           />
           {listing.stats.active !== null && (
             <Stat
               icon={<UserCheckIcon className="size-5" />}
+              tint="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
               label={t('Aktif')}
               value={listing.stats.active}
+              selected={status === 'active'}
+              onSelect={() => showOnly('active')}
             />
           )}
           {listing.stats.inactive !== null && (
             <Stat
               icon={<UserRoundXIcon className="size-5" />}
+              tint="bg-amber-500/10 text-amber-600 dark:text-amber-400"
               label={t('Nonaktif')}
               value={listing.stats.inactive}
+              selected={status === 'inactive'}
+              onSelect={() => showOnly('inactive')}
             />
           )}
         </div>
       )}
-
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="relative flex-1">
-          <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            aria-label={t('Cari pengguna')}
-            placeholder={t('Cari nama atau email…')}
-            className="pl-9"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </div>
-        <SearchSelect
-          ariaLabel={t('Filter peran')}
-          className="w-full sm:w-52"
-          searchPlaceholder={t('Cari peran…')}
-          value={role}
-          onChange={(v) => {
-            setRole(v);
-            setPage(1);
-          }}
-          options={[
-            { value: '', label: t('Semua peran') },
-            ...(listing?.roles.map((r) => ({ value: String(r.id), label: r.name })) ?? []),
-          ]}
-        />
-      </div>
 
       <PageActions>
         <Button onClick={() => edit(null)}>
@@ -362,49 +440,134 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
       </PageActions>
 
       <Card className="gap-0 overflow-hidden py-0">
+        <div className="flex flex-col gap-2 border-b p-3 sm:flex-row sm:items-center">
+          <div className="relative flex-1 sm:max-w-sm">
+            <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              aria-label={t('Cari pengguna')}
+              placeholder={
+                listing?.supports_phone
+                  ? t('Cari nama, email, username, atau telepon…')
+                  : listing?.supports_username
+                    ? t('Cari nama, email, atau username…')
+                    : t('Cari nama atau email…')
+              }
+              className="pl-9"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+          <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+            {filtered && (
+              <Button variant="ghost" size="sm" onClick={reset}>
+                <XIcon data-icon="inline-start" />
+                {t('Hapus filter')}
+              </Button>
+            )}
+            {listing?.supports_status && (
+              <SearchSelect
+                ariaLabel={t('Filter status')}
+                className="w-full sm:w-40"
+                value={status}
+                onChange={(v) => showOnly(v as '' | 'active' | 'inactive')}
+                options={[
+                  { value: '', label: t('Semua status') },
+                  { value: 'active', label: t('Aktif') },
+                  { value: 'inactive', label: t('Nonaktif') },
+                ]}
+              />
+            )}
+            <SearchSelect
+              ariaLabel={t('Filter peran')}
+              className="w-full sm:w-48"
+              searchPlaceholder={t('Cari peran…')}
+              value={role}
+              onChange={(v) => {
+                setRole(v);
+                setPage(1);
+              }}
+              options={[
+                { value: '', label: t('Semua peran') },
+                ...(listing?.roles.map((r) => ({ value: String(r.id), label: r.name })) ?? []),
+              ]}
+            />
+          </div>
+        </div>
         <Table>
-          <TableHeader>
+          <TableHeader className="bg-muted/50">
             <TableRow>
-              <TableHead>{t('Pengguna')}</TableHead>
+              <TableHead className="pl-4">{t('Pengguna')}</TableHead>
+              <TableHead className="hidden md:table-cell">{t('Kontak')}</TableHead>
               <TableHead>{t('Peran')}</TableHead>
               {listing?.supports_status && <TableHead>{t('Status')}</TableHead>}
+              {activityShown && (
+                <TableHead className="hidden lg:table-cell">{t('Terakhir masuk')}</TableHead>
+              )}
               <TableHead className="w-16">
                 <span className="sr-only">{t('Aksi')}</span>
               </TableHead>
             </TableRow>
           </TableHeader>
-          <TableBody>
+          <TableBody className={cn(loading && listing && 'opacity-60')}>
             {loading && !listing
               ? Array.from({ length: 4 }).map((_, i) => (
                   <TableRow key={i}>
-                    <TableCell colSpan={4}>
-                      <Skeleton className="h-9 w-full" />
+                    <TableCell colSpan={columns}>
+                      <Skeleton className="h-10 w-full" />
                     </TableCell>
                   </TableRow>
                 ))
               : listing?.data.map((user) => (
                   <TableRow key={user.id}>
-                    <TableCell>
+                    <TableCell className="py-3 pl-4">
                       <div className="flex items-center gap-3">
-                        <UserAvatar user={user} className="size-8" />
-                        <div className="grid min-w-0 leading-tight">
-                          <span className="truncate font-medium">{user.name}</span>
-                          <span className="truncate text-xs text-muted-foreground">
-                            {user.username ? `${user.username} · ` : ''}
+                        <span className="relative shrink-0">
+                          <UserAvatar user={user} className={cn('size-10', tintOf(user.name))} />
+                          {user.online && (
+                            <span className="absolute right-0 bottom-0 size-3 rounded-full bg-emerald-500 ring-2 ring-card">
+                              <span className="sr-only">{t('Sedang aktif')}</span>
+                            </span>
+                          )}
+                        </span>
+                        <div className="grid min-w-0 gap-0.5 leading-tight">
+                          <span className="flex items-center gap-2">
+                            <span className="truncate font-medium">{user.name}</span>
+                            {user.id === currentUserId && (
+                              <Badge variant="outline">{t('Anda')}</Badge>
+                            )}
+                          </span>
+                          {user.username && (
+                            <span className="truncate text-xs text-muted-foreground">
+                              @{user.username}
+                            </span>
+                          )}
+                          <span className="truncate text-xs text-muted-foreground md:hidden">
                             {user.email}
                           </span>
                         </div>
                       </div>
                     </TableCell>
+                    <TableCell className="hidden md:table-cell">
+                      <div className="flex flex-col gap-1 text-sm">
+                        <a href={`mailto:${user.email}`} className="flex items-center gap-2 hover:underline">
+                          <MailIcon className="size-3.5 shrink-0 text-muted-foreground" />
+                          {user.email}
+                        </a>
+                        {listing.supports_phone && (
+                          <span className="flex items-center gap-2 text-muted-foreground">
+                            <PhoneIcon className="size-3.5 shrink-0" />
+                            {user.phone || '—'}
+                          </span>
+                        )}
+                      </div>
+                    </TableCell>
                     <TableCell>
                       <div className="flex flex-wrap gap-1">
                         {user.roles.length === 0 && (
-                          <span className="text-sm text-muted-foreground">-</span>
+                          <span className="text-sm text-muted-foreground">{t('Tanpa peran')}</span>
                         )}
                         {user.roles.map((r) => (
-                          <Badge key={r.id} variant="secondary">
-                            {r.name}
-                          </Badge>
+                          <RoleBadge key={r.id} role={r} />
                         ))}
                       </div>
                     </TableCell>
@@ -414,8 +577,14 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
                           variant="outline"
                           className={user.status === 'inactive' ? INACTIVE_BADGE : ACTIVE_BADGE}
                         >
+                          <span className="size-1.5 rounded-full bg-current" />
                           {user.status === 'inactive' ? t('Nonaktif') : t('Aktif')}
                         </Badge>
+                      </TableCell>
+                    )}
+                    {activityShown && (
+                      <TableCell className="hidden lg:table-cell">
+                        <LastSeen user={user} />
                       </TableCell>
                     )}
                     <TableCell>
@@ -479,32 +648,56 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
                   </TableRow>
                 ))}
             {listing && listing.data.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={4} className="py-10 text-center text-muted-foreground">
-                  {t('Tidak ada pengguna yang cocok.')}
+              <TableRow className="hover:bg-transparent">
+                <TableCell colSpan={columns} className="py-12">
+                  <div className="flex flex-col items-center gap-2 text-center">
+                    <span className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                      <UsersRoundIcon className="size-5" />
+                    </span>
+                    <p className="text-sm font-medium">{t('Tidak ada pengguna yang cocok.')}</p>
+                    {filtered && (
+                      <Button variant="outline" size="sm" onClick={reset}>
+                        {t('Hapus filter')}
+                      </Button>
+                    )}
+                  </div>
                 </TableCell>
               </TableRow>
             )}
           </TableBody>
         </Table>
-      </Card>
-
-      {meta && meta.last_page > 1 && (
-        <div className="flex items-center justify-between text-sm text-muted-foreground">
-          <span>{t('{n} pengguna', { n: meta.total })}</span>
-          <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>
-              {t('Sebelumnya')}
-            </Button>
-            <span>
-              {meta.page} / {meta.last_page}
+        {meta && meta.total > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-3 text-sm">
+            <span className="text-muted-foreground">
+              {t('Menampilkan {dari}-{sampai} dari {total}', {
+                dari: (meta.page - 1) * meta.per_page + 1,
+                sampai: (meta.page - 1) * meta.per_page + (listing?.data.length ?? 0),
+                total: meta.total,
+              })}
             </span>
-            <Button variant="outline" size="sm" disabled={page >= meta.last_page} onClick={() => setPage(page + 1)}>
-              {t('Berikutnya')}
-            </Button>
+            {meta.last_page > 1 && (
+              <div className="flex items-center gap-2">
+                <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>
+                  <ChevronLeftIcon data-icon="inline-start" />
+                  {t('Sebelumnya')}
+                </Button>
+                <span className="tabular-nums">
+                  {meta.page} / {meta.last_page}
+                </span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={page >= meta.last_page}
+                  onClick={() => setPage(page + 1)}
+                >
+                  {t('Berikutnya')}
+                  <ChevronRightIcon data-icon="inline-end" />
+                </Button>
+              </div>
+            )}
           </div>
-        </div>
-      )}
+        )}
+      </Card>
 
       <FormDrawer
         open={form !== null}
@@ -529,7 +722,7 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
           <>
             {error('user') && <FieldError>{error('user')}</FieldError>}
             {form.part !== 'roles' && (
-              <>
+              <div className="grid items-start gap-4 sm:grid-cols-2">
                 <Field data-invalid={!!error('name')}>
                   <FieldLabel htmlFor="u-name">{t('Nama')}</FieldLabel>
                   <Input
@@ -559,6 +752,7 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
                       autoComplete="off"
                       spellCheck={false}
                       maxLength={40}
+                      placeholder={form.id ? undefined : t('Otomatis dari email')}
                       value={form.username}
                       aria-invalid={!!error('username')}
                       onChange={(e) =>
@@ -568,7 +762,24 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
                     {error('username') && <FieldError>{error('username')}</FieldError>}
                   </Field>
                 )}
-              </>
+                {listing?.supports_phone && (
+                  <Field data-invalid={!!error('phone')}>
+                    <FieldLabel htmlFor="u-phone">{t('Nomor telepon')}</FieldLabel>
+                    <Input
+                      id="u-phone"
+                      type="tel"
+                      inputMode="tel"
+                      autoComplete="off"
+                      maxLength={30}
+                      placeholder="0812 3456 7890"
+                      value={form.phone}
+                      aria-invalid={!!error('phone')}
+                      onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                    />
+                    {error('phone') && <FieldError>{error('phone')}</FieldError>}
+                  </Field>
+                )}
+              </div>
             )}
             {form.part !== 'profile' && (
             <Field data-invalid={!!error('roles')}>
@@ -609,18 +820,21 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
       </FormDrawer>
 
       <Dialog open={viewing !== null} onOpenChange={(open) => !open && setViewing(null)}>
-        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-4xl">
-          <DialogHeader>
-            <DialogTitle>{t('Sesi & riwayat login')}</DialogTitle>
-            <DialogDescription>
-              {viewing?.name} · {viewing?.email}
-            </DialogDescription>
+        <DialogContent className="flex max-h-[88vh] flex-col gap-0 p-0 sm:max-w-4xl">
+          <DialogHeader className="flex-row items-center gap-3 border-b p-4 pr-12 text-left">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+              <HistoryIcon className="size-5" />
+            </span>
+            <div className="flex min-w-0 flex-col gap-1">
+              <DialogTitle>{t('Sesi & riwayat login')}</DialogTitle>
+              <DialogDescription className="truncate">
+                {viewing?.name} · {viewing?.email}
+              </DialogDescription>
+            </div>
           </DialogHeader>
-          {history === null ? (
-            <Skeleton className="h-40 w-full" />
-          ) : (
-            <LoginHistory {...history} />
-          )}
+          <div className="min-h-0 flex-1 overflow-y-auto p-4">
+            {history === null ? <LoginHistorySkeleton /> : <LoginHistory {...history} />}
+          </div>
         </DialogContent>
       </Dialog>
 

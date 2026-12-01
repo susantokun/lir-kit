@@ -29,6 +29,7 @@ type Mail = {
   username: string;
   from_address: string;
   from_name: string;
+  cc?: string;
   has_password: boolean;
 };
 
@@ -200,6 +201,21 @@ export function MailSettingsCard() {
                   value={form.from_name}
                   onChange={(e) => set('from_name', e.target.value)}
                 />
+              </Field>
+              <Field className="2xl:col-span-2">
+                <FieldLabel htmlFor="mail-cc">{t('CC email')}</FieldLabel>
+                <Input
+                  id="mail-cc"
+                  autoComplete="off"
+                  placeholder="arsip@perusahaan.co.id, admin@perusahaan.co.id"
+                  value={form.cc ?? ''}
+                  onChange={(e) => set('cc', e.target.value)}
+                />
+                <p className="text-xs text-muted-foreground">
+                  {t(
+                    'Menerima salinan email aplikasi, paling banyak 10 alamat, dipisah koma. Kode masuk, undangan, atur ulang kata sandi, dan verifikasi email tidak pernah disalin.',
+                  )}
+                </p>
               </Field>
             </div>
 
