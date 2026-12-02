@@ -328,7 +328,7 @@ Uji manual: login kata sandi tetap jalan, email uji terkirim, akun nonaktif teta
 
 ## C. Proyek baru dengan teams
 
-Untuk SaaS yang pelanggannya berupa tim: starter kit React Laravel dengan **teams**. Sudah diuji pada Laravel 13 (Fortify, tanpa passkeys). Passkeys dan hapus akun bawaan perlu perhatian sendiri (lihat C3).
+Untuk SaaS yang pelanggannya berupa tim: starter kit React Laravel dengan **teams**. Sudah diuji pada Laravel 13 (Fortify). Passkeys bawaan starter **tidak didukung** halaman lir-kit: lepas dulu di C6, atau pertahankan halaman Keamanan bawaan (jalur ini belum diuji). Hapus akun dipertahankan (C3).
 
 ### C0. Yang perlu diputuskan dulu
 
@@ -337,6 +337,7 @@ Untuk SaaS yang pelanggannya berupa tim: starter kit React Laravel dengan **team
 | Bagian yang dipasang | `otp,mail,menu,audit,site,design,locale,sessions`. **`access` dimatikan**: anggota dan peran tim sudah diurus teams, sedangkan layar Pengguna kit menampilkan **semua** akun, dan hapus atau ubah di sana mengenai akunnya, bukan keanggotaan tim |
 | Pengaturan kit | Email pengirim, metode masuk, template email, situs, desain, dan log audit berlaku untuk **seluruh aplikasi**. Beri `lir-kit.manage` hanya kepada pemilik platform, jangan kepada admin pelanggan |
 | `tenant_resolver` | Biarkan kosong: satu susunan menu untuk semua tim |
+| Passkeys | Halaman masuk, konfirmasi kata sandi, dan keamanan versi lir-kit tidak memuatnya. Bila `laravel new` Anda memilih passkeys, lepas di C6. Memilih **tanpa passkeys** saat `laravel new` membuat C6 tidak perlu |
 
 ### C1. shadcn Base UI
 
@@ -346,7 +347,7 @@ Seperti A0 langkah 1 dan 2, tambah komponen yang dipakai halaman tim:
 npx shadcn@latest add label select toggle toggle-group --overwrite
 ```
 
-**Jangan** ikuti daftar hapus di A0 dulu; lihat C6.
+**Jangan** ikuti daftar hapus di A0 dulu; lihat C7. Bila shadcn memakai pnpm padahal proyek Anda memakai npm, ikuti catatan di A0.
 
 ### C2. Pasang tanpa menimpa
 
@@ -371,7 +372,7 @@ Salin dari `vendor/susantokun/lir-kit/stubs/starter/js`, menimpa milik proyek:
 Lalu:
 
 1. **`pages/auth/login.tsx`**: terima prop `teamInvitation`, tampilkan `<TeamInvitationAlert invitation={teamInvitation} action="Log in" />`, dan ganti teks "hubungi administrator" dengan tautan `/register` (bawa `?invitation=` bila ada).
-2. **`pages/settings/profile.tsx`**: tambahkan `<DeleteUser />` (`@/components/delete-user`) di bagian bawah. Bila memakai passkeys, pertahankan juga halaman Keamanan bawaan untuk mengelolanya.
+2. **`pages/settings/profile.tsx`**: tambahkan `<DeleteUser />` (`@/components/delete-user`) di bagian bawah. Halaman Keamanan versi kit tidak punya passkeys; lihat C6.
 3. **`layouts/auth-layout.tsx`** (dipakai halaman Daftar): bungkus isinya dengan `AuthSplitLayout` dari `@/lir-kit/layouts/auth-split-layout`, dengan judul dan deskripsi di atas `children`.
 4. **`app.tsx`**: seperti A2 (`layout` satu baris, `delay={0}`).
 5. **`pages/dashboard.tsx`**: bungkus dengan `<AppLayout title="Dashboard">`, pertahankan `PendingInvitationsModal`.
@@ -457,15 +458,42 @@ Lalu isi `LIR_PLATFORM_OWNERS=anda@perusahaan.co.id` di `.env`. `HasLirRoles` da
 
 Sisanya: `@import './lir-kit-starter.css';`, `APP_LOCALE=id`, dan jadwal `lir-kit:audit-verify` di `routes/console.php` (berkas itu sudah mengimpor `Schedule`; jangan impor dua kali).
 
-### C6. Bersihkan komponen lama
+### C6. Lepas passkeys (hanya bila starter Anda memuatnya)
 
-Setelah C3 dan C4, hapus **hanya** berkas yang sudah tidak diimpor. Pada uji coba, yang tersisa tanpa pengimpor: `components/app-*.tsx`, `appearance-tabs`, `breadcrumbs`, `manage-two-factor`, `two-factor-*`, `nav-*`, `user-info`, `user-menu-content`,
+Kerjakan setelah C3, sebelum C7. Pada uji coba, tabel passkeys masih kosong. **Bila sudah ada passkey terdaftar, pengguna yang memakainya tidak bisa masuk dengan passkey lagi**: pastikan mereka punya kata sandi atau kode email.
+
+1. `config/fortify.php`: hapus `Features::passkeys([...])` dari `features`, entri `'passkeys' => 'passkeys'` dari `limiters`, dan blok pengaturan `'passkeys' => [...]`.
+2. `app/Models/User.php`: hapus `PasskeyUser` dari `implements`, trait `PasskeyAuthenticatable`, dan kedua `use`-nya.
+3. `app/Providers/FortifyServiceProvider.php`: hapus binding `PasskeyLoginResponseContract`, limiter `passkeys`, dan impor yang terkait. Hapus `app/Http/Responses/PasskeyLoginResponse.php`.
+4. `routes/settings.php`: hapus rute `.well-known/passkey-endpoints`.
+5. `app/Http/Controllers/Settings/SecurityController.php`: hapus prop `canManagePasskeys` dan `passkeys`. Halaman Keamanan versi kit tidak memakainya.
+6. Tes: hapus `Features::passkeys` dan pernyataan `canManagePasskeys` di `tests/Feature/Settings/SecurityTest.php`, serta tes `passkey login response` di `tests/Feature/Auth/AuthenticationTest.php`.
+7. Frontend: hapus `components/{manage-passkeys,passkey-item,passkey-register,passkey-verify}.tsx` dan tipe `Passkey` di `types/auth.ts`, lalu `npm uninstall @laravel/passkeys`.
+8. Tabel: hapus migrasi `create_passkeys_table`. Pada database yang sudah dimigrasi, hapus juga tabelnya (di proyek baru yang masih kosong: `Schema::dropIfExists('passkeys')` lewat tinker, dan hapus barisnya dari tabel `migrations`).
+9. Buat ulang berkas Wayfinder yang masih memuat rute passkey, karena berkas itu tidak dilacak git:
+
+```powershell
+Remove-Item -Recurse resources/js/actions, resources/js/routes
+```
+
+```powershell
+php artisan wayfinder:generate --with-form
+```
+
+Pastikan `php artisan route:list` tidak lagi menampilkan rute passkey, dan pencarian "passkey" di `app`, `config`, `routes`, `tests`, dan `resources/js` kosong.
+
+### C7. Bersihkan komponen lama
+
+Setelah C3, C4, dan C6, hapus **hanya** berkas yang sudah tidak diimpor. Pada uji coba, yang tersisa tanpa pengimpor: `components/app-*.tsx`, `appearance-tabs`, `breadcrumbs`, `manage-two-factor`, `two-factor-*`, `nav-*`, `user-info`, `user-menu-content`,
 folder `layouts/app`, `layouts/settings`, `layouts/auth`, `components/ui/{navigation-menu,icon,input-otp}`, dan hooks `use-two-factor-auth`, `use-clipboard`, `use-mobile-navigation`, `use-current-url`.
+Shadcn juga menambahkan `hooks/use-mobile.ts` di samping `use-mobile.tsx` milik starter; keduanya mengekspor `useIsMobile`, jadi hapus salah satunya (uji coba mempertahankan `.tsx`).
 Periksa dengan pencarian di proyek Anda sebelum menghapus, lalu pastikan tidak ada lagi impor Radix atau `asChild`.
 
-### C7. Verifikasi
+### C8. Verifikasi
 
-Jalankan perintah A11 (starter Laravel memakai Pest). Lalu coba di browser: daftar dan verifikasi email, masuk dengan kata sandi dan dengan kode, buat tim, pindah tim, buka halaman edit tim, undang anggota, terima undangan dari akun kedua, dan pastikan akun kedua mendapat **403** di `/settings/mail`.
+Jalankan perintah A11 (starter Laravel memakai Pest). Lalu coba di browser: daftar dan verifikasi email, masuk dengan kata sandi dan dengan kode, buat tim, pindah tim, buka halaman edit tim, undang anggota, ubah perannya, keluarkan, undang lagi dan terima dari akun kedua, keluar dari tim, hapus tim, buka halaman Keamanan (konfirmasi kata sandi dulu), dan pastikan akun kedua mendapat **403** di `/settings/mail`.
+
+Bila Anda membuat akun uji dengan factory, ingat bahwa factory starter sudah membuat satu tim pribadi; memanggil `CreateTeam` lagi menghasilkan tim pribadi kedua.
 
 Halaman tim, daftar, dan hapus akun berasal dari starter Laravel, jadi tetap berbahasa Inggris sampai Anda terjemahkan.
 
