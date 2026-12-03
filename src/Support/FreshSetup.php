@@ -1,0 +1,200 @@
+<?php
+
+namespace Lir\Kit\Support;
+
+use Illuminate\Filesystem\Filesystem;
+
+/**
+ * Turns a plain, new Laravel application (created without a starter kit) into an Inertia + React + shadcn (Base UI)
+ * application with Fortify, ready for the kit. Used by `lir-kit:install --fresh`. Everything here only reads or
+ * rewrites files and text; the command runs Composer, npm and artisan.
+ */
+final class FreshSetup
+{
+    /**
+     * Packages the frontend needs. They replace whatever version the plain application listed.
+     *
+     * @var array<string, string>
+     */
+    public const PACKAGES = [
+        '@base-ui/react' => '^1.9.0',
+        '@inertiajs/react' => '^3.0.0',
+        '@tailwindcss/vite' => '^4.1.11',
+        '@types/node' => '^22.13.5',
+        '@types/react' => '^19.2.0',
+        '@types/react-dom' => '^19.2.0',
+        '@vitejs/plugin-react' => '^6.1.1',
+        'class-variance-authority' => '^0.7.1',
+        'clsx' => '^2.1.1',
+        'laravel-vite-plugin' => '^3.1',
+        'lucide-react' => '^1.72.0',
+        'react' => '^19.2.0',
+        'react-dom' => '^19.2.0',
+        'shadcn' => '^4.23.0',
+        'tailwind-merge' => '^3.0.1',
+        'tailwindcss' => '^4.1.11',
+        'tw-animate-css' => '^1.4.0',
+        'typescript' => '^5.7.2',
+        'vite' => '^8.0.0',
+    ];
+
+    /**
+     * Files of the plain application that the new setup replaces.
+     *
+     * @var list<string>
+     */
+    private const LEFTOVERS = [
+        'vite.config.js',
+        'resources/js/app.js',
+        'resources/js/bootstrap.js',
+        'resources/views/welcome.blade.php',
+        'tests/Feature/ExampleTest.php',
+    ];
+
+    /**
+     * Why this application cannot be set up; empty when it looks untouched.
+     *
+     * @return list<string>
+     */
+    public static function problems(string $basePath, string $laravelVersion): array
+    {
+        $problems = [];
+
+        if (version_compare($laravelVersion, '12.0.0', '<')) {
+            $problems[] = "Butuh Laravel 12 atau lebih baru (terpasang {$laravelVersion}).";
+        }
+
+        if (! is_file("{$basePath}/package.json")) {
+            $problems[] = 'package.json tidak ada.';
+        }
+
+        if (is_file("{$basePath}/resources/js/app.tsx")) {
+            $problems[] = 'resources/js/app.tsx sudah ada: aplikasi ini sudah punya frontend React.';
+        }
+
+        if (is_file("{$basePath}/app/Providers/FortifyServiceProvider.php")) {
+            $problems[] = 'Fortify sudah dipasang di aplikasi ini.';
+        }
+
+        $routes = is_file("{$basePath}/routes/web.php") ? (string) file_get_contents("{$basePath}/routes/web.php") : '';
+
+        if (substr_count($routes, 'Route::') !== 1 || ! str_contains($routes, "view('welcome')")) {
+            $problems[] = 'routes/web.php sudah diubah dari bawaan Laravel.';
+        }
+
+        return $problems;
+    }
+
+    /**
+     * Copies stubs/fresh over the application.
+     *
+     * @param  list<string>  $except  files to leave for later, relative to the application
+     * @return list<string> the files written, relative to the application
+     */
+    public static function copyStubs(Filesystem $files, string $basePath, array $except = []): array
+    {
+        $source = dirname(__DIR__, 2).'/stubs/fresh';
+        $written = [];
+
+        foreach ($files->allFiles($source, true) as $file) {
+            $relative = str_replace('\\', '/', $file->getRelativePathname());
+            $target = "{$basePath}/{$relative}";
+
+            if (in_array($relative, $except, true)) {
+                continue;
+            }
+
+            $files->ensureDirectoryExists(dirname($target));
+            $files->copy($file->getPathname(), $target);
+            $written[] = $relative;
+        }
+
+        return $written;
+    }
+
+    public static function removeLeftovers(Filesystem $files, string $basePath): void
+    {
+        foreach (self::LEFTOVERS as $file) {
+            $files->delete("{$basePath}/{$file}");
+        }
+
+        // Passkeys are not part of the kit's pages.
+        $files->delete($files->glob("{$basePath}/database/migrations/*_create_passkeys_table.php"));
+    }
+
+    public static function packageJson(string $contents): string
+    {
+        $package = json_decode($contents, true, 512, JSON_THROW_ON_ERROR);
+
+        foreach (['dependencies', 'devDependencies'] as $group) {
+            $package[$group] = array_diff_key($package[$group] ?? [], self::PACKAGES, ['axios' => true]);
+        }
+
+        $package['dependencies'] = array_merge($package['dependencies'], self::PACKAGES);
+        ksort($package['dependencies']);
+        $package['scripts'] = array_merge($package['scripts'] ?? [], ['types:check' => 'tsc --noEmit']);
+
+        return json_encode($package, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)."\n";
+    }
+
+    /**
+     * Passkeys off, email verification on, and home on the dashboard.
+     */
+    public static function fortifyConfig(string $contents): string
+    {
+        $contents = (string) preg_replace('/\R[ \t]*Features::passkeys\(\[.*?\]\),/s', '', $contents);
+        $contents = (string) preg_replace("/\R[ \t]*'passkeys' => 'passkeys',/", '', $contents);
+        $contents = str_replace('// Features::emailVerification(),', 'Features::emailVerification(),', $contents);
+
+        return (string) preg_replace("/'home' => '[^']*',/", "'home' => '/dashboard',", $contents);
+    }
+
+    /**
+     * bootstrap/app.php with the Inertia middleware in the web group; null when its shape is not recognised.
+     */
+    public static function bootstrapApp(string $contents): ?string
+    {
+        if (str_contains($contents, 'HandleInertiaRequests')) {
+            return $contents;
+        }
+
+        $patched = (string) preg_replace(
+            '/(->withMiddleware\(function \(Middleware \$middleware\)(?:: void)? \{\R)[ \t]*\/\/\R/',
+            "$1        \$middleware->web(append: [\\App\\Http\\Middleware\\HandleInertiaRequests::class]);\n",
+            $contents,
+            1,
+            $count,
+        );
+
+        return $count === 1 ? $patched : null;
+    }
+
+    /**
+     * Kit config: land on the dashboard, and let the permissions of kit roles open the Gates (Superadmin: all).
+     */
+    public static function kitConfig(string $contents): string
+    {
+        return str_replace(
+            ["env('LIR_REGISTER_GATE', false)", "'redirect_after_login' => '/',"],
+            ["env('LIR_REGISTER_GATE', true)", "'redirect_after_login' => '/dashboard',"],
+            $contents,
+        );
+    }
+
+    /**
+     * The starter menu without its example report page, which a new application does not have.
+     */
+    public static function navigation(string $contents): string
+    {
+        return (string) preg_replace(
+            ["/\R[^\r\n]*href: '\/reports'[^\r\n]*/", "/\R[ \t]*'\/reports': '[^']*',/", "/\R[ \t]*FileTextIcon,/"],
+            '',
+            $contents,
+        );
+    }
+
+    public static function env(string $contents): string
+    {
+        return (string) preg_replace('/^APP_LOCALE=.*?(\r?)$/m', 'APP_LOCALE=id$1', $contents);
+    }
+}

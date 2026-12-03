@@ -1,0 +1,144 @@
+<?php
+
+use Illuminate\Filesystem\Filesystem;
+use Lir\Kit\Support\FreshSetup;
+
+function plainApp(array $files = []): string
+{
+    $path = sys_get_temp_dir().'/lir-kit-fresh-'.bin2hex(random_bytes(6));
+    $defaults = [
+        'routes/web.php' => "<?php\n\nuse Illuminate\\Support\\Facades\\Route;\n\nRoute::get('/', function () {\n    return view('welcome');\n});\n",
+        'package.json' => json_encode(['private' => true, 'devDependencies' => ['vite' => '^7.0.0', 'axios' => '^1.0.0', 'concurrently' => '^9.0.0']]),
+        'app/Models/User.php' => '<?php',
+        'resources/js/app.js' => '',
+        'resources/js/bootstrap.js' => '',
+        'resources/views/welcome.blade.php' => '',
+        'vite.config.js' => '',
+        'tests/Feature/ExampleTest.php' => '<?php',
+        'database/migrations/2026_01_01_000000_create_passkeys_table.php' => '<?php',
+    ];
+
+    foreach (array_merge($defaults, $files) as $name => $contents) {
+        if ($contents === null) {
+            continue;
+        }
+
+        (new Filesystem)->ensureDirectoryExists(dirname("{$path}/{$name}"));
+        file_put_contents("{$path}/{$name}", $contents);
+    }
+
+    return $path;
+}
+
+afterEach(function () {
+    foreach (glob(sys_get_temp_dir().'/lir-kit-fresh-*') as $path) {
+        (new Filesystem)->deleteDirectory($path);
+    }
+});
+
+it('accepts a plain new Laravel application', function () {
+    expect(FreshSetup::problems(plainApp(), '13.0.0'))->toBe([]);
+});
+
+it('refuses an application that already has its own work', function (array $files, string $version) {
+    expect(FreshSetup::problems(plainApp($files), $version))->not->toBe([]);
+})->with([
+    'old Laravel' => [[], '11.9.0'],
+    'a React frontend' => [['resources/js/app.tsx' => ''], '13.0.0'],
+    'Fortify already set up' => [['app/Providers/FortifyServiceProvider.php' => '<?php'], '13.0.0'],
+    'its own routes' => [['routes/web.php' => "<?php\nRoute::get('/', fn () => view('welcome'));\nRoute::get('/laporan', fn () => 1);\n"], '13.0.0'],
+    'no welcome route' => [['routes/web.php' => "<?php\nRoute::get('/', fn () => 'home');\n"], '13.0.0'],
+    'no package.json' => [['package.json' => null], '13.0.0'],
+]);
+
+it('writes the stubs and removes what the plain application no longer needs', function () {
+    $path = plainApp();
+
+    $written = FreshSetup::copyStubs(new Filesystem, $path);
+    FreshSetup::removeLeftovers(new Filesystem, $path);
+
+    expect($written)->toContain('vite.config.ts', 'resources/js/app.tsx', 'routes/web.php', 'app/Models/User.php')
+        ->and(file_get_contents("{$path}/routes/web.php"))->toContain('lir-kit-pages.php')
+        ->and(file_exists("{$path}/vite.config.js"))->toBeFalse()
+        ->and(file_exists("{$path}/resources/js/app.js"))->toBeFalse()
+        ->and(file_exists("{$path}/resources/js/bootstrap.js"))->toBeFalse()
+        ->and(file_exists("{$path}/resources/views/welcome.blade.php"))->toBeFalse()
+        ->and(file_exists("{$path}/tests/Feature/ExampleTest.php"))->toBeFalse()
+        ->and(glob("{$path}/database/migrations/*passkeys*"))->toBe([]);
+});
+
+it('sets the frontend packages without Radix and keeps the rest of package.json', function () {
+    $json = FreshSetup::packageJson(json_encode(['private' => true, 'devDependencies' => ['vite' => '^7.0.0', 'axios' => '^1.0.0', 'concurrently' => '^9.0.0']]));
+    $package = json_decode($json, true);
+    $all = $package['dependencies'] + $package['devDependencies'];
+
+    expect($all)->toHaveKeys(['react', '@inertiajs/react', '@base-ui/react', 'tailwindcss', 'typescript'])
+        ->and($all['vite'])->toBe('^8.0.0')
+        ->and($package['devDependencies'])->toBe(['concurrently' => '^9.0.0'])
+        ->and($package['scripts']['types:check'])->toBe('tsc --noEmit')
+        ->and($json)->not->toContain('radix');
+});
+
+it('turns passkeys off and email verification on in the Fortify config', function () {
+    $config = <<<'PHP'
+    <?php
+    return [
+        'home' => '/home',
+        'limiters' => [
+            'login' => 'login',
+            'passkeys' => 'passkeys',
+        ],
+        'passkeys' => [
+            'timeout' => 60000,
+        ],
+        'features' => [
+            Features::registration(),
+            // Features::emailVerification(),
+            Features::passkeys([
+                'confirmPassword' => true,
+            ]),
+        ],
+    ];
+    PHP;
+
+    expect(FreshSetup::fortifyConfig($config))
+        ->not->toContain('Features::passkeys')
+        ->not->toContain("'passkeys' => 'passkeys'")
+        ->toContain("'home' => '/dashboard'")
+        ->toContain("\n        Features::emailVerification(),")
+        ->not->toContain('// Features::emailVerification');
+});
+
+it('adds the Inertia middleware to the web group once', function () {
+    $app = "<?php\n    ->withMiddleware(function (Middleware \$middleware): void {\n        //\n    })\n";
+    $patched = FreshSetup::bootstrapApp($app);
+
+    expect($patched)->toContain('HandleInertiaRequests::class')
+        ->and(FreshSetup::bootstrapApp($patched))->toBe($patched)
+        ->and(FreshSetup::bootstrapApp('<?php return null;'))->toBeNull();
+});
+
+it('points the kit at the dashboard and lets kit roles open the Gates', function () {
+    $config = "<?php\nreturn [\n    'register_gate' => env('LIR_REGISTER_GATE', false),\n    'redirect_after_login' => '/',\n];\n";
+
+    expect(FreshSetup::kitConfig($config))->toContain("'register_gate' => env('LIR_REGISTER_GATE', true),")
+        ->toContain("'redirect_after_login' => '/dashboard',");
+});
+
+it('takes the demo report page out of the starter menu', function () {
+    $nav = FreshSetup::navigation(file_get_contents(dirname(__DIR__).'/stubs/starter/js/config/nav.ts'));
+
+    expect($nav)->not->toContain('/reports')->not->toContain('FileTextIcon')->toContain("href: '/dashboard'");
+});
+
+it('sets the language of a new application to Indonesian', function () {
+    expect(FreshSetup::env("APP_NAME=A\nAPP_LOCALE=en\n"))->toContain("APP_LOCALE=id\n");
+});
+
+it('stops before running anything on an application that is not plain', function () {
+    Illuminate\Support\Facades\Process::fake();
+
+    $this->artisan('lir-kit:install', ['--fresh' => true, '--no-interaction' => true])->assertFailed();
+
+    Illuminate\Support\Facades\Process::assertNothingRan();
+});

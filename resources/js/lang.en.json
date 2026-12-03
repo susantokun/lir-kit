@@ -638,5 +638,13 @@
     "Konfirmasi kata sandi": "Confirm password",
     "Halaman ini dilindungi. Masukkan kata sandi Anda untuk melanjutkan.": "This page is protected. Enter your password to continue.",
     "Kembali ke dashboard": "Back to dashboard",
-    "Lupa kata sandi? Keluar lalu atur ulang": "Forgot your password? Sign out and reset it"
+    "Lupa kata sandi? Keluar lalu atur ulang": "Forgot your password? Sign out and reset it",
+    "Belum punya akun?": "No account yet?",
+    "Daftar": "Register",
+    "Buat akun": "Create an account",
+    "Isi data di bawah untuk membuat akun.": "Fill in the details below to create an account.",
+    "Ulangi kata sandi": "Repeat password",
+    "Sudah punya akun?": "Already have an account?",
+    "Selamat datang": "Welcome",
+    "Masuk dengan akun Anda.": "Sign in with your account."
 }

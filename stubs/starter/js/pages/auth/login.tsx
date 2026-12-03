@@ -42,6 +42,8 @@ type Props = {
   ssoConflict?: SsoProps['ssoConflict'];
   /** Also from LirKit::loginProps(): usernames are on, so the first field takes either. */
   usernameLogin?: boolean;
+  /** Optional: shows a link to create an account (set it when your app has registration). */
+  canRegister?: boolean;
   /** Optional: shows a box with a demo account and a button that fills the form (the kit's playground uses it). */
   demo?: { email: string; password: string };
 };
@@ -57,6 +59,7 @@ export default function Login({
   ssoConflict = null,
   usernameLogin = false,
   demo,
+  canRegister = false,
 }: Props) {
   const form = useForm({ email: '', password: '', takeover: false });
   const { status, notice } = usePage<{
@@ -90,7 +93,9 @@ export default function Login({
               ? t(
                   'Masukkan email Anda, lalu kami kirim kode masuk sekali pakai. Tanpa kata sandi.',
                 )
-              : t('Masuk dengan akun yang diberikan administrator Anda.')}
+              : canRegister
+                ? t('Masuk dengan akun Anda.')
+                : t('Masuk dengan akun yang diberikan administrator Anda.')}
           </p>
         </div>
 
@@ -247,7 +252,16 @@ export default function Login({
           className={`border-t pt-5 text-center text-xs text-muted-foreground ${ENTER}`}
           style={enter(260)}
         >
-          {t('Belum punya akun? Hubungi administrator Anda.')}
+          {canRegister ? (
+            <>
+              {t('Belum punya akun?')}{' '}
+              <Link href="/register" className="font-medium text-foreground underline underline-offset-4">
+                {t('Daftar')}
+              </Link>
+            </>
+          ) : (
+            t('Belum punya akun? Hubungi administrator Anda.')
+          )}
         </p>
       </AuthSplitLayout>
       <SessionConflictDialog

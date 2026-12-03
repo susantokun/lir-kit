@@ -5,7 +5,9 @@ namespace Lir\Kit\Console;
 use Illuminate\Console\Command;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Routing\Router;
+use Illuminate\Support\Facades\Process;
 use Lir\Kit\Features;
+use Lir\Kit\Support\FreshSetup;
 use Lir\Kit\Support\StarterSetup;
 use Lir\Kit\Support\ThemeColor;
 
@@ -30,7 +32,9 @@ class InstallCommand extends Command
         {--starter : Terbitkan halaman starter untuk bagian yang dipilih}
         {--no-migrate : Jangan jalankan migrasi}
         {--no-js : Jangan salin komponen React}
-        {--force : Timpa berkas yang sudah ada (komponen dan halaman starter)}';
+        {--force : Timpa berkas yang sudah ada (komponen dan halaman starter)}
+        {--fresh : Siapkan aplikasi Laravel baru tanpa starter kit: Inertia, React, shadcn Base UI, Fortify, dan kit}
+        {--no-steps : Jangan tampilkan daftar langkah manual}';
 
     protected $description = 'Pilih bagian lir-kit yang dipakai, lalu pasang (config, migrasi, komponen, starter).';
 
@@ -62,6 +66,10 @@ class InstallCommand extends Command
             $this->components->error('Warna tidak dikenal. Pilihan: '.implode(', ', array_keys(ThemeColor::PRESETS)).', default, atau kode seperti "#1d4ed8".');
 
             return self::FAILURE;
+        }
+
+        if ($this->option('fresh')) {
+            return $this->fresh($files);
         }
 
         $chosen = $this->chosen();
@@ -109,10 +117,130 @@ class InstallCommand extends Command
             $this->publishStarter($files, $features);
         }
 
-        $this->nextSteps($features);
-        $this->reportFrontendProblems();
+        if (! $this->option('no-steps')) {
+            $this->nextSteps($features);
+            $this->reportFrontendProblems();
+        }
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Sets up a plain, new application from nothing. Refuses anything that already has work of its own, because it
+     * rewrites core files (routes, User model, package.json, Vite config).
+     */
+    private function fresh(Filesystem $files): int
+    {
+        $base = base_path();
+        $problems = FreshSetup::problems($base, $this->laravel->version());
+
+        if ($problems !== []) {
+            $this->components->error('--fresh hanya untuk aplikasi Laravel baru tanpa starter kit:');
+            $this->components->bulletList($problems);
+            $this->line('  Untuk proyek yang sudah berjalan, jalankan tanpa --fresh (docs/PENERAPAN.md bagian B).');
+
+            return self::FAILURE;
+        }
+
+        $this->components->warn('Berkas inti aplikasi akan ditulis ulang. Commit dulu supaya perubahannya bisa ditinjau.');
+
+        if ($this->input->isInteractive() && ! confirm('Lanjutkan?', default: true)) {
+            return self::FAILURE;
+        }
+
+        $only = (string) ($this->option('only') ?? implode(',', array_diff(array_keys(Features::ALL), [Features::LICENSE, Features::SSO])));
+
+        if ($this->option('all')) {
+            $only = implode(',', array_keys(Features::ALL));
+        }
+
+        $php = '"'.PHP_BINARY.'"';
+
+        if (! class_exists(\Laravel\Fortify\Fortify::class) && ! $this->shell('composer require laravel/fortify --no-interaction')) {
+            return self::FAILURE;
+        }
+
+        if (! $this->shell("{$php} artisan fortify:install --no-interaction")) {
+            return self::FAILURE;
+        }
+
+        if (! $this->writeFreshFiles($files, $base)) {
+            return self::FAILURE;
+        }
+
+        $color = ThemeColor::normalize($this->option('color'));
+        $install = "{$php} artisan lir-kit:install --only={$only} --starter --no-steps --no-interaction".($color === null ? '' : " --color=\"{$color}\"");
+
+        foreach ([
+            'npm install',
+            'npx --yes shadcn@latest add '.implode(' ', StarterSetup::COMPONENTS).' --yes --overwrite',
+            $install,
+        ] as $command) {
+            if (! $this->shell($command)) {
+                return self::FAILURE;
+            }
+        }
+
+        $files->put(config_path('lir-kit.php'), FreshSetup::kitConfig($files->get(config_path('lir-kit.php'))));
+        $nav = resource_path('js/config/nav.ts');
+        $files->put($nav, FreshSetup::navigation($files->get($nav)));
+        // Last, because it loads routes/lir-kit-pages.php that the step above publishes.
+        $files->copy(dirname(__DIR__, 2).'/stubs/fresh/routes/web.php', base_path('routes/web.php'));
+
+        if (! $this->shell('npm run build')) {
+            return self::FAILURE;
+        }
+
+        $this->components->info('Aplikasi siap. Langkah berikutnya:');
+        $this->components->bulletList(array_filter([
+            'composer run dev, lalu buka /register dan buat akun Anda.',
+            'Verifikasi email: selama MAIL_MAILER=log, tautannya ada di storage/logs/laravel.log.',
+            str_contains(",{$only},", ',access,')
+                ? 'php artisan lir-kit:grant email-anda  (menjadikan akun Anda Superadmin).'
+                : "Definisikan Gate::define('lir-kit.manage', ...) di AppServiceProvider (tanpa ini pengaturan tertutup).",
+        ]));
+
+        return self::SUCCESS;
+    }
+
+    private function writeFreshFiles(Filesystem $files, string $base): bool
+    {
+        $bootstrap = FreshSetup::bootstrapApp($files->get("{$base}/bootstrap/app.php"));
+
+        if ($bootstrap === null) {
+            $this->components->error('bootstrap/app.php tidak dikenali; tidak ada berkas yang ditulis ulang.');
+
+            return false;
+        }
+
+        FreshSetup::copyStubs($files, $base, except: ['routes/web.php']);
+        FreshSetup::removeLeftovers($files, $base);
+        $files->put("{$base}/bootstrap/app.php", $bootstrap);
+        $files->put("{$base}/package.json", FreshSetup::packageJson($files->get("{$base}/package.json")));
+        $files->put(config_path('fortify.php'), FreshSetup::fortifyConfig($files->get(config_path('fortify.php'))));
+
+        foreach (["{$base}/.env", "{$base}/.env.example"] as $env) {
+            if ($files->exists($env)) {
+                $files->put($env, FreshSetup::env($files->get($env)));
+            }
+        }
+
+        return true;
+    }
+
+    private function shell(string $command): bool
+    {
+        $this->components->info($command);
+        $result = Process::path(base_path())->forever()->run($command, fn (string $type, string $output) => $this->output->write($output));
+
+        if ($result->successful()) {
+            return true;
+        }
+
+        $this->components->error("Perintah gagal: {$command}");
+        $this->line('  Perbaiki penyebabnya, kembalikan proyek ke commit awal, lalu ulangi --fresh.');
+
+        return false;
     }
 
     /**
