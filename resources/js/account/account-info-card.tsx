@@ -26,7 +26,8 @@ export function AccountInfoCard({
   /** The username and phone number go to the kit first; your own form follows when they are accepted. */
   const save = async () => {
     if (await fields.save()) {
-      form[endpoint.method](endpoint.url, { preserveScroll: true });
+      // Fortify validates into a named bag; an app's own controller (default bag) works with it too.
+      form[endpoint.method](endpoint.url, { errorBag: 'updateProfileInformation', preserveScroll: true });
     }
   };
 

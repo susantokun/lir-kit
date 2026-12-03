@@ -25,6 +25,7 @@ export function PasswordCard({
       submitLabel={t('Simpan kata sandi')}
       onSubmit={() =>
         form[endpoint.method](endpoint.url, {
+          errorBag: 'updatePassword',
           preserveScroll: true,
           onSuccess: () => form.reset(),
         })
