@@ -32,6 +32,21 @@ Tambah yang belum ada dengan `npx shadcn@latest add <nama>` (`sidebar` ikut memb
 Paket **`@base-ui/react`** juga wajib (shadcn tidak selalu memasangnya). **shadcn berbasis Radix tidak didukung**, termasuk bawaan starter kit React Laravel:
 ikuti [panduan penerapan](docs/PENERAPAN.md) bagian A, yang sudah diuji pada starter itu. Untuk starter dengan **teams** (SaaS), ikuti bagian C.
 
+## 0. Proyek baru dari nol
+
+Buat aplikasi Laravel **tanpa starter kit**, lalu biarkan kit memasang semuanya: Inertia, React, Tailwind v4, shadcn **Base UI** (tanpa Radix), Fortify (daftar, masuk, lupa kata sandi, verifikasi email, 2FA), dashboard, dan halaman pengaturan.
+
+```bash
+laravel new nama-proyek          # starter kit: no
+cd nama-proyek
+git init && git add -A && git commit -m "Chore: laravel baru"
+composer require susantokun/lir-kit
+php artisan lir-kit:install --fresh
+```
+
+Lalu `composer run dev`, daftar di `/register`, verifikasi email (selama `MAIL_MAILER=log`, tautannya ada di `storage/logs/laravel.log`), dan jadikan diri Anda Superadmin: `php artisan lir-kit:grant email-anda`.
+Rincian dan batasannya ada di [panduan penerapan](docs/PENERAPAN.md) bagian D. Proyek yang sudah berjalan **jangan** memakai `--fresh`.
+
 ## 1. Pasang
 
 Paket ada di Packagist, jadi cukup:

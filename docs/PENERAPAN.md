@@ -19,6 +19,14 @@ Kit punya dua lapis:
 
 ---
 
+## Memilih jalur
+
+| Keadaan | Jalur |
+|---|---|
+| Proyek baru tanpa tim | [D. Proyek baru dari nol](#d-proyek-baru-dari-nol-tanpa-starter-kit): satu perintah |
+| Proyek baru dari starter kit React Laravel | [A](#a-proyek-baru), atau [C](#c-proyek-baru-dengan-teams) bila memakai teams |
+| Proyek yang sudah berjalan | [B](#b-proyek-yang-sudah-berjalan) |
+
 ## Cara tercepat: installer
 
 ```powershell
@@ -496,6 +504,53 @@ Jalankan perintah A11 (starter Laravel memakai Pest). Lalu coba di browser: daft
 Bila Anda membuat akun uji dengan factory, ingat bahwa factory starter sudah membuat satu tim pribadi; memanggil `CreateTeam` lagi menghasilkan tim pribadi kedua.
 
 Halaman tim, daftar, dan hapus akun berasal dari starter Laravel, jadi tetap berbahasa Inggris sampai Anda terjemahkan.
+
+---
+
+## D. Proyek baru dari nol (tanpa starter kit)
+
+`lir-kit:install --fresh` mengubah aplikasi Laravel 12/13 yang **masih polos** menjadi aplikasi Inertia + React + shadcn Base UI dengan Fortify dan lir-kit. Sudah diuji pada Laravel 12.75 dan 13.45.
+
+### Syarat
+
+- PHP 8.3+, Composer, Node.js, dan **sambungan internet** (Composer, npm, dan `npx shadcn` mengunduh).
+- Aplikasi baru **tanpa starter kit** yang belum diubah. Installer menolak, tanpa mengubah apa pun, bila sudah ada `resources/js/app.tsx` atau Fortify, atau `routes/web.php` sudah berbeda dari bawaan.
+- Commit dulu: berkas inti ditulis ulang, dan bila ada langkah yang gagal, kembalikan ke commit itu lalu ulangi.
+
+### Jalankan
+
+```powershell
+composer require susantokun/lir-kit
+```
+
+```powershell
+php artisan lir-kit:install --fresh
+```
+
+Bagian yang dipasang bawaannya: `otp,mail,menu,access,audit,site,locale,design,sessions` (`license` dan `sso` tidak). Ubah dengan `--only=...` atau `--all`; warna dengan `--color=`.
+
+### Yang dilakukan
+
+1. Memasang `laravel/fortify` dan menjalankan `fortify:install`.
+2. Menulis ulang `vite.config`, `package.json` (paket frontend), `routes/web.php`, model `User`, `FortifyServiceProvider`, tata letak Blade, dan `app.tsx`; menambah middleware Inertia di `bootstrap/app.php`.
+3. Menghapus yang tidak terpakai: `welcome.blade.php`, `app.js`, `bootstrap.js`, `vite.config.js`, `ExampleTest.php`, dan migrasi passkeys.
+4. Memasang paket npm dan komponen shadcn, lalu kit beserta halaman starternya, kemudian build.
+
+Setelah itu semua berkas **milik proyek**: installer tidak memperbaruinya lagi. Pembaruan kit tetap lewat Composer seperti biasa.
+
+### Sesudahnya
+
+- [ ] `composer run dev`, daftar di `/register`, verifikasi email, lalu `php artisan lir-kit:grant email-anda`.
+- [ ] `resources/js/config/brand.ts` dan `nav.ts`.
+- [ ] Pendaftaran terbuka untuk umum. Bila hanya boleh diundang, hapus `Features::registration()` di `config/fortify.php`: tautan Daftar ikut hilang.
+- [ ] Email sungguhan: Pengaturan > Email, sebelum memilih "kode email saja".
+- [ ] `php artisan test` dan `npm run types:check`.
+
+### Batasan
+
+- **Tanpa teams** dan tanpa passkeys. Pembagian akses memakai pengguna, peran, dan hak akses bawaan kit.
+- Halaman pengaturan hanya memeriksa sudah masuk; **datanya** yang dijaga hak akses (jawaban 403). Menu menyembunyikan yang tidak boleh dibuka.
+- Pesan validasi Laravel dan Fortify tetap berbahasa Inggris sampai Anda menambahkan berkas bahasa Indonesia.
 
 ---
 

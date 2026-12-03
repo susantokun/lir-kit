@@ -3,6 +3,20 @@
 Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis dengan bagian
 **Backend**, **Frontend** (apakah perlu `vendor:publish --tag=lir-kit-js --force`), dan **Upgrade** (langkah khusus).
 
+## [0.12.0] - 2026-12-03: proyek baru dari nol
+
+### Backend
+- `lir-kit:install --fresh`: menyiapkan aplikasi Laravel 12/13 **tanpa starter kit** menjadi Inertia + React + shadcn Base UI + Fortify + kit, tanpa Radix dan tanpa passkeys. Menolak aplikasi yang sudah punya pekerjaan sendiri (panduan penerapan bagian D). Opsi `--no-steps` menyembunyikan daftar langkah manual.
+
+### Frontend
+- Perlu `vendor:publish --tag=lir-kit-js --force` bila aplikasi memakai Fortify tanpa controller sendiri: pesan error di kartu **Profil** dan **Ganti kata sandi** sebelumnya tidak tampil, karena Fortify menaruhnya di error bag bernama.
+- Starter halaman masuk: prop `canRegister` menampilkan tautan Daftar. Tanpa prop itu tampilannya sama seperti sebelumnya.
+- Terjemahan baru di `lang.en.json`.
+
+### Upgrade
+- `composer require susantokun/lir-kit:^0.12`.
+- Proyek yang sudah berjalan tidak perlu melakukan apa-apa selain publish ulang komponen bila ingin perbaikan di atas. Jangan menjalankan `--fresh` padanya.
+
 ## [0.11.0] - 2026-12-01: halaman konfirmasi kata sandi
 
 ### Backend
