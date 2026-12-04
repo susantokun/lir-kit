@@ -60,7 +60,7 @@ php artisan vendor:publish --tag=lir-kit-config
 php artisan vendor:publish --tag=lir-kit-js
 ```
 
-`migrate` membuat tabel berawalan `lir_`: `lir_login_codes`, `lir_settings`, `lir_menu_settings`, ditambah `lir_roles`, `lir_role_permissions`, `lir_role_user` (peran), `lir_user_preferences` (bahasa pilihan), `lir_sso_identities` (tautan akun SSO), `lir_user_sessions` dan `lir_login_history` (sesi dan riwayat login).
+`migrate` membuat tabel berawalan `lir_` (instalasi `--fresh` memakai nama tanpa awalan; semua nama bisa diubah di config `tables`): `lir_login_codes`, `lir_settings`, `lir_menu_settings`, ditambah `lir_roles`, `lir_role_permissions`, `lir_role_user` (peran), `lir_user_preferences` (bahasa pilihan), `lir_sso_identities` (tautan akun SSO), `lir_user_sessions` dan `lir_login_history` (sesi dan riwayat login).
 
 ## 1a. Pilih bagian yang dipakai (opsional)
 
@@ -340,6 +340,14 @@ const extras = useAccountFields();
 
 Kartu terpisah `<UsernameCard />` tetap tersedia.
 
+**Profil lengkap pengguna** (layar Pengguna): foto, tanggal lahir, jenis kelamin, jabatan, biodata, status Diaktifkan/Dinonaktifkan/Ditangguhkan/Diblokir beserta alasannya, kata sandi, dan tanda email terverifikasi. Aplikasi dari `--fresh` sudah memakainya. Untuk aplikasi yang sudah berjalan:
+
+```bash
+php artisan vendor:publish --tag=lir-kit-profile && php artisan migrate
+```
+
+Lalu `LIR_USER_PROFILE=true` dan terbitkan ulang JS. Field hanya muncul bila kolomnya ada. Akun yang dinonaktifkan, diblokir, atau masih ditangguhkan ditolak oleh `LirKit::attemptLogin()`, kode email, dan SSO; sesinya diakhiri. `LoginHooks` buatan sendiri tetap memakai aturannya (pakai `\Lir\Kit\Support\AccountStatus::allows($user)`). Foto disimpan di disk `profile.disk` (bawaan `local`, tidak publik). Daftar jabatan dikelola dari tombol Jabatan di layar yang sama.
+
 ## 4d. Sembunyikan Superadmin
 
 Aktif secara bawaan (config `hide_superadmin`): akun developer atau akun di belakang layar tidak terlihat oleh yang lain. Setel `LIR_HIDE_SUPERADMIN=false` bila Superadmin boleh terlihat semua orang.
@@ -354,21 +362,47 @@ Batasannya: validasi "email sudah dipakai" masih bisa menandakan bahwa sebuah al
 
 ## 4e. Perusahaan (multi-tenant / SaaS)
 
-Mati secara bawaan; aplikasi dari `--fresh` sudah menyalakannya. Untuk aplikasi yang sudah berjalan: `php artisan migrate`, `LIR_TENANTS=true`, terbitkan ulang JS, lalu salin halaman `settings/companies`, menu, dan pemilih perusahaan dari starter, daftarkan `Route::inertia('settings/companies', 'settings/companies')`, dan bagikan di middleware Inertia:
+Mati secara bawaan; aplikasi dari `--fresh` sudah menyalakannya.
 
-```php
-'features' => fn () => \Lir\Kit\LirKit::features(),
-'tenancy' => fn () => \Lir\Kit\LirKit::tenancy($request->user()),
-```
+**Perusahaan utama** bernama MAIN (slug `main`). Akun yang belum punya perusahaan otomatis masuk ke sana (Superadmin sebagai Pemilik); matikan dengan `tenants.join_main = false`.
+**Hanya Superadmin** yang membuat dan menghapus perusahaan (MAIN tidak bisa dihapus). `LIR_TENANTS_ALLOW_CREATE=true` membuka pembuatan untuk semua pengguna.
+Pengalih di sidebar hanya menampilkan nama bila orang itu cuma punya satu perusahaan dan tidak boleh membuat yang baru.
 
 | Tingkat | Boleh |
 |---|---|
-| Pemilik | semua yang boleh Admin, menetapkan Pemilik lain, menonaktifkan dan menghapus perusahaan |
-| Admin | mengganti nama, menambah dan mengeluarkan anggota (bukan Pemilik) |
+| Pemilik | semua yang boleh Admin, menetapkan Pemilik lain, menonaktifkan perusahaan |
+| Admin | mengganti nama, mengundang dan mengeluarkan anggota (bukan Pemilik), mengajukan perpanjangan |
 | Anggota | memakai perusahaan itu, dan keluar sendiri |
 
-Pemegang ability `lir-kit.manage` mengelola semua perusahaan. Pengguna lain hanya bisa membuat perusahaan bila `LIR_TENANTS_ALLOW_CREATE=true`.
-Admin perusahaan tidak bisa mengubah akun orang (nama, email, kata sandi), hanya keanggotaannya.
+Pemegang ability `lir-kit.manage` mengelola anggota semua perusahaan. Admin perusahaan tidak bisa mengubah akun orang (nama, email, kata sandi), hanya keanggotaannya.
+
+**Undangan.** Anggota baru diundang lewat email dari halaman perusahaan (`/settings/companies/{slug}`). Tautannya berlaku `invite_days` hari (bawaan 7), dan orang itu baru menjadi anggota setelah menerimanya; yang belum punya akun membuatnya di halaman itu. Jawaban untuk email terdaftar dan tidak terdaftar sama. Perlu email yang bisa terkirim.
+
+**Alamat halaman.** Halaman milik perusahaan beralamat `/{perusahaan}/...`; yang bukan anggota ditolak (403):
+
+```php
+Route::middleware(['auth', 'verified', 'lir.tenant'])->prefix('{company}')->group(function () {
+    Route::inertia('dashboard', 'dashboard')->name('company.dashboard');
+});
+```
+
+Daftarkan alamatnya (tanpa awalan) di `COMPANY_PAGES` pada `config/nav.ts`; layout starter menambahkan slug perusahaan yang dipakai. Di PHP, `LirKit::companySlug()` memberi slug itu.
+
+**Langganan** per perusahaan (halaman Pengaturan > Sistem > Langganan untuk Pemilik dan Admin):
+
+- Superadmin mengisi paket, tanggal berakhir, dan batas user di halaman perusahaan. Kosong berarti tanpa batas. Batas user menghitung anggota dan undangan yang masih berlaku.
+- Setelah berakhir ada masa tenggang (`LIR_SUBSCRIPTION_GRACE_DAYS`, bawaan 7), lalu perusahaan itu **baca-saja** pada rute ber-middleware `lir.tenant`.
+- Pemilik atau Admin mengajukan perpanjangan; Superadmin menyetujui atau menolaknya di halaman Perusahaan. Persetujuan menambah bulan dari tanggal berakhir (atau hari ini bila sudah lewat). Tidak ada pembayaran otomatis.
+- Paket diatur di config; `modules` null berarti semua modul, dan `LirKit::companyAllows('SALES.invoice')` memeriksa paket **dan** license instalasi:
+
+```php
+'packages' => [
+    'basic' => ['name' => 'Basic', 'modules' => ['SALES']],
+    'pro' => ['name' => 'Pro', 'modules' => null],
+],
+```
+
+License instalasi (bagian 6d) tetap terpisah; `max_companies` di license membatasi jumlah perusahaan.
 
 **Memisahkan data aplikasi.** Beri tabel kolom `tenant_id`, lalu:
 
@@ -383,7 +417,23 @@ Query hanya melihat baris perusahaan aktif, dan baris baru otomatis masuk ke san
 
 Untuk rute: middleware `lir.tenant`, serta `can:lir-kit.tenant.admin` atau `can:lir-kit.tenant.owner`.
 
-**Yang tetap berlaku untuk seluruh aplikasi:** pengguna, peran dan hak akses kit, pengaturan (email, situs, desain, SSO, license), menu, dan log audit. Tidak ada penagihan atau paket langganan, dan belum ada peran khusus per perusahaan.
+**Untuk aplikasi yang sudah berjalan:** `php artisan migrate`, `LIR_TENANTS=true`, terbitkan ulang JS, lalu salin dari starter halaman `settings/companies`, `settings/company`, `settings/subscription`, menu, dan layout; daftarkan rutenya:
+
+```php
+Route::inertia('settings/companies', 'settings/companies');
+Route::inertia('settings/companies/{slug}', 'settings/company');
+Route::inertia('settings/subscription', 'settings/subscription');
+```
+
+dan bagikan di middleware Inertia:
+
+```php
+'features' => fn () => \Lir\Kit\LirKit::features(),
+'tenancy' => fn () => \Lir\Kit\LirKit::tenancy($request->user()),
+'subscription' => fn () => $request->user() ? \Lir\Kit\LirKit::subscription() : null,
+```
+
+**Yang tetap berlaku untuk seluruh aplikasi:** pengguna, peran dan hak akses kit, jabatan, pengaturan (email, situs, desain, SSO, license), menu, dan log audit. Belum ada peran khusus per perusahaan.
 
 ## 5. Pakai layar pengaturan
 

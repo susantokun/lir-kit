@@ -3,6 +3,30 @@
 Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis dengan bagian
 **Backend**, **Frontend** (apakah perlu `vendor:publish --tag=lir-kit-js --force`), dan **Upgrade** (langkah khusus).
 
+## [0.18.0] - 2026-12-04: perusahaan seperti Teams, langganan, dan profil lengkap
+
+### Backend
+- **Perusahaan** dirombak: perusahaan utama MAIN (slug `main`) yang otomatis diisi akun tanpa perusahaan; hanya Superadmin membuat dan menghapus; anggota baru lewat **undangan email** yang kedaluwarsa dan harus diterima; tiap perusahaan punya slug dan halaman beralamat `/{perusahaan}/...` lewat middleware `lir.tenant`.
+- **Langganan per perusahaan:** paket, tanggal berakhir, batas user, masa tenggang lalu baca-saja, pengajuan perpanjangan dan persetujuannya. `LirKit::subscription()`, `companySlug()`, `companyAllows()`; license membaca `max_companies`.
+- **Profil pengguna lengkap** (mati secara bawaan, `LIR_USER_PROFILE=true`, tag publish `lir-kit-profile`): foto, tanggal lahir, jenis kelamin, jabatan, biodata, status beserta alasan dan batas penangguhan, kata sandi, email terverifikasi.
+- Migrasi baru: tabel jabatan; slug dan kolom langganan pada perusahaan; tabel undangan dan perpanjangan.
+- Config baru: `profile.*`, `tenants.join_main`, `tenants.invite_days`, `tenants.grace_days`, `tenants.packages`, dan nama tabel `positions`, `tenants`, `tenant_user`, `tenant_invitations`, `subscription_renewals`.
+- `lir-kit:install --fresh`: nama tabel kit **tanpa awalan `lir_`**, profil lengkap aktif, dashboard di `/{perusahaan}/dashboard`, akun contoh masuk MAIN.
+
+### Frontend
+- **Perlu** `vendor:publish --tag=lir-kit-js --force` (lalu pulihkan `adapters.ts`): layar Pengguna, drawer Jabatan, pengalih perusahaan, daftar dan halaman perusahaan, halaman Langganan. `FormDrawer` punya prop `wide`. Tidak ada komponen shadcn baru.
+- Starter: halaman `settings/company` dan `settings/subscription`, menu Langganan, `COMPANY_PAGES` di `config/nav.ts`, dan strip langganan di `layouts/app-layout.tsx`.
+
+### Upgrade
+- `composer update susantokun/lir-kit`, `php artisan migrate`, lalu terbitkan ulang JS. Aplikasi yang sudah terpasang tetap memakai nama tabel `lir_*`.
+- **Memecah kompatibilitas (hanya bila perusahaan dipakai):**
+  - `POST /lir-kit/tenants/{id}/members` dihapus; pakai undangan (`POST /lir-kit/tenants/{id}/invitations`).
+  - Membuat dan menghapus perusahaan hanya untuk Superadmin; `lir-kit.manage` saja tidak cukup.
+  - Akun tanpa perusahaan otomatis masuk MAIN (`tenants.join_main = false` untuk mematikan).
+  - `PUT /lir-kit/tenants/{id}` menjawab detail perusahaan, bukan daftar.
+  - Halaman `settings/companies` lama memakai komponen yang berubah: salin halaman, rute, menu, dan layout baru dari starter (README bagian 4e).
+- Memakai profil lengkap: README, "Profil lengkap pengguna".
+
 ## [0.17.0] - 2026-12-04: ULID dan perusahaan (multi-tenant)
 
 ### Backend
