@@ -1,39 +1,13 @@
 import { ActivityIcon, AlertTriangleIcon, BanknoteIcon, CheckCircle2Icon, PencilIcon, PlusCircleIcon, ShieldCheckIcon, ShoppingCartIcon, Trash2Icon, type LucideIcon } from 'lucide-react';
-import { useMemo, useState, type ReactNode } from 'react';
-import { BarChart, CHART_COLORS, DonutChart, HorizontalBars, Legend } from '@/components/charts';
+import { useMemo, useState } from 'react';
+import { BarChart, CHART_COLORS, DonutChart, HorizontalBars, Legend } from '@/lir-kit/charts';
 import { DateRangePicker } from '@/lir-kit/date-range-picker';
+import { SummaryCard } from '@/lir-kit/summary-card';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ACTIVITIES, CATEGORIES, daysBetween, rangeEndingToday, rupiah, salesBetween } from '@/lib/dummy';
 import AppLayout from '@/layouts/app-layout';
 import { PageHeader } from '@/lir-kit/layouts/page-header';
-
-const ACCENTS = {
-    blue: { card: 'from-sky-500/15 via-sky-500/5 to-transparent ring-sky-500/20', icon: 'bg-sky-500' },
-    rose: { card: 'from-rose-500/15 via-rose-500/5 to-transparent ring-rose-500/20', icon: 'bg-rose-500' },
-    green: { card: 'from-emerald-500/15 via-emerald-500/5 to-transparent ring-emerald-500/20', icon: 'bg-emerald-500' },
-    violet: { card: 'from-violet-500/15 via-violet-500/5 to-transparent ring-violet-500/20', icon: 'bg-violet-500' },
-    amber: { card: 'from-amber-500/15 via-amber-500/5 to-transparent ring-amber-500/20', icon: 'bg-amber-500' },
-};
-
-function StatCard({ icon: Icon, label, value, hint, color = 'blue' }: { icon: LucideIcon; label: string; value: ReactNode; hint?: ReactNode; color?: keyof typeof ACCENTS }) {
-    const accent = ACCENTS[color];
-
-    return (
-        <Card className={`gap-3 border-0 bg-gradient-to-br py-4 ring-1 ${accent.card}`}>
-            <CardContent className="flex items-start gap-4">
-                <span className={`flex size-11 shrink-0 items-center justify-center rounded-xl text-white shadow-sm ${accent.icon}`}>
-                    <Icon className="size-5" />
-                </span>
-                <div className="flex min-w-0 flex-col">
-                    <span className="text-sm text-muted-foreground">{label}</span>
-                    <span className="text-2xl font-semibold tracking-tight tabular-nums">{value}</span>
-                    {hint && <span className="text-xs text-muted-foreground">{hint}</span>}
-                </div>
-            </CardContent>
-        </Card>
-    );
-}
 
 /** Icon and colour for an activity row, by what kind of action it was. */
 function tone(code: string): { icon: LucideIcon; style: string } {
@@ -98,10 +72,10 @@ export default function Dashboard() {
             />
 
             <section aria-label="Ringkasan" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <StatCard icon={BanknoteIcon} label="Pendapatan" value={rupiah(revenue)} hint={`${valid.length} pesanan tidak dibatalkan`} />
-                <StatCard icon={ShoppingCartIcon} label="Pesanan berjalan" value={active} hint="Diproses atau sedang dikirim" color="violet" />
-                <StatCard icon={CheckCircle2Icon} label="Pesanan selesai" value={statusSlices[0].value} hint={`${customers} pelanggan aktif`} color="green" />
-                <StatCard
+                <SummaryCard icon={BanknoteIcon} label="Pendapatan" value={rupiah(revenue)} hint={`${valid.length} pesanan tidak dibatalkan`} />
+                <SummaryCard icon={ShoppingCartIcon} label="Pesanan berjalan" value={active} hint="Diproses atau sedang dikirim" color="violet" />
+                <SummaryCard icon={CheckCircle2Icon} label="Pesanan selesai" value={statusSlices[0].value} hint={`${customers} pelanggan aktif`} color="green" />
+                <SummaryCard
                     icon={AlertTriangleIcon}
                     label="Dibatalkan"
                     value={cancelled}
