@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Filesystem\Filesystem;
+use Illuminate\Support\Facades\Schema;
 use Lir\Kit\Support\FreshSetup;
 
 function plainApp(array $files = []): string
@@ -133,6 +134,37 @@ it('names the abilities the starter menu asks for, so the Users and Roles pages 
 
     expect($config)->toContain("'users_ability' => 'lir-kit.users',", "'roles_ability' => 'lir-kit.roles',")
         ->and($nav)->toContain("'/access/users': 'lir-kit.users',", "'/access/roles': 'lir-kit.roles',");
+});
+
+it('keeps the design to superadmins only when kit roles are in use', function () {
+    $config = file_get_contents(dirname(__DIR__).'/config/lir-kit.php');
+
+    expect(FreshSetup::kitConfig($config))->toContain("'design_ability' => 'lir-kit.design',")
+        ->and(FreshSetup::kitConfig($config, false))->toContain("'design_ability' => null,");
+});
+
+it('turns usernames, phone numbers and both ways of signing in on without needing .env', function () {
+    $config = FreshSetup::kitConfig(file_get_contents(dirname(__DIR__).'/config/lir-kit.php'));
+
+    expect($config)->toContain("env('LIR_LOGIN_MODE', 'both')", "env('LIR_LOGIN_USERNAME', true)", "env('LIR_USER_PHONE', true)");
+});
+
+it('adds everything for the users table in one migration', function () {
+    $path = plainApp(['database/migrations/2026_02_02_000000_add_two_factor_columns_to_users_table.php' => '<?php']);
+
+    FreshSetup::copyStubs(new Filesystem, $path);
+    FreshSetup::removeLeftovers(new Filesystem, $path);
+
+    $migrations = glob("{$path}/database/migrations/*_users_table.php");
+
+    expect(array_map('basename', $migrations))->toBe(['2026_07_01_000000_add_kit_columns_to_users_table.php']);
+
+    $migration = require $migrations[0];
+    $migration->up();
+
+    expect(Schema::hasColumns('users', ['username', 'phone', 'status', 'avatar_path', 'two_factor_secret', 'two_factor_recovery_codes', 'two_factor_confirmed_at']))->toBeTrue();
+
+    $migration->up();
 });
 
 it('takes the demo report page out of the starter menu', function () {

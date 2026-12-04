@@ -11,6 +11,7 @@ return [
     |   locale  : pilihan bahasa per pengguna            design : desain aplikasi
     |   sso     : masuk dengan SSO (tetap tersembunyi sampai diatur)
     |   sessions : riwayat login, sesi aktif, satu sesi per akun
+    |   health   : kesiapan sistem (halaman Integrasi dan `lir-kit:doctor`)
     | Tabel `lir_*` tetap dibuat oleh migrasi walau bagiannya dimatikan (kosong dan tidak berbahaya).
     */
     'features' => [
@@ -25,6 +26,7 @@ return [
         'design' => true,
         'sso' => true,
         'sessions' => true,
+        'health' => true,
     ],
 
     /*
@@ -114,9 +116,9 @@ return [
     /*
     | Sembunyikan Superadmin: true = akun Superadmin (mis. developer atau pengelola di belakang layar) dan perannya
     | hanya terlihat oleh sesama Superadmin: tidak muncul di daftar pengguna dan peran, log audit, maupun riwayat
-    | login yang dilihat orang lain, dan perannya tidak bisa diberikan.
+    | login yang dilihat orang lain, dan perannya tidak bisa diberikan. False = terlihat oleh semua.
     */
-    'hide_superadmin' => env('LIR_HIDE_SUPERADMIN', false),
+    'hide_superadmin' => env('LIR_HIDE_SUPERADMIN', true),
 
     /*
     | CC di Pengaturan > Email tidak pernah dikirim untuk email yang bisa dipakai masuk ke akun: kode masuk, undangan,
@@ -158,6 +160,12 @@ return [
 
     // Ability khusus untuk editor menu. Null = memakai 'ability' di atas.
     'menu_ability' => null,
+
+    // Ability untuk Pengaturan > Desain. Null = memakai 'ability'. Dengan 'lir-kit.design' hanya Superadmin (dan peran yang diberi) yang bisa.
+    'design_ability' => null,
+
+    // Ability untuk Pengaturan > Sistem > Integrasi (kesiapan sistem). Null = memakai 'ability'. Dengan 'lir-kit.health' hanya Superadmin (dan peran yang diberi) yang bisa.
+    'health_ability' => null,
 
     /*
     | Pengguna dan peran. Ability untuk layar Pengguna dan layar Peran (null = memakai 'ability').

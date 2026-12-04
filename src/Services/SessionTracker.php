@@ -6,6 +6,7 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Lir\Kit\Features;
 use Lir\Kit\Models\LoginHistory;
@@ -122,6 +123,23 @@ class SessionTracker
         foreach ($others as $other) {
             // The history shows the device that was signed out, and from where it was replaced.
             $this->record('diakhiri', $user, null, __('Sesi diakhiri karena akun ini masuk dari perangkat lain (:ip).', ['ip' => (string) request()->ip()]), $other);
+        }
+    }
+
+    /**
+     * Signs a person out everywhere, after their password was reset: the kit's own rows (the middleware signs those
+     * browsers out) and, with the database session driver, the stored sessions.
+     */
+    public function endAll(int|string $userId): void
+    {
+        if (Features::enabled(Features::SESSIONS)) {
+            $this->quietly(fn () => UserSession::query()->where('user_id', (string) $userId)->whereNull('ended_at')
+                ->update(['ended_at' => now(), 'ended_reason' => 'password']));
+        }
+
+        if (config('session.driver') === 'database') {
+            $this->quietly(fn () => DB::connection(config('session.connection'))->table(config('session.table', 'sessions'))
+                ->where('user_id', $userId)->delete());
         }
     }
 

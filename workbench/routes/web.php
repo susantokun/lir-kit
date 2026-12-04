@@ -125,7 +125,7 @@ Route::middleware(['web', HandleInertiaRequests::class])->group(function () {
         Route::get('access/roles', fn () => Inertia::render('access/roles'));
         Route::get('access/audit', fn () => Inertia::render('access/audit'));
         Route::redirect('settings', '/settings/site');
-        foreach (['site', 'design', 'login-method', 'mail', 'menu', 'license', 'profile', 'security', 'appearance'] as $page) {
+        foreach (['site', 'design', 'integrations', 'login-method', 'mail', 'menu', 'license', 'profile', 'security', 'appearance'] as $page) {
             Route::get('settings/'.$page, fn () => Inertia::render('settings/'.$page))->name('playground.settings.'.$page);
         }
 

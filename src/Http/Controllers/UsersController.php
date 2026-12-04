@@ -2,6 +2,8 @@
 
 namespace Lir\Kit\Http\Controllers;
 
+use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
@@ -11,8 +13,10 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use Lir\Kit\Contracts\LoginHooks;
 use Lir\Kit\Contracts\UserDirectory;
@@ -26,7 +30,7 @@ use Lir\Kit\Services\UserPhone;
 use Lir\Kit\Support\Licensing\LicenseState;
 
 /**
- * The Pengguna screen: list, invite, change (name, email, status, roles) and remove people. The users stay the
+ * The Pengguna screen: list, invite, change (name, email, status, roles, password) and remove people. The users stay the
  * application's own; the kit reaches them through UserDirectory and only adds roles on top.
  */
 class UsersController extends Controller
@@ -86,6 +90,7 @@ class UsersController extends Controller
             'supports_phone' => $this->phones->enabled(),
             'supports_activity' => $this->sessions->activity([]) !== null,
             'supports_status' => $this->users->supportsStatus(),
+            'supports_verification' => $this->supportsVerification(),
             'stats' => $this->stats(),
         ]);
     }
@@ -122,6 +127,7 @@ class UsersController extends Controller
             'roles' => ['array'],
             'roles.*' => ['integer'],
             'send_invitation' => ['boolean'],
+            'email_verified' => ['boolean'],
         ] + $this->usernameRules() + $this->phoneRules(), $this->fieldMessages());
         $roleIds = $this->validRoleIds($data['roles'] ?? []);
         $this->license->guardUserQuota();
@@ -140,6 +146,12 @@ class UsersController extends Controller
             $attributes[$this->phones->column()] = $data['phone'];
         }
 
+        $verifies = $this->supportsVerification() && array_key_exists('email_verified', $data);
+
+        if ($verifies && $data['email_verified']) {
+            $attributes['email_verified_at'] = now();
+        }
+
         $user = DB::transaction(function () use ($attributes, $roleIds) {
             $user = $this->users->create($attributes);
             $this->access->syncRoles($user->getKey(), $roleIds);
@@ -147,11 +159,16 @@ class UsersController extends Controller
             return $user;
         });
 
+        // Left unverified on purpose: an application that requires a verified email sends its link now.
+        if ($verifies && ! $data['email_verified'] && $user instanceof MustVerifyEmail) {
+            $user->sendEmailVerificationNotification();
+        }
+
         if ($data['send_invitation'] ?? true) {
             $this->invitation->send($user, $request->user());
         }
 
-        $this->hooks->audit('tambah_pengguna', $request->user(), null, ['email' => $user->getAttribute('email'), 'roles' => $roleIds]);
+        $this->hooks->audit('tambah_pengguna', $request->user(), null, ['email' => $user->getAttribute('email'), 'roles' => $roleIds] + ($verifies ? ['email_terverifikasi' => (bool) $data['email_verified']] : []));
 
         return response()->json(['data' => $this->present(collect([$user]))[0]], 201);
     }
@@ -241,6 +258,43 @@ class UsersController extends Controller
         $this->hooks->audit('undang_ulang_pengguna', $request->user(), null, ['email' => $user->getAttribute('email')]);
 
         return response()->json(['ok' => true]);
+    }
+
+    /**
+     * Sets a new password for someone who is locked out and signs them out everywhere. Not for your own account (that
+     * is the profile page), and only a Superadmin may do it to a Superadmin.
+     */
+    public function resetPassword(Request $request, string $id): JsonResponse
+    {
+        Gate::authorize(Access::usersAbility());
+        $user = $this->find($id);
+
+        if ((string) $user->getKey() === (string) $request->user()?->getAuthIdentifier()) {
+            $this->fail(__('Gunakan halaman Profil untuk mengubah kata sandi Anda sendiri.'));
+        }
+
+        if ($this->visibility->holdsSuperadmin($user->getKey()) && ! $this->visibility->isSuperadmin($request->user())) {
+            $this->fail(__('Hanya Superadmin yang bisa mengatur ulang kata sandi Superadmin.'));
+        }
+
+        $data = $request->validate(['password' => ['required', 'string', Password::defaults()]]);
+        $attributes = ['password' => Hash::make($data['password'])];
+
+        // A new "remember me" token, so a remembered browser cannot walk back in.
+        if ($user instanceof Authenticatable && array_key_exists($user->getRememberTokenName(), $user->getAttributes())) {
+            $attributes[$user->getRememberTokenName()] = Str::random(60);
+        }
+
+        $this->users->update($user, $attributes);
+        $this->sessions->endAll($user->getKey());
+        $this->hooks->audit('reset_kata_sandi_pengguna', $request->user(), null, ['email' => $user->getAttribute('email')]);
+
+        return response()->json(['ok' => true]);
+    }
+
+    private function supportsVerification(): bool
+    {
+        return Schema::connection($this->users->query()->getModel()->getConnectionName())->hasColumn($this->users->table(), 'email_verified_at');
     }
 
     private function find(string $id): Model

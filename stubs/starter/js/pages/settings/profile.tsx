@@ -20,9 +20,9 @@ export default function Profile() {
       title={t('Profil')}
       description={t('Data akun Anda.')}
     >
-      <div className="grid items-start gap-6 xl:grid-cols-3">
+      <div className="grid gap-6 xl:grid-cols-3">
         <ProfileCard user={auth.user} username={fields.username} avatarUrl={ACCOUNT.avatar} />
-        <div className="xl:col-span-2">
+        <div className="*:h-full xl:col-span-2">
           <AccountInfoCard user={auth.user} fields={fields} endpoint={ACCOUNT.profile} />
         </div>
       </div>

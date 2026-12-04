@@ -13,6 +13,7 @@ use Lir\Kit\Http\Controllers\SessionController;
 use Lir\Kit\Http\Controllers\UsernameController;
 use Lir\Kit\Http\Controllers\SiteSettingsController;
 use Lir\Kit\Http\Controllers\SsoSettingsController;
+use Lir\Kit\Http\Controllers\SystemHealthController;
 use Lir\Kit\Http\Controllers\UsersController;
 
 /*
@@ -46,6 +47,7 @@ Route::middleware(config('lir-kit.routes.api_middleware'))->prefix(config('lir-k
         Route::put('users/{user}', [UsersController::class, 'update'])->name('users.update');
         Route::delete('users/{user}', [UsersController::class, 'destroy'])->name('users.destroy');
         Route::post('users/{user}/invite', [UsersController::class, 'invite'])->middleware('throttle:10,1')->name('users.invite');
+        Route::post('users/{user}/reset-password', [UsersController::class, 'resetPassword'])->middleware('throttle:10,1')->name('users.reset-password');
 
         Route::get('roles', [RolesController::class, 'index'])->name('roles.index');
         Route::post('roles', [RolesController::class, 'store'])->name('roles.store');
@@ -78,6 +80,10 @@ Route::middleware(config('lir-kit.routes.api_middleware'))->prefix(config('lir-k
     if (Features::enabled(Features::DESIGN)) {
         Route::get('design', [DesignSettingsController::class, 'show'])->name('design.show');
         Route::put('design', [DesignSettingsController::class, 'update'])->name('design.update');
+    }
+
+    if (Features::enabled(Features::HEALTH)) {
+        Route::get('health', [SystemHealthController::class, 'show'])->middleware('throttle:30,1')->name('health.show');
     }
 
     if (Features::enabled(Features::LICENSE)) {

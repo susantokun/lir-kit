@@ -27,7 +27,13 @@ beforeEach(function () {
     $this->superRole = $access->superadminRole();
 });
 
+it('hides superadmins unless the application says otherwise', function () {
+    $this->actingAs($this->admin)->getJson('/lir-kit/users')->assertOk()->assertDontSee('dev@rahasia.id');
+});
+
 it('shows superadmins to everyone while the setting is off', function () {
+    config(['lir-kit.hide_superadmin' => false]);
+
     $this->actingAs($this->admin)->getJson('/lir-kit/users')->assertOk()->assertSee('dev@rahasia.id');
 });
 
@@ -235,6 +241,7 @@ it('ships a migration that adds the phone column only when it is missing', funct
 });
 
 it('filters the list by status', function () {
+    config(['lir-kit.hide_superadmin' => false]);
     TestUser::query()->create(['name' => 'Lama', 'email' => 'lama@contoh.co.id'])->forceFill(['status' => 'inactive'])->save();
 
     $this->actingAs($this->admin)->getJson('/lir-kit/users?status=inactive')->assertOk()
@@ -244,6 +251,7 @@ it('filters the list by status', function () {
 });
 
 it('tells when each person last signed in and who is using the app now', function () {
+    config(['lir-kit.hide_superadmin' => false]);
     Lir\Kit\Models\LoginHistory::query()->create(['user_id' => (string) $this->admin->id, 'event' => 'berhasil']);
     Lir\Kit\Models\UserSession::query()->create(['user_id' => (string) $this->admin->id, 'token_hash' => 'a', 'device' => 'X', 'last_activity_at' => now()]);
     Lir\Kit\Models\UserSession::query()->create(['user_id' => (string) $this->developer->id, 'token_hash' => 'b', 'device' => 'X', 'last_activity_at' => now()->subHour()]);

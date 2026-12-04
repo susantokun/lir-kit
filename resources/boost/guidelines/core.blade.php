@@ -140,6 +140,22 @@ Susunannya: `PageHeader`, lalu baris ringkasan, lalu baris grafik tiga kolom (gr
 
 ### Formulir halaman
 
-`FormCard` (`title`, `onSubmit`, `busy`) dengan `FormGrid` (`columns`) dari `@/lir-kit/layouts/form-card`; tiap isian `Field`, `FieldLabel`, `FieldError`. Halaman panjang memakai `SaveBar` (`@/lir-kit/save-bar`). Unggah gambar: `ImagePicker` (`@/lir-kit/image-picker`).
+`FormCard` (`title`, `onSubmit`, `busy`) dengan `FormGrid` (`columns`) dari `@/lir-kit/layouts/form-card`; tiap isian `Field`, `FieldLabel` (atau `HelpLabel`, lihat di bawah), `FieldError`. Halaman panjang memakai `SaveBar` (`@/lir-kit/save-bar`). Unggah gambar: `ImagePicker` (`@/lir-kit/image-picker`).
+
+**Bantuan pada isian** tidak ditulis sebagai teks di bawah input. Pakai `HelpLabel` (`@/lir-kit/help-label`) menggantikan `FieldLabel`; teksnya muncul dari ikon "?" di sebelah label. `FieldError` tetap di bawah input. Keterangan sakelar, pilihan, dan unggah berkas tetap `FieldDescription`.
+
+@verbatim
+```tsx
+<Field data-invalid={!!error}>
+  <HelpLabel htmlFor="kode" help={t('Huruf besar dan angka, harus unik.')}>
+    {t('Kode')}
+  </HelpLabel>
+  <Input id="kode" value={kode} onChange={(e) => setKode(e.target.value)} />
+  {error && <FieldError>{error}</FieldError>}
+</Field>
+```
+@endverbatim
+
+Untuk ikon "?" di tempat selain label, pakai `HelpTip` dari berkas yang sama.
 
 Baca tipe prop di berkas komponennya sebelum memakai yang belum dicontohkan.

@@ -61,7 +61,7 @@ export function ProfileCard({
 
   return (
     <Card>
-      <CardContent className="flex flex-col items-center gap-4 text-center">
+      <CardContent className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
         {avatarUrl ? (
           <ImagePicker
             stacked
@@ -78,7 +78,7 @@ export function ProfileCard({
         ) : (
           <UserAvatar user={user} className="size-28 text-2xl" />
         )}
-        <div className="flex w-full min-w-0 flex-col gap-0.5 border-t pt-4">
+        <div className="flex w-full min-w-0 flex-col gap-0.5 border-t pt-3">
           <span className="truncate text-lg font-semibold">{user?.name}</span>
           {username && <span className="truncate text-sm text-muted-foreground">@{username}</span>}
           <span className="truncate text-sm text-muted-foreground">{user?.email}</span>

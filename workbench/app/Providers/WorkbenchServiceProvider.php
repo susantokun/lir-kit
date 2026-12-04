@@ -27,6 +27,8 @@ class WorkbenchServiceProvider extends ServiceProvider
         config([
             'lir-kit.users_ability' => 'lir-kit.users',
             'lir-kit.roles_ability' => 'lir-kit.roles',
+            'lir-kit.design_ability' => 'lir-kit.design',
+            'lir-kit.health_ability' => 'lir-kit.health',
             'lir-kit.permissions' => ['Laporan' => ['laporan.lihat' => 'Melihat laporan', 'laporan.ekspor' => 'Mengekspor laporan']],
         ]);
 

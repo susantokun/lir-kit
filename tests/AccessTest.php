@@ -92,6 +92,7 @@ it('protects the last superadmin and the signed-in user', function () {
 });
 
 it('creates, changes and removes roles but never the built-in one', function () {
+    config(['lir-kit.hide_superadmin' => false]);
     $user = adminWith('lir-kit.roles');
 
     $created = $this->actingAs($user)->postJson('/lir-kit/roles', ['name' => 'Auditor Luar', 'permissions' => ['lir-kit.manage', 'tidak.ada']]);

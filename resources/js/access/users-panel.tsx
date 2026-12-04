@@ -1,7 +1,9 @@
 import {
+  BadgeCheckIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
   HistoryIcon,
+  KeyRoundIcon,
   MailIcon,
   MailPlusIcon,
   MoreHorizontalIcon,
@@ -50,7 +52,9 @@ import {
 } from '@/components/ui/table';
 import { ApiError, api, notify, t } from '../adapters';
 import { EmptyState } from '../empty-state';
+import { FormDialog } from '../form-dialog';
 import { FormDrawer } from '../form-drawer';
+import { HelpLabel, HelpTip } from '../help-label';
 import { PageActions } from '../layouts/page-actions';
 import { LoginHistory, LoginHistorySkeleton, type LoginOverview } from '../login-history';
 import { SearchSelect } from '../search-select';
@@ -83,6 +87,7 @@ type Listing = {
   supports_username?: boolean;
   supports_phone?: boolean;
   supports_activity?: boolean;
+  supports_verification?: boolean;
   stats: { total: number; active: number | null; inactive: number | null };
 };
 /** Which part of a person the dialog changes: everything (adding), the profile, or the roles. */
@@ -97,6 +102,7 @@ type Form = {
   status: 'active' | 'inactive';
   roles: number[];
   send_invitation: boolean;
+  email_verified: boolean;
 };
 
 /** Soft colours for the initials, picked by name so a person keeps theirs. */
@@ -150,6 +156,7 @@ const EMPTY: Form = {
   status: 'active',
   roles: [],
   send_invitation: true,
+  email_verified: true,
 };
 
 /**
@@ -173,6 +180,11 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
   /** The person about to get an invitation again: it is a real email, so it is asked about first. */
   const [inviting, setInviting] = useState<UserRow | null>(null);
   const [sending, setSending] = useState(false);
+  /** The person whose password is being set. */
+  const [resetting, setResetting] = useState<UserRow | null>(null);
+  const [password, setPassword] = useState('');
+  const [passwordError, setPasswordError] = useState('');
+  const [savingPassword, setSavingPassword] = useState(false);
   /** The person whose sign-in history is open; `history` stays null while it loads. */
   const [viewing, setViewing] = useState<UserRow | null>(null);
   const [history, setHistory] = useState<LoginOverview | null>(null);
@@ -229,6 +241,7 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
             status: user.status ?? 'active',
             roles: user.roles.map((r) => r.id),
             send_invitation: false,
+            email_verified: false,
           }
         : { ...EMPTY },
     );
@@ -255,7 +268,10 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
           ? listing?.supports_status
             ? { status: form.status }
             : {}
-          : { send_invitation: form.send_invitation }),
+          : {
+              send_invitation: form.send_invitation,
+              ...(listing?.supports_verification ? { email_verified: form.email_verified } : {}),
+            }),
       };
       await api(form.id ? `/users/${form.id}` : '/users', {
         method: form.id ? 'PUT' : 'POST',
@@ -330,6 +346,32 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
     } finally {
       setSending(false);
       setInviting(null);
+    }
+  };
+
+  const askPassword = (user: UserRow) => {
+    setPassword('');
+    setPasswordError('');
+    setResetting(user);
+  };
+
+  const resetPassword = async () => {
+    if (!resetting) {
+      return;
+    }
+
+    setSavingPassword(true);
+    setPasswordError('');
+
+    try {
+      await api(`/users/${resetting.id}/reset-password`, { method: 'POST', body: { password } });
+      notify(t('Kata sandi diatur ulang.'));
+      setResetting(null);
+    } catch (e) {
+      const err = e as ApiError;
+      setPasswordError(err.errors ? Object.values(err.errors).flat().join(' ') : err.message);
+    } finally {
+      setSavingPassword(false);
     }
   };
 
@@ -564,7 +606,7 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
                           >
                             <MoreHorizontalIcon />
                           </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="min-w-52">
+                          <DropdownMenuContent align="end" className="min-w-60">
                             <DropdownMenuItem onClick={() => edit(user, 'profile')}>
                               <PencilIcon className="text-muted-foreground" />
                               {t('Ubah profil')}
@@ -583,6 +625,10 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
                             </DropdownMenuItem>
                             {user.id !== currentUserId && (
                               <>
+                                <DropdownMenuItem onClick={() => askPassword(user)}>
+                                  <KeyRoundIcon className="text-muted-foreground" />
+                                  {t('Atur ulang kata sandi')}
+                                </DropdownMenuItem>
                                 <DropdownMenuSeparator />
                                 {listing.supports_status &&
                                   (user.status === 'inactive' ? (
@@ -772,6 +818,21 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
               {error('roles') && <FieldError>{error('roles')}</FieldError>}
             </Field>
             )}
+            {!form.id && listing?.supports_verification && (
+              <div className="flex items-center gap-1">
+                <label className="flex items-center gap-2 text-sm">
+                  <Checkbox
+                    checked={form.email_verified}
+                    onCheckedChange={(on) => setForm({ ...form, email_verified: !!on })}
+                  />
+                  <BadgeCheckIcon className="size-4 text-muted-foreground" />
+                  {t('Email langsung terverifikasi')}
+                </label>
+                <HelpTip>
+                  {t('Hilangkan centang bila orangnya harus membuktikan sendiri bahwa email itu miliknya.')}
+                </HelpTip>
+              </div>
+            )}
             {!form.id && (
               <label className="flex items-center gap-2 text-sm">
                 <Checkbox
@@ -785,6 +846,30 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
           </>
         )}
       </FormDrawer>
+
+      <FormDialog
+        open={resetting !== null}
+        onClose={() => setResetting(null)}
+        title={t('Atur ulang kata sandi')}
+        description={t('Kata sandi baru untuk {nama}. Semua sesinya diakhiri.', { nama: resetting?.name })}
+        busy={savingPassword}
+        onSubmit={resetPassword}
+      >
+        <Field data-invalid={!!passwordError}>
+          <HelpLabel htmlFor="u-password" help={t('Gunakan kata sandi yang panjang dan tidak dipakai di layanan lain.')}>
+            {t('Kata sandi baru')}
+          </HelpLabel>
+          <Input
+            id="u-password"
+            type="password"
+            autoComplete="new-password"
+            value={password}
+            aria-invalid={!!passwordError}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+          {passwordError && <FieldError>{passwordError}</FieldError>}
+        </Field>
+      </FormDialog>
 
       <Dialog open={viewing !== null} onOpenChange={(open) => !open && setViewing(null)}>
         <DialogContent className="flex max-h-[88vh] flex-col gap-0 p-0 sm:max-w-4xl">

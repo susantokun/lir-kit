@@ -64,7 +64,7 @@ export function FormCard({
           <CardTitle>{title}</CardTitle>
           {description && <CardDescription>{description}</CardDescription>}
         </CardHeader>
-        <CardContent className="flex flex-col gap-5">{children}</CardContent>
+        <CardContent className="flex flex-1 flex-col gap-5">{children}</CardContent>
         {/* Buttons sit on the right, the main one in the corner, like the kit's SaveBar. */}
         <CardFooter className="justify-end gap-3">
           {extraActions}

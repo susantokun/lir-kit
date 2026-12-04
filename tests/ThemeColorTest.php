@@ -4,7 +4,9 @@ use Illuminate\Support\Facades\Gate;
 use Lir\Kit\Console\InstallCommand;
 use Lir\Kit\LirKit;
 use Lir\Kit\Models\AuditLog;
+use Lir\Kit\Models\Role;
 use Lir\Kit\Models\Setting;
+use Lir\Kit\Services\Access;
 use Lir\Kit\Services\DesignSettings;
 use Lir\Kit\Services\LoginCodeEmail;
 use Lir\Kit\Support\ThemeColor;
@@ -133,4 +135,35 @@ it('lets the administrator override an installation setting and go back to it', 
 
     $this->actingAs($user)->putJson('/lir-kit/design', ['auth_layout' => 'split'])->assertOk()->assertJsonPath('design.auth_layout', 'split');
     $this->actingAs($user)->putJson('/lir-kit/design', ['auth_layout' => ''])->assertOk()->assertJsonPath('design.auth_layout', 'centered');
+});
+
+it('keeps the design to superadmins once it has an ability of its own', function () {
+    config(['lir-kit.design_ability' => 'lir-kit.design', 'lir-kit.register_gate' => false]);
+    $access = app(Access::class);
+    Gate::define('lir-kit.design', fn ($user) => app(Access::class)->allows($user, 'lir-kit.design'));
+    Gate::define('lir-kit.manage', fn ($user) => app(Access::class)->allows($user, 'lir-kit.manage'));
+
+    $role = Role::query()->create(['key' => 'admin', 'name' => 'Admin']);
+    $access->syncPermissions($role, ['lir-kit.manage']);
+    $admin = TestUser::query()->create(['name' => 'Admin', 'email' => 'admin@contoh.co.id']);
+    $access->syncRoles($admin->id, [$role->id]);
+    $super = TestUser::query()->create(['name' => 'Super', 'email' => 'super@contoh.co.id']);
+    $access->syncRoles($super->id, [$access->superadminRole()->id]);
+
+    $this->actingAs($admin)->getJson('/lir-kit/design')->assertForbidden();
+    $this->actingAs($admin)->putJson('/lir-kit/design', ['color' => 'blue'])->assertForbidden();
+    $this->actingAs($super)->getJson('/lir-kit/design')->assertOk();
+
+    expect(LirKit::permissions($admin))->not->toContain('lir-kit.design')
+        ->and(LirKit::permissions($super))->toContain('lir-kit.design');
+});
+
+it('lets the design page follow the settings ability when it has none of its own', function () {
+    $access = app(Access::class);
+    $role = Role::query()->create(['key' => 'admin', 'name' => 'Admin']);
+    $access->syncPermissions($role, ['lir-kit.manage']);
+    $admin = TestUser::query()->create(['name' => 'Admin', 'email' => 'admin@contoh.co.id']);
+    $access->syncRoles($admin->id, [$role->id]);
+
+    expect(LirKit::permissions($admin))->toContain('lir-kit.design');
 });

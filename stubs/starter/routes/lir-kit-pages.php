@@ -18,6 +18,7 @@ Route::middleware(['auth'])->group(function () {
         Features::MAIL => ['settings/mail' => 'settings/mail'],
         Features::MENU => ['settings/menu' => 'settings/menu'],
         Features::LICENSE => ['settings/license' => 'settings/license'],
+        Features::HEALTH => ['settings/integrations' => 'settings/integrations'],
     ];
 
     foreach ($pages as $feature => $routes) {

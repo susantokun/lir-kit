@@ -24,7 +24,7 @@ use function Laravel\Prompts\text;
 class InstallCommand extends Command
 {
     protected $signature = 'lir-kit:install
-        {--only= : Bagian yang dipasang, dipisah koma (otp,mail,menu,access,audit,site,license,locale,design,sso,sessions)}
+        {--only= : Bagian yang dipasang, dipisah koma (otp,mail,menu,access,audit,site,license,locale,design,sso,sessions,health)}
         {--all : Pasang semua bagian}
         {--color= : Warna utama (blue,green,teal,violet,rose,red,orange, "#rrggbb", atau default)}
         {--username : Terbitkan migrasi kolom username untuk masuk dengan username}
@@ -59,6 +59,7 @@ class InstallCommand extends Command
         Features::SITE => ['pages/settings/site.tsx'],
         Features::LICENSE => ['pages/settings/license.tsx'],
         Features::DESIGN => ['pages/settings/design.tsx'],
+        Features::HEALTH => ['pages/settings/integrations.tsx'],
     ];
 
     public function handle(Filesystem $files): int
@@ -171,7 +172,7 @@ class InstallCommand extends Command
         }
 
         $color = ThemeColor::normalize($this->option('color'));
-        $install = "{$php} artisan lir-kit:install --only={$only} --starter --username --phone --no-steps --no-interaction".($color === null ? '' : " --color=\"{$color}\"");
+        $install = "{$php} artisan lir-kit:install --only={$only} --starter --no-steps --no-interaction".($color === null ? '' : " --color=\"{$color}\"");
 
         foreach ([
             'npm install',
@@ -183,7 +184,7 @@ class InstallCommand extends Command
             }
         }
 
-        $files->put(config_path('lir-kit.php'), FreshSetup::kitConfig($files->get(config_path('lir-kit.php'))));
+        $files->put(config_path('lir-kit.php'), FreshSetup::kitConfig($files->get(config_path('lir-kit.php')), str_contains(",{$only},", ',access,')));
         $nav = resource_path('js/config/nav.ts');
         $files->put($nav, FreshSetup::navigation($files->get($nav)));
         // Last, because it loads routes/lir-kit-pages.php that the step above publishes.

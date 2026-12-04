@@ -647,5 +647,17 @@
     "Ulangi kata sandi": "Repeat password",
     "Sudah punya akun?": "Already have an account?",
     "Selamat datang": "Welcome",
-    "Masuk dengan akun Anda.": "Sign in with your account."
+    "Masuk dengan akun Anda.": "Sign in with your account.",
+    "Kata sandi diatur ulang.": "Password reset.",
+    "Kata sandi baru untuk {nama}. Semua sesinya diakhiri.": "A new password for {nama}. All of their sessions are ended.",
+    "Email langsung terverifikasi": "Email verified right away",
+    "Hilangkan centang bila orangnya harus membuktikan sendiri bahwa email itu miliknya.": "Untick when the person must prove the email is theirs.",
+    "Kesiapan sistem": "System readiness",
+    "Pemeriksaan konfigurasi, antrean, penjadwal, dan integritas log untuk production.": "Checks of configuration, queue, scheduler and log integrity for production.",
+    "Perlu perbaikan": "Needs fixing",
+    "{count} peringatan": "{count} warnings",
+    "Siap": "Ready",
+    "Perintah yang sama tersedia di server:": "The same checks are available on the server:",
+    "Integrasi": "Integrations",
+    "Layanan yang dipakai aplikasi dan kesiapan servernya.": "Services the app uses and how ready its server is."
 }

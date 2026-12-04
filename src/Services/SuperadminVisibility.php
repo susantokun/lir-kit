@@ -28,6 +28,18 @@ class SuperadminVisibility
     }
 
     /**
+     * Whether this account is a superadmin in any tenant (a password is shared by all of them).
+     */
+    public function holdsSuperadmin(int|string $userId): bool
+    {
+        $roles = config('lir-kit.tables.roles', 'lir_roles');
+        $pivot = config('lir-kit.tables.role_user', 'lir_role_user');
+
+        return DB::table($pivot)->join($roles, "{$roles}.id", '=', "{$pivot}.role_id")
+            ->where("{$roles}.key", Role::SUPERADMIN)->where("{$pivot}.user_id", (string) $userId)->exists();
+    }
+
+    /**
      * The users this viewer must not learn about: whoever is a superadmin in any tenant, except the viewer.
      *
      * @return list<string>

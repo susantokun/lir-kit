@@ -143,12 +143,32 @@ class LirKit
         $access = app(Access::class);
 
         if ($user === null || Features::enabled(Features::ACCESS)) {
-            return $access->permissionsOf($user);
+            return self::withPageAbilities($access->permissionsOf($user));
         }
 
         $gate = Gate::forUser($user);
 
-        return array_values(array_filter($access->keys(), fn (string $ability) => $gate->allows($ability)));
+        return self::withPageAbilities(array_values(array_filter($access->keys(), fn (string $ability) => $gate->allows($ability))));
+    }
+
+    /**
+     * The starter menu asks for "lir-kit.design" and "lir-kit.health". Without an ability of their own, those pages
+     * follow 'ability'.
+     *
+     * @param  list<string>  $permissions
+     * @return list<string>
+     */
+    private static function withPageAbilities(array $permissions): array
+    {
+        $general = in_array(config('lir-kit.ability'), $permissions, true);
+
+        foreach (['design', 'health'] as $page) {
+            if ($general && config("lir-kit.{$page}_ability") === null) {
+                $permissions[] = "lir-kit.{$page}";
+            }
+        }
+
+        return $permissions;
     }
 
     /**

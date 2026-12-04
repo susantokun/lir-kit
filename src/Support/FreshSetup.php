@@ -120,6 +120,8 @@ final class FreshSetup
 
         // Passkeys are not part of the kit's pages.
         $files->delete($files->glob("{$basePath}/database/migrations/*_create_passkeys_table.php"));
+        // Fortify's two-factor columns are part of the one migration the stubs add for the users table.
+        $files->delete($files->glob("{$basePath}/database/migrations/*_add_two_factor_columns_to_users_table.php"));
     }
 
     public static function packageJson(string $contents): string
@@ -173,13 +175,23 @@ final class FreshSetup
 
     /**
      * Kit config: land on the dashboard, let the permissions of kit roles open the Gates (Superadmin: all), and give
-     * the Pengguna and Peran screens their own abilities, which is what the starter menu asks for.
+     * the Pengguna and Peran screens their own abilities, which is what the starter menu asks for. With kit roles, the
+     * design and integrations pages get their own too, so only a Superadmin holds it until someone grants it.
      */
-    public static function kitConfig(string $contents): string
+    public static function kitConfig(string $contents, bool $access = true): string
     {
+        if ($access) {
+            $contents = str_replace(
+                ["'design_ability' => null,", "'health_ability' => null,"],
+                ["'design_ability' => 'lir-kit.design',", "'health_ability' => 'lir-kit.health',"],
+                $contents,
+            );
+        }
+
+        // The same defaults as env() writes to .env, so a server whose .env lacks them behaves the same.
         return str_replace(
-            ["env('LIR_REGISTER_GATE', false)", "'redirect_after_login' => '/',", "'users_ability' => null,", "'roles_ability' => null,"],
-            ["env('LIR_REGISTER_GATE', true)", "'redirect_after_login' => '/dashboard',", "'users_ability' => 'lir-kit.users',", "'roles_ability' => 'lir-kit.roles',"],
+            ["env('LIR_REGISTER_GATE', false)", "'redirect_after_login' => '/',", "'users_ability' => null,", "'roles_ability' => null,", "env('LIR_LOGIN_MODE', 'password')", "env('LIR_LOGIN_USERNAME', false)", "env('LIR_USER_PHONE', false)"],
+            ["env('LIR_REGISTER_GATE', true)", "'redirect_after_login' => '/dashboard',", "'users_ability' => 'lir-kit.users',", "'roles_ability' => 'lir-kit.roles',", "env('LIR_LOGIN_MODE', 'both')", "env('LIR_LOGIN_USERNAME', true)", "env('LIR_USER_PHONE', true)"],
             $contents,
         );
     }

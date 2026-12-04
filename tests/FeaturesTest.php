@@ -47,7 +47,7 @@ it('resolves a chosen list to the full map and reports what it added', function 
     $result = Features::resolve(['otp', 'audit']);
 
     expect($result['features'])->toBe([
-        'otp' => true, 'mail' => true, 'menu' => false, 'access' => false, 'audit' => true, 'site' => false, 'license' => false, 'locale' => false, 'design' => false, 'sso' => false, 'sessions' => false,
+        'otp' => true, 'mail' => true, 'menu' => false, 'access' => false, 'audit' => true, 'site' => false, 'license' => false, 'locale' => false, 'design' => false, 'sso' => false, 'sessions' => false, 'health' => false,
     ])->and($result['added'])->toBe(['mail']);
 
     expect(Features::resolve(['mail', 'nama-ngawur'])['features']['mail'])->toBeTrue()

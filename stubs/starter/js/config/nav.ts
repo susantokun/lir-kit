@@ -10,6 +10,7 @@ import {
   MenuIcon,
   PaintbrushIcon,
   PaletteIcon,
+  PlugIcon,
   ServerCogIcon,
   SettingsIcon,
   ShieldCheckIcon,
@@ -30,7 +31,8 @@ const REQUIRES: Record<string, string> = {
   '/access/audit': 'lir-kit.manage',
   '/settings/login-method': 'lir-kit.manage',
   '/settings/site': 'lir-kit.manage',
-  '/settings/design': 'lir-kit.manage',
+  '/settings/design': 'lir-kit.design',
+  '/settings/integrations': 'lir-kit.health',
   '/settings/mail': 'lir-kit.manage',
   '/settings/license': 'lir-kit.manage',
   '/settings/menu': 'lir-kit.manage',
@@ -44,6 +46,7 @@ const FEATURE: Record<string, string> = {
   '/settings/login-method': 'otp',
   '/settings/site': 'site',
   '/settings/design': 'design',
+  '/settings/integrations': 'health',
   '/settings/mail': 'mail',
   '/settings/menu': 'menu',
   '/settings/license': 'license',
@@ -112,7 +115,6 @@ export function buildNav(
           icon: SettingsIcon,
           children: [
             { href: '/settings/site', label: t('Situs'), icon: GlobeIcon },
-            { href: '/settings/design', label: t('Desain'), icon: PaintbrushIcon },
             { href: '/settings/mail', label: t('Email'), icon: MailIcon },
             {
               key: 'folder.sistem',
@@ -121,6 +123,8 @@ export function buildNav(
               icon: ServerCogIcon,
               children: [
                 { href: '/settings/menu', label: t('Menu'), icon: MenuIcon },
+                { href: '/settings/design', label: t('Desain'), icon: PaintbrushIcon },
+                { href: '/settings/integrations', label: t('Integrasi'), icon: PlugIcon },
                 { href: '/settings/license', label: t('License'), icon: BadgeCheckIcon },
               ],
             },

@@ -6,6 +6,9 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Queue\Events\JobProcessing;
+use Illuminate\Queue\Events\Looping;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Support\Facades\Event;
 use Lir\Kit\Http\Middleware\EnsureSingleSession;
@@ -16,7 +19,10 @@ use Lir\Kit\Services\UserPhone;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Mail\Events\MessageSending;
+use Lir\Kit\Console\DoctorCommand;
 use Lir\Kit\Console\FillUsernamesCommand;
+use Lir\Kit\Services\QueueWorkerMonitor;
+use Lir\Kit\Services\SystemHealth;
 use Lir\Kit\Listeners\AddMailCc;
 use Lir\Kit\Console\GrantRoleCommand;
 use Lir\Kit\Console\InstallCommand;
@@ -81,6 +87,24 @@ class LirKitServiceProvider extends ServiceProvider
             Event::listen(MessageSending::class, [AddMailCc::class, 'handle']);
         }
 
+        // Signs of life read by the readiness checks: the scheduler (every minute) and the queue worker (its own loop).
+        if (Features::enabled(Features::HEALTH)) {
+            $this->callAfterResolving(Schedule::class, function (Schedule $schedule) {
+                $schedule->call(fn () => SystemHealth::heartbeat())->name('lir-kit-heartbeat')->everyMinute();
+            });
+
+            Event::listen(Looping::class, function (): void {
+                $this->app->make(QueueWorkerMonitor::class)->beat();
+            });
+
+            // A job run with the sync driver happens inside a web request, which is not a worker.
+            Event::listen(JobProcessing::class, function (JobProcessing $event): void {
+                if ($event->connectionName !== 'sync') {
+                    $this->app->make(QueueWorkerMonitor::class)->beat();
+                }
+            });
+        }
+
         // Roles of the kit become Gate abilities: whoever holds a permission (or is superadmin) passes that ability.
         if (config('lir-kit.register_gate') && Features::enabled(Features::ACCESS)) {
             Gate::before(function (?Authenticatable $user, string $ability) {
@@ -94,6 +118,7 @@ class LirKitServiceProvider extends ServiceProvider
             $this->commands(array_values(array_filter([
                 InstallCommand::class,
                 FillUsernamesCommand::class,
+                Features::enabled(Features::HEALTH) ? DoctorCommand::class : null,
                 Features::enabled(Features::ACCESS) ? GrantRoleCommand::class : null,
                 Features::enabled(Features::AUDIT) ? VerifyAuditCommand::class : null,
                 Features::enabled(Features::LICENSE) ? LicenseCheckCommand::class : null,

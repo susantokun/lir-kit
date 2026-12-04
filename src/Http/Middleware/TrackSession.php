@@ -10,7 +10,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
 /**
- * Signs a browser out once its session was ended because the account signed in elsewhere, and keeps the "last
+ * Signs a browser out once its session was ended (the account signed in elsewhere, or its password was reset), and keeps the "last
  * active" time of the others fresh.
  */
 class TrackSession
@@ -40,14 +40,18 @@ class TrackSession
             return $next($request);
         }
 
-        if ($row->ended_at !== null && $row->ended_reason === 'replaced') {
+        if ($row->ended_at !== null && in_array($row->ended_reason, ['replaced', 'password'], true)) {
             $guard->logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
-            $request->session()->flash('notice', 'replaced');
+            $replaced = $row->ended_reason === 'replaced';
+
+            if ($replaced) {
+                $request->session()->flash('notice', 'replaced');
+            }
 
             return $request->expectsJson() && ! $request->header('X-Inertia')
-                ? response()->json(['message' => __('Sesi Anda berakhir karena akun ini masuk dari perangkat lain.')], 401)
+                ? response()->json(['message' => $replaced ? __('Sesi Anda berakhir karena akun ini masuk dari perangkat lain.') : __('Sesi Anda berakhir karena kata sandi akun ini diatur ulang.')], 401)
                 : redirect()->route(config('lir-kit.login_route'));
         }
 

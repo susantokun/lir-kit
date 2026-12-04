@@ -9,11 +9,12 @@ use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Lir\Kit\Contracts\LoginHooks;
+use Lir\Kit\Services\Access;
 use Lir\Kit\Services\DesignSettings;
 use Lir\Kit\Support\ThemeColor;
 
 /**
- * Pengaturan > Desain: how the application looks. Needs the ability in config 'lir-kit.ability'.
+ * Pengaturan > Desain: how the application looks. Needs the ability in config 'lir-kit.design_ability' (or 'ability').
  */
 class DesignSettingsController extends Controller
 {
@@ -21,7 +22,7 @@ class DesignSettingsController extends Controller
 
     public function show(): JsonResponse
     {
-        Gate::authorize(config('lir-kit.ability'));
+        Gate::authorize(Access::designAbility());
 
         return response()->json($this->payload());
     }
@@ -31,7 +32,7 @@ class DesignSettingsController extends Controller
      */
     public function update(Request $request): JsonResponse
     {
-        Gate::authorize(config('lir-kit.ability'));
+        Gate::authorize(Access::designAbility());
 
         $data = $request->validate($this->rules());
 
