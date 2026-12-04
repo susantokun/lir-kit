@@ -579,8 +579,10 @@ composer run dev        # backend (http://127.0.0.1:8000) dan Vite (hot reload R
 
 Atau jalankan terpisah di dua terminal: `composer serve` dan `pnpm dev`.
 
-Masuk dengan `demo@lir-kit.test` (kata sandi `password`), atau pilih mode "kode email" di Pengaturan lalu pakai kode yang tampil di halaman.
-Akun `nonaktif@lir-kit.test` dipakai untuk mencoba akun yang tidak boleh masuk. Isi `workbench/` tidak ikut terpasang ke proyek lain (`.gitattributes`).
+Database playground adalah MySQL `lir_kit_playground` (pengaturan di `testbench.yaml`, bawaan Laragon); `composer build` membuatnya bila belum ada, lalu mengosongkan dan mengisinya ulang.
+
+Masuk dengan `superadmin@example.com` (kata sandi `password`), atau pilih mode "kode email" di Pengaturan lalu pakai kode yang tampil di halaman.
+Ada juga `admin@` dan `member@example.com`; akun `nonaktif@example.com` dipakai untuk mencoba akun yang tidak boleh masuk. Isi `workbench/` tidak ikut terpasang ke proyek lain (`.gitattributes`).
 
 Memeriksa dan menguji:
 

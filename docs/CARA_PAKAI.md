@@ -46,10 +46,14 @@ composer run dev
 
 Buka <http://127.0.0.1:8000>.
 
+MySQL (mis. dari Laragon) harus menyala. Database `lir_kit_playground` dibuat otomatis dan **dikosongkan setiap `composer build` atau `composer serve`**; pengaturannya di `testbench.yaml`.
+
 | Akun | Kata sandi | Kegunaan |
 |---|---|---|
-| `demo@lir-kit.test` | `password` | akun demo |
-| `nonaktif@lir-kit.test` | `password` | mencoba akun yang tidak boleh masuk |
+| `superadmin@example.com` | `password` | Superadmin (akun demo) |
+| `admin@example.com` | `password` | peran Admin |
+| `member@example.com` | `password` | peran Anggota |
+| `nonaktif@example.com` | `password` | mencoba akun yang tidak boleh masuk |
 
 Di playground, kode OTP tampil di layar dan kode 2FA demo adalah `123456`.
 
