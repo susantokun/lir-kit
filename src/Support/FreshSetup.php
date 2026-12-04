@@ -172,13 +172,14 @@ final class FreshSetup
     }
 
     /**
-     * Kit config: land on the dashboard, and let the permissions of kit roles open the Gates (Superadmin: all).
+     * Kit config: land on the dashboard, let the permissions of kit roles open the Gates (Superadmin: all), and give
+     * the Pengguna and Peran screens their own abilities, which is what the starter menu asks for.
      */
     public static function kitConfig(string $contents): string
     {
         return str_replace(
-            ["env('LIR_REGISTER_GATE', false)", "'redirect_after_login' => '/',"],
-            ["env('LIR_REGISTER_GATE', true)", "'redirect_after_login' => '/dashboard',"],
+            ["env('LIR_REGISTER_GATE', false)", "'redirect_after_login' => '/',", "'users_ability' => null,", "'roles_ability' => null,"],
+            ["env('LIR_REGISTER_GATE', true)", "'redirect_after_login' => '/dashboard',", "'users_ability' => 'lir-kit.users',", "'roles_ability' => 'lir-kit.roles',"],
             $contents,
         );
     }

@@ -127,6 +127,14 @@ it('points the kit at the dashboard and lets kit roles open the Gates', function
         ->toContain("'redirect_after_login' => '/dashboard',");
 });
 
+it('names the abilities the starter menu asks for, so the Users and Roles pages show', function () {
+    $config = FreshSetup::kitConfig(file_get_contents(dirname(__DIR__).'/config/lir-kit.php'));
+    $nav = file_get_contents(dirname(__DIR__).'/stubs/starter/js/config/nav.ts');
+
+    expect($config)->toContain("'users_ability' => 'lir-kit.users',", "'roles_ability' => 'lir-kit.roles',")
+        ->and($nav)->toContain("'/access/users': 'lir-kit.users',", "'/access/roles': 'lir-kit.roles',");
+});
+
 it('takes the demo report page out of the starter menu', function () {
     $nav = FreshSetup::navigation(file_get_contents(dirname(__DIR__).'/stubs/starter/js/config/nav.ts'));
 
