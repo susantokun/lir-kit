@@ -3,6 +3,14 @@
 Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis dengan bagian
 **Backend**, **Frontend** (apakah perlu `vendor:publish --tag=lir-kit-js --force`), dan **Upgrade** (langkah khusus).
 
+## [0.13.2] - 2026-12-04: menu Pengguna dan Peran di proyek baru
+
+### Backend
+- `lir-kit:install --fresh` mengisi `users_ability` dan `roles_ability`. Sebelumnya menu **Pengguna** dan **Peran & Hak Akses** tidak tampil di proyek baru, juga untuk Superadmin.
+
+### Upgrade
+- Proyek yang sudah dibuat dengan `--fresh`: di `config/lir-kit.php` setel `'users_ability' => 'lir-kit.users'` dan `'roles_ability' => 'lir-kit.roles'`.
+
 ## [0.13.1] - 2026-12-04: tes gagal setelah memilih Pest
 
 ### Backend
