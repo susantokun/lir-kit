@@ -194,8 +194,8 @@ it('creates the demo superadmin, roles and sample people of the playground, once
     expect(Role::query()->pluck('key')->sort()->values()->all())->toBe(['admin', 'anggota', 'superadmin'])
         ->and($admin->permissions()->pluck('permission')->sort()->values()->all())->toBe(['lir-kit.manage', 'lir-kit.users'])
         ->and($admin->refresh()->name)->toBe('Pengelola')
-        ->and(TestUser::query()->pluck('username')->sort()->values()->all())->toBe(['ani', 'budi', 'citra', 'demo', 'nonaktif'])
-        ->and(app(Access::class)->rolesOf(TestUser::query()->where('username', 'ani')->sole())->pluck('key')->all())->toBe(['admin']);
+        ->and(TestUser::query()->pluck('username')->sort()->values()->all())->toBe(['admin', 'member', 'nonaktif', 'superadmin'])
+        ->and(app(Access::class)->rolesOf(TestUser::query()->where('username', 'admin')->sole())->pluck('key')->all())->toBe(['admin']);
 });
 
 it('takes the demo report page out of the starter menu', function () {

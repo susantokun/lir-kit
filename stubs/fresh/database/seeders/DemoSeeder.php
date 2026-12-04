@@ -8,12 +8,12 @@ use Lir\Kit\Models\Role;
 use Lir\Kit\Services\Access;
 
 /**
- * A Superadmin to try the application with: demo@lir-kit.test / password. The password is public, so this only
+ * A Superadmin to try the application with: superadmin@example.com / password. The password is public, so this only
  * ever runs on a local machine. Delete the account before the application is used for real.
  */
 class DemoSeeder extends Seeder
 {
-    public const EMAIL = 'demo@lir-kit.test';
+    public const EMAIL = 'superadmin@example.com';
 
     public function run(Access $access): void
     {
@@ -24,7 +24,7 @@ class DemoSeeder extends Seeder
         }
 
         $demo = User::query()->firstOrNew(['email' => self::EMAIL]);
-        $demo->forceFill(['name' => 'Demo', 'username' => 'demo', 'password' => 'password', 'email_verified_at' => now()])->save();
+        $demo->forceFill(['name' => 'SuperAdmin', 'username' => 'superadmin', 'password' => 'password', 'email_verified_at' => now()])->save();
 
         if (config('lir-kit.features.access', true)) {
             $access->syncRoles($demo->getKey(), [$access->superadminRole()->getKey()]);
@@ -34,18 +34,17 @@ class DemoSeeder extends Seeder
     }
 
     /**
-     * The sample people of the playground, with the same public password as the demo account. One that already exists
+     * One sample person for each of the other cases, with the same public password as the demo account. One that already exists
      * (by email or username) is left as it is.
      */
     private function people(Access $access): void
     {
         foreach ([
-            ['Ani Admin', 'ani', '0812 1000 0002', 'admin', 'active'],
-            ['Budi Santoso', 'budi', '0812 1000 0003', 'anggota', 'active'],
-            ['Citra Dewi', 'citra', '0812 1000 0004', 'anggota', 'active'],
-            ['Nonaktif', 'nonaktif', null, null, 'inactive'],
-        ] as [$name, $username, $phone, $role, $status]) {
-            $email = $username.'@lir-kit.test';
+            ['Administrator', 'admin', 'admin', 'active'],
+            ['Member', 'member', 'anggota', 'active'],
+            ['Nonaktif', 'nonaktif', null, 'inactive'],
+        ] as [$name, $username, $role, $status]) {
+            $email = $username.'@example.com';
 
             if (User::query()->where('email', $email)->orWhere('username', $username)->exists()) {
                 continue;
@@ -53,7 +52,7 @@ class DemoSeeder extends Seeder
 
             $user = new User;
             $user->forceFill([
-                'name' => $name, 'username' => $username, 'email' => $email, 'phone' => $phone,
+                'name' => $name, 'username' => $username, 'email' => $email,
                 'status' => $status, 'password' => 'password', 'email_verified_at' => now(),
             ])->save();
 

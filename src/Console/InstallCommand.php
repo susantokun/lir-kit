@@ -206,7 +206,7 @@ class InstallCommand extends Command
         $this->components->info('Aplikasi siap. Langkah berikutnya:');
         $this->components->bulletList(array_filter([
             'composer run dev, lalu buka /login.',
-            $demo ? 'Akun demo (hanya lokal): demo@lir-kit.test / password. Hapus sebelum aplikasi dipakai sungguhan.' : 'Buat akun pertama, lalu: php artisan lir-kit:grant email-anda',
+            $demo ? 'Akun demo (hanya lokal): superadmin@example.com / password. Hapus semua akun @example.com sebelum aplikasi dipakai sungguhan.' : 'Buat akun pertama, lalu: php artisan lir-kit:grant email-anda',
             'Pendaftaran umum tertutup; buka dengan Features::registration() di config/fortify.php.',
             str_contains(",{$only},", ',access,') ? null : "Definisikan Gate::define('lir-kit.manage', ...) di AppServiceProvider (tanpa ini pengaturan tertutup).",
         ]));
