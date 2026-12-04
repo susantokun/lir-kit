@@ -44,7 +44,9 @@ composer require susantokun/lir-kit
 php artisan lir-kit:install --fresh
 ```
 
-Lalu `composer run dev`, daftar di `/register`, verifikasi email (selama `MAIL_MAILER=log`, tautannya ada di `storage/logs/laravel.log`), dan jadikan diri Anda Superadmin: `php artisan lir-kit:grant email-anda`.
+Hasilnya mengikuti playground: masuk dengan email atau username, kata sandi atau kode email, foto profil, dan huruf Geist. Pendaftaran umum tertutup.
+
+Lalu `composer run dev` dan buka `/login`. Saat `APP_ENV=local` ada akun demo `demo@lir-kit.test` / `password` (Superadmin) yang tampil di halaman masuk. **Hapus akun itu sebelum aplikasi dipakai sungguhan**; `--no-demo` bila tidak mau.
 Rincian dan batasannya ada di [panduan penerapan](docs/PENERAPAN.md) bagian D. Proyek yang sudah berjalan **jangan** memakai `--fresh`.
 
 ## 1. Pasang

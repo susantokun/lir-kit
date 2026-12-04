@@ -527,7 +527,9 @@ composer require susantokun/lir-kit
 php artisan lir-kit:install --fresh
 ```
 
-Bagian yang dipasang bawaannya: `otp,mail,menu,access,audit,site,locale,design,sessions` (`license` dan `sso` tidak). Ubah dengan `--only=...` atau `--all`; warna dengan `--color=`.
+Bawaannya **semua bagian** dipasang. Ubah dengan `--only=...`; warna dengan `--color=`; `--no-demo` bila tidak mau akun demo.
+
+Pengaturannya mengikuti playground: metode masuk "kata sandi atau kode email" (`LIR_LOGIN_MODE=both`), username (`LIR_LOGIN_USERNAME`), nomor telepon (`LIR_USER_PHONE`), kolom `status` dan foto profil, huruf Geist, dan pendaftaran umum tertutup.
 
 ### Yang dilakukan
 
@@ -540,11 +542,16 @@ Setelah itu semua berkas **milik proyek**: installer tidak memperbaruinya lagi. 
 
 ### Sesudahnya
 
-- [ ] `composer run dev`, daftar di `/register`, verifikasi email, lalu `php artisan lir-kit:grant email-anda`.
+- [ ] `composer run dev`, buka `/login`, pakai **Isi otomatis** untuk akun demo (`demo@lir-kit.test` / `password`, hanya dibuat dan ditampilkan saat `APP_ENV=local`).
+- [ ] **Sebelum dipakai sungguhan:** buat akun Anda, `php artisan lir-kit:grant email-anda`, lalu **hapus akun demo** (kata sandinya diketahui umum) dan hapus `database/seeders/DemoSeeder.php` beserta pemakaiannya di `FortifyServiceProvider`.
 - [ ] `resources/js/config/brand.ts` dan `nav.ts`.
-- [ ] Pendaftaran terbuka untuk umum. Bila hanya boleh diundang, hapus `Features::registration()` di `config/fortify.php`: tautan Daftar ikut hilang.
+- [ ] Pendaftaran umum tertutup; orang diundang dari layar Pengguna. Untuk membukanya, aktifkan `Features::registration()` di `config/fortify.php`: tautan Daftar dan halamannya muncul.
 - [ ] Email sungguhan: Pengaturan > Email, sebelum memilih "kode email saja".
 - [ ] `php artisan test` dan `npm run types:check`.
+
+### Dengan `laravel new --using`
+
+Repo kerangka `susantokun/lir-starter` (Laravel polos yang menjalankan `--fresh` sendiri) memungkinkan satu perintah: `laravel new nama-proyek --using=susantokun/lir-starter`. Berlaku setelah repo itu terbit di Packagist. Pilih SQLite; bila memilih database lain, sesudahnya jalankan `php artisan migrate` dan `php artisan db:seed --class=DemoSeeder`.
 
 ### Batasan
 

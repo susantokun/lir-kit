@@ -3,6 +3,19 @@
 Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis dengan bagian
 **Backend**, **Frontend** (apakah perlu `vendor:publish --tag=lir-kit-js --force`), dan **Upgrade** (langkah khusus).
 
+## [0.13.0] - 2026-12-04: --fresh mengikuti playground
+
+### Backend
+- `lir-kit:install --fresh` kini menghasilkan aplikasi seperti playground: semua bagian dipasang, metode masuk "kata sandi atau kode email", username dan nomor telepon, kolom `status` dan foto profil, dan pendaftaran umum **tertutup**.
+- Akun demo `demo@lir-kit.test` / `password` (Superadmin) dibuat hanya saat `APP_ENV=local` dan ditampilkan di halaman masuk hanya di lokal. Opsi `--no-demo` melewatinya.
+- `--fresh` diam selama installer Laravel masih membuat proyek, sehingga bisa dipakai kerangka `laravel new --using`.
+
+### Frontend
+- Hanya proyek baru dari `--fresh`: huruf Geist (paket `@fontsource-variable/geist`). Komponen kit tidak berubah.
+
+### Upgrade
+- Tidak ada untuk proyek yang sudah berjalan. Proyek yang dibuat dengan `--fresh` 0.12 tidak diubah otomatis.
+
 ## [0.12.0] - 2026-12-03: proyek baru dari nol
 
 ### Backend
