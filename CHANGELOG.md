@@ -3,6 +3,14 @@
 Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis dengan bagian
 **Backend**, **Frontend** (apakah perlu `vendor:publish --tag=lir-kit-js --force`), dan **Upgrade** (langkah khusus).
 
+## [0.13.1] - 2026-12-04: tes gagal setelah memilih Pest
+
+### Backend
+- `lir-kit:install --fresh` mengganti `tests/Feature/ExampleTest.php` alih-alih menghapusnya. Sebelumnya, bila Pest dipilih saat `laravel new`, Pest menambahkan contoh tes sendiri yang mengharapkan `/` menjawab 200, padahal `/` mengalihkan ke dashboard.
+
+### Upgrade
+- Tidak ada. Proyek yang sudah dibuat: ubah tes itu menjadi `$this->get('/')->assertRedirect('/dashboard')`, atau hapus.
+
 ## [0.13.0] - 2026-12-04: --fresh mengikuti playground
 
 ### Backend
