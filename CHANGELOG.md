@@ -3,6 +3,15 @@
 Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis dengan bagian
 **Backend**, **Frontend** (apakah perlu `vendor:publish --tag=lir-kit-js --force`), dan **Upgrade** (langkah khusus).
 
+## [0.14.1] - 2026-12-04: ikon submenu dan ikon bantuan di input
+
+### Frontend
+- Teks bantuan di bawah input kini disembunyikan di balik ikon bantuan di sebelah label (komponen baru `help-label.tsx`, `HelpLabel`). Halaman atur ulang dan lupa kata sandi di starter ikut berubah untuk proyek baru; proyek lama tidak berubah di bagian itu.
+- Perlu `vendor:publish --tag=lir-kit-js --force`. Menu samping kini menampilkan ikon di semua tingkat (submenu, folder, dan menu pop-up saat sidebar diciutkan), sama seperti pratinjau di editor menu. Sebelumnya ikon submenu yang dipilih di editor tidak pernah tampil.
+
+### Upgrade
+- `composer update susantokun/lir-kit`, publish ulang komponen, lalu pulihkan `adapters.ts`.
+
 ## [0.14.0] - 2026-12-04: grafik dan panduan tampilan untuk Claude Code
 
 ### Frontend
