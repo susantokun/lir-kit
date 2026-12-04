@@ -170,14 +170,17 @@ it('adds everything for the users table in one migration', function () {
     $migration->up();
 });
 
-it('creates the demo superadmin and the starting roles of the playground', function () {
+it('creates the demo superadmin, roles and sample people of the playground, once', function () {
     if (! class_exists('App\Models\User')) {
         class_alias(TestUser::class, 'App\Models\User');
     }
 
     require_once __DIR__.'/../stubs/fresh/database/seeders/DemoSeeder.php';
 
-    Schema::table('users', fn ($table) => $table->string('username')->nullable());
+    Schema::table('users', function ($table) {
+        $table->string('username')->nullable();
+        $table->string('phone')->nullable();
+    });
     app()->detectEnvironment(fn () => 'local');
     config(['lir-kit.users_ability' => 'lir-kit.users']);
 
@@ -190,7 +193,9 @@ it('creates the demo superadmin and the starting roles of the playground', funct
 
     expect(Role::query()->pluck('key')->sort()->values()->all())->toBe(['admin', 'anggota', 'superadmin'])
         ->and($admin->permissions()->pluck('permission')->sort()->values()->all())->toBe(['lir-kit.manage', 'lir-kit.users'])
-        ->and($admin->refresh()->name)->toBe('Pengelola');
+        ->and($admin->refresh()->name)->toBe('Pengelola')
+        ->and(TestUser::query()->pluck('username')->sort()->values()->all())->toBe(['ani', 'budi', 'citra', 'demo', 'nonaktif'])
+        ->and(app(Access::class)->rolesOf(TestUser::query()->where('username', 'ani')->sole())->pluck('key')->all())->toBe(['admin']);
 });
 
 it('takes the demo report page out of the starter menu', function () {
