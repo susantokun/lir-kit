@@ -2,7 +2,10 @@
 
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Schema;
+use Lir\Kit\Models\Role;
+use Lir\Kit\Services\Access;
 use Lir\Kit\Support\FreshSetup;
+use Lir\Kit\Tests\TestUser;
 
 function plainApp(array $files = []): string
 {
@@ -165,6 +168,29 @@ it('adds everything for the users table in one migration', function () {
     expect(Schema::hasColumns('users', ['username', 'phone', 'status', 'avatar_path', 'two_factor_secret', 'two_factor_recovery_codes', 'two_factor_confirmed_at']))->toBeTrue();
 
     $migration->up();
+});
+
+it('creates the demo superadmin and the starting roles of the playground', function () {
+    if (! class_exists('App\Models\User')) {
+        class_alias(TestUser::class, 'App\Models\User');
+    }
+
+    require_once __DIR__.'/../stubs/fresh/database/seeders/DemoSeeder.php';
+
+    Schema::table('users', fn ($table) => $table->string('username')->nullable());
+    app()->detectEnvironment(fn () => 'local');
+    config(['lir-kit.users_ability' => 'lir-kit.users']);
+
+    $seeder = new Database\Seeders\DemoSeeder;
+    $seeder->run(app(Access::class));
+
+    $admin = Role::query()->where('key', 'admin')->sole();
+    $admin->update(['name' => 'Pengelola']);
+    $seeder->run(app(Access::class));
+
+    expect(Role::query()->pluck('key')->sort()->values()->all())->toBe(['admin', 'anggota', 'superadmin'])
+        ->and($admin->permissions()->pluck('permission')->sort()->values()->all())->toBe(['lir-kit.manage', 'lir-kit.users'])
+        ->and($admin->refresh()->name)->toBe('Pengelola');
 });
 
 it('takes the demo report page out of the starter menu', function () {

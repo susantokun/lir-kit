@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Lir\Kit\Models\Role;
 use Lir\Kit\Services\Access;
 
 /**
@@ -27,6 +28,24 @@ class DemoSeeder extends Seeder
 
         if (config('lir-kit.features.access', true)) {
             $access->syncRoles($demo->getKey(), [$access->superadminRole()->getKey()]);
+            $this->roles($access);
+        }
+    }
+
+    /**
+     * The starting roles of the playground, next to Superadmin. One that already exists is left as it is.
+     */
+    private function roles(Access $access): void
+    {
+        foreach ([
+            'admin' => ['Admin', 'Mengelola pengguna dan pengaturan.', ['lir-kit.manage', 'lir-kit.users']],
+            'anggota' => ['Anggota', 'Tanpa akses pengaturan.', []],
+        ] as $key => [$name, $description, $permissions]) {
+            $role = Role::query()->firstOrCreate(['key' => $key], ['name' => $name, 'description' => $description]);
+
+            if ($role->wasRecentlyCreated) {
+                $access->syncPermissions($role, $permissions);
+            }
         }
     }
 }

@@ -242,7 +242,8 @@ class InstallCommand extends Command
     private function shell(string $command): bool
     {
         $this->components->info($command);
-        $result = Process::path(base_path())->forever()->run($command, fn (string $type, string $output) => $this->output->write($output));
+        // This process still carries the .env it started with, which --fresh rewrites; the next steps must read the file.
+        $result = Process::path(base_path())->env(['APP_LOCALE' => false])->forever()->run($command, fn (string $type, string $output) => $this->output->write($output));
 
         if ($result->successful()) {
             return true;
