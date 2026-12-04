@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use Lir\Kit\Features;
+use Lir\Kit\Services\Tenancy;
 
 /*
 | Rute halaman starter lir-kit. Tambahkan di routes/web.php:  require __DIR__.'/lir-kit-pages.php';
@@ -20,6 +21,10 @@ Route::middleware(['auth'])->group(function () {
         Features::LICENSE => ['settings/license' => 'settings/license'],
         Features::HEALTH => ['settings/integrations' => 'settings/integrations'],
     ];
+
+    if (Tenancy::enabled()) {
+        Route::inertia('settings/companies', 'settings/companies');
+    }
 
     foreach ($pages as $feature => $routes) {
         if (Features::enabled($feature)) {

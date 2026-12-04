@@ -9,11 +9,12 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 use Lir\Kit\Concerns\HasLirRoles;
+use Lir\Kit\Concerns\HasLirUlid;
 
 class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, HasLirRoles, Notifiable, TwoFactorAuthenticatable;
+    use HasFactory, HasLirRoles, HasLirUlid, Notifiable, TwoFactorAuthenticatable;
 
     /**
      * @var list<string>

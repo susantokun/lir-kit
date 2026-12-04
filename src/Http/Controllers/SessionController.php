@@ -12,6 +12,7 @@ use Lir\Kit\Services\Access;
 use Lir\Kit\Services\SessionPolicy;
 use Lir\Kit\Services\SessionTracker;
 use Lir\Kit\Services\SuperadminVisibility;
+use Lir\Kit\Support\UserPublicId;
 
 /**
  * Sign-in history and active sessions (your own, or a user's for whoever manages users), and the one-session rule.
@@ -28,9 +29,11 @@ class SessionController extends Controller
         return response()->json($this->tracker->overview($request->user(), $request->session()));
     }
 
-    public function ofUser(Request $request, UserDirectory $users, SuperadminVisibility $visibility, string $user): JsonResponse
+    public function ofUser(Request $request, UserDirectory $users, SuperadminVisibility $visibility, UserPublicId $publicIds, string $user): JsonResponse
     {
         Gate::authorize(Access::usersAbility());
+
+        $user = $publicIds->keyFor($user) ?? abort(404);
 
         // "Not found" for a hidden superadmin, the same as for nobody.
         abort_if($users->find($user) === null || $visibility->hidesUser($request->user(), $user), 404);

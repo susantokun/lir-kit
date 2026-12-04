@@ -14,7 +14,9 @@ use Lir\Kit\Http\Controllers\UsernameController;
 use Lir\Kit\Http\Controllers\SiteSettingsController;
 use Lir\Kit\Http\Controllers\SsoSettingsController;
 use Lir\Kit\Http\Controllers\SystemHealthController;
+use Lir\Kit\Http\Controllers\TenantsController;
 use Lir\Kit\Http\Controllers\UsersController;
+use Lir\Kit\Services\Tenancy;
 
 /*
 | Layar pengaturan. Semua rute butuh ability `lir-kit.manage` (config/lir-kit.php).
@@ -53,6 +55,18 @@ Route::middleware(config('lir-kit.routes.api_middleware'))->prefix(config('lir-k
         Route::post('roles', [RolesController::class, 'store'])->name('roles.store');
         Route::put('roles/{role}', [RolesController::class, 'update'])->name('roles.update');
         Route::delete('roles/{role}', [RolesController::class, 'destroy'])->name('roles.destroy');
+    }
+
+    if (Tenancy::enabled()) {
+        Route::get('tenants', [TenantsController::class, 'index'])->name('tenants.index');
+        Route::post('tenants', [TenantsController::class, 'store'])->middleware('throttle:10,1')->name('tenants.store');
+        Route::post('tenants/switch', [TenantsController::class, 'switch'])->name('tenants.switch');
+        Route::put('tenants/{tenant}', [TenantsController::class, 'update'])->name('tenants.update');
+        Route::delete('tenants/{tenant}', [TenantsController::class, 'destroy'])->name('tenants.destroy');
+        Route::get('tenants/{tenant}/members', [TenantsController::class, 'members'])->name('tenants.members.index');
+        Route::post('tenants/{tenant}/members', [TenantsController::class, 'addMember'])->middleware('throttle:30,1')->name('tenants.members.store');
+        Route::put('tenants/{tenant}/members/{user}', [TenantsController::class, 'updateMember'])->name('tenants.members.update');
+        Route::delete('tenants/{tenant}/members/{user}', [TenantsController::class, 'removeMember'])->name('tenants.members.destroy');
     }
 
     if (Features::enabled(Features::SITE)) {

@@ -48,7 +48,7 @@ class InstallCommand extends Command
         '*' => [
             'pages/auth/login.tsx', 'pages/auth/forgot-password.tsx', 'pages/auth/reset-password.tsx',
             'pages/auth/two-factor-challenge.tsx', 'pages/auth/verify-email.tsx', 'pages/auth/confirm-password.tsx',
-            'pages/settings/profile.tsx', 'pages/settings/security.tsx', 'pages/settings/appearance.tsx',
+            'pages/settings/companies.tsx', 'pages/settings/profile.tsx', 'pages/settings/security.tsx', 'pages/settings/appearance.tsx',
             'layouts/app-layout.tsx', 'layouts/settings-page.tsx', 'config/brand.ts', 'config/nav.ts', 'config/account.ts',
         ],
         Features::OTP => ['pages/settings/login-method.tsx'],

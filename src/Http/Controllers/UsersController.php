@@ -24,10 +24,13 @@ use Lir\Kit\Models\Role;
 use Lir\Kit\Services\Access;
 use Lir\Kit\Services\SessionTracker;
 use Lir\Kit\Services\SuperadminVisibility;
+use Lir\Kit\Services\Tenancy;
 use Lir\Kit\Services\UserInvitation;
 use Lir\Kit\Services\UsernameLogin;
 use Lir\Kit\Services\UserPhone;
 use Lir\Kit\Support\Licensing\LicenseState;
+use Lir\Kit\Support\RolePublicId;
+use Lir\Kit\Support\UserPublicId;
 
 /**
  * The Pengguna screen: list, invite, change (name, email, status, roles, password) and remove people. The users stay the
@@ -47,6 +50,8 @@ class UsersController extends Controller
         private UsernameLogin $logins,
         private UserPhone $phones,
         private SessionTracker $sessions,
+        private UserPublicId $publicIds,
+        private RolePublicId $rolePublicIds,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -72,7 +77,7 @@ class UsersController extends Controller
 
         if ($request->filled('role')) {
             $holders = DB::table(config('lir-kit.tables.role_user', 'lir_role_user'))
-                ->where('role_id', (int) $request->query('role'))->pluck('user_id');
+                ->where('role_id', $this->rolePublicIds->keyFor((string) $request->query('role')) ?? 0)->pluck('user_id');
             $query->whereIn($query->getModel()->getKeyName(), $holders);
         }
 
@@ -85,7 +90,7 @@ class UsersController extends Controller
         return response()->json([
             'data' => $this->present($page->getCollection()),
             'meta' => ['total' => $page->total(), 'page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'per_page' => $page->perPage()],
-            'roles' => $this->visibleRoles()->orderBy('name')->get(['id', 'key', 'name'])->all(),
+            'roles' => $this->visibleRoles()->orderBy('name')->get()->map(fn (Role $role) => $this->roleSummary($role))->all(),
             'supports_username' => $this->logins->enabled(),
             'supports_phone' => $this->phones->enabled(),
             'supports_activity' => $this->sessions->activity([]) !== null,
@@ -125,7 +130,7 @@ class UsersController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique($this->users->table(), 'email')],
             'roles' => ['array'],
-            'roles.*' => ['integer'],
+            'roles.*' => [$this->rolePublicIds->enabled() ? 'string' : 'integer'],
             'send_invitation' => ['boolean'],
             'email_verified' => ['boolean'],
         ] + $this->usernameRules() + $this->phoneRules(), $this->fieldMessages());
@@ -144,6 +149,10 @@ class UsersController extends Controller
 
         if ($this->phones->enabled() && isset($data['phone'])) {
             $attributes[$this->phones->column()] = $data['phone'];
+        }
+
+        if ($this->publicIds->enabled()) {
+            $attributes[$this->publicIds->column()] = $this->publicIds->generate();
         }
 
         $verifies = $this->supportsVerification() && array_key_exists('email_verified', $data);
@@ -184,7 +193,7 @@ class UsersController extends Controller
             'email' => ['required', 'email', 'max:255', Rule::unique($this->users->table(), 'email')->ignore($user->getKey(), $user->getKeyName())],
             'status' => ['nullable', Rule::in(['active', 'inactive'])],
             'roles' => ['array'],
-            'roles.*' => ['integer'],
+            'roles.*' => [$this->rolePublicIds->enabled() ? 'string' : 'integer'],
         ] + $this->usernameRules($user) + $this->phoneRules(), $this->fieldMessages());
         $roleIds = $this->keepingHiddenRoles($user, $this->validRoleIds($data['roles'] ?? []));
         $isSelf = (string) $user->getKey() === (string) $request->user()?->getAuthIdentifier();
@@ -239,6 +248,11 @@ class UsersController extends Controller
 
         DB::transaction(function () use ($user) {
             $this->access->syncRoles($user->getKey(), []);
+
+            if (Tenancy::enabled()) {
+                app(Tenancy::class)->forgetUser($user->getKey());
+            }
+
             $this->users->delete($user);
         });
 
@@ -299,10 +313,12 @@ class UsersController extends Controller
 
     private function find(string $id): Model
     {
-        // A hidden superadmin answers "not found", the same as an id that does not exist.
-        abort_if($this->visibility->hidesUser(request()->user(), $id), 404);
+        $key = $this->publicIds->keyFor($id) ?? abort(404);
 
-        return $this->users->find($id) ?? abort(404);
+        // A hidden superadmin answers "not found", the same as an id that does not exist.
+        abort_if($this->visibility->hidesUser(request()->user(), $key), 404);
+
+        return $this->users->find($key) ?? abort(404);
     }
 
     /**
@@ -382,7 +398,7 @@ class UsersController extends Controller
      */
     private function validRoleIds(array $ids): array
     {
-        $ids = array_values(array_unique(array_map('intval', $ids)));
+        $ids = array_values(array_unique(array_map(fn ($id) => (int) $this->rolePublicIds->keyFor((string) $id), $ids)));
         $valid = $this->visibleRoles()->whereIn('id', $ids)->pluck('id')->map(fn ($id) => (int) $id)->all();
 
         if (count($valid) !== count($ids)) {
@@ -416,14 +432,14 @@ class UsersController extends Controller
     {
         $ids = $users->map(fn (Model $u) => (string) $u->getKey())->all();
         $pivot = DB::table(config('lir-kit.tables.role_user', 'lir_role_user'))->whereIn('user_id', $ids)->get(['user_id', 'role_id'])->groupBy('user_id');
-        $roles = $this->visibleRoles()->get(['id', 'key', 'name'])->keyBy('id');
+        $roles = $this->visibleRoles()->get()->keyBy('id');
         $withUsername = $this->logins->enabled();
         $withStatus = $this->users->supportsStatus();
         $suggestions = $withUsername ? $this->suggestions($users) : [];
         $activity = $this->sessions->activity($ids) ?? [];
 
         return $users->map(fn (Model $user) => [
-            'id' => (string) $user->getKey(),
+            'id' => $this->publicIds->of($user),
             'name' => $user->getAttribute('name'),
             'email' => $user->getAttribute('email'),
             'username' => $withUsername ? $user->getAttribute($this->logins->column()) : null,
@@ -434,7 +450,7 @@ class UsersController extends Controller
             'status' => $withStatus ? ($user->getAttribute('status') ?? 'active') : null,
             'roles' => collect($pivot->get((string) $user->getKey(), []))
                 ->map(fn ($row) => $roles->get($row->role_id))->filter()
-                ->map(fn (Role $r) => ['id' => $r->id, 'key' => $r->key, 'name' => $r->name])->values()->all(),
+                ->map(fn (Role $r) => $this->roleSummary($r))->values()->all(),
         ])->values()->all();
     }
 
@@ -455,6 +471,14 @@ class UsersController extends Controller
         }
 
         return $suggestions;
+    }
+
+    /**
+     * @return array{id: int|string, key: string, name: string}
+     */
+    private function roleSummary(Role $role): array
+    {
+        return ['id' => $this->rolePublicIds->of($role), 'key' => $role->key, 'name' => $role->name];
     }
 
     private function fail(string $message): never

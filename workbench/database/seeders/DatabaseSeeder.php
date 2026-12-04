@@ -4,7 +4,9 @@ namespace Workbench\Database\Seeders;
 
 use Illuminate\Database\Seeder;
 use Lir\Kit\Models\Role;
+use Lir\Kit\Models\Tenant;
 use Lir\Kit\Services\Access;
+use Lir\Kit\Services\Tenancy;
 use Workbench\App\Models\User;
 
 class DatabaseSeeder extends Seeder
@@ -32,6 +34,16 @@ class DatabaseSeeder extends Seeder
 
             if ($role !== null) {
                 $access->syncRoles($user->id, [$role->id]);
+            }
+        }
+
+        $tenancy = app(Tenancy::class);
+
+        foreach (['Perusahaan Contoh' => ['superadmin' => Tenant::OWNER, 'admin' => Tenant::ADMIN, 'member' => Tenant::MEMBER], 'Cabang Contoh' => ['superadmin' => Tenant::OWNER]] as $name => $members) {
+            $company = Tenant::query()->firstOrCreate(['name' => $name]);
+
+            foreach ($members as $username => $level) {
+                $tenancy->add($company, User::query()->where('username', $username)->value('id'), $level);
             }
         }
     }

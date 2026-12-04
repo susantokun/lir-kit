@@ -65,7 +65,7 @@ import { NoticeDialog } from '../shell/notice-dialog';
 import { UserAvatar } from '../shell/user-menu';
 import { cn } from '@/lib/utils';
 
-type RoleRef = { id: number; key: string; name: string };
+type RoleRef = { id: number | string; key: string; name: string };
 type UserRow = {
   id: string;
   name: string;
@@ -100,7 +100,7 @@ type Form = {
   username: string;
   phone: string;
   status: 'active' | 'inactive';
-  roles: number[];
+  roles: (number | string)[];
   send_invitation: boolean;
   email_verified: boolean;
 };

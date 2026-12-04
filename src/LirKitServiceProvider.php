@@ -37,6 +37,9 @@ use Lir\Kit\Services\Access;
 use Lir\Kit\Support\EloquentUserDirectory;
 use Lir\Kit\Http\Middleware\EnsurePasswordLoginAllowed;
 use Lir\Kit\Services\MailSettings;
+use Lir\Kit\Services\Tenancy;
+use Lir\Kit\Models\Tenant;
+use Lir\Kit\Http\Middleware\EnsureTenant;
 use Lir\Kit\Support\DefaultLoginHooks;
 
 class LirKitServiceProvider extends ServiceProvider
@@ -52,6 +55,7 @@ class LirKitServiceProvider extends ServiceProvider
         $this->app->singleton(LicenseState::class);
         $this->app->scoped(UsernameLogin::class);
         $this->app->scoped(UserPhone::class);
+        $this->app->scoped(Tenancy::class);
     }
 
     public function boot(): void
@@ -66,6 +70,14 @@ class LirKitServiceProvider extends ServiceProvider
         $this->app['router']->aliasMiddleware('lir.license-writable', EnsureLicenseWritable::class);
         $this->app['router']->aliasMiddleware('lir.locale', ApplyLocale::class);
         $this->app['router']->aliasMiddleware('lir.single-session', EnsureSingleSession::class);
+        $this->app['router']->aliasMiddleware('lir.tenant', EnsureTenant::class);
+
+        // For the application's own pages: the person's level in the company in use.
+        if (Tenancy::enabled()) {
+            foreach (['lir-kit.tenant.admin' => [Tenant::OWNER, Tenant::ADMIN], 'lir-kit.tenant.owner' => [Tenant::OWNER]] as $ability => $levels) {
+                Gate::define($ability, fn (Authenticatable $user) => in_array($this->app->make(Tenancy::class)->current($user)?->getAttribute('level'), $levels, true));
+            }
+        }
 
         if (Features::enabled(Features::SESSIONS)) {
             Event::listen(Login::class, [TrackAuthentication::class, 'login']);
@@ -130,6 +142,10 @@ class LirKitServiceProvider extends ServiceProvider
             foreach (['username' => '2026_06_01_000002_add_username_to_users_table.php', 'phone' => '2026_06_01_000003_add_phone_to_users_table.php'] as $column => $migration) {
                 $this->publishes([__DIR__.'/../stubs/migrations/'.$migration => database_path('migrations/'.$migration)], 'lir-kit-'.$column);
             }
+
+            $this->publishes([
+                __DIR__.'/../stubs/fresh/database/migrations/2026_07_02_000000_add_ulid_to_users_table.php' => database_path('migrations/2026_07_02_000000_add_ulid_to_users_table.php'),
+            ], 'lir-kit-ulid');
 
             // The starter: pages and layout that become the project's own (never overwritten without --force).
             $this->publishes([

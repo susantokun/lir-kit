@@ -272,7 +272,7 @@ function NavFolder({
 }
 
 /** The app's name and logo; `children` replaces it entirely (a company switcher, for example). */
-function BrandHeader({ brand }: { brand: ShellBrand }) {
+export function BrandHeader({ brand }: { brand: ShellBrand }) {
   return (
     <SidebarMenu>
       <SidebarMenuItem>

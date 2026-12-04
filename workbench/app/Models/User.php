@@ -4,10 +4,11 @@ namespace Workbench\App\Models;
 
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Lir\Kit\Concerns\HasLirUlid;
 
 class User extends Authenticatable
 {
-    use Notifiable;
+    use HasLirUlid, Notifiable;
 
     protected $guarded = [];
 

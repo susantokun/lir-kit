@@ -125,7 +125,7 @@ Route::middleware(['web', HandleInertiaRequests::class])->group(function () {
         Route::get('access/roles', fn () => Inertia::render('access/roles'));
         Route::get('access/audit', fn () => Inertia::render('access/audit'));
         Route::redirect('settings', '/settings/site');
-        foreach (['site', 'design', 'integrations', 'login-method', 'mail', 'menu', 'license', 'profile', 'security', 'appearance'] as $page) {
+        foreach (['site', 'design', 'integrations', 'login-method', 'mail', 'menu', 'license', 'companies', 'profile', 'security', 'appearance'] as $page) {
             Route::get('settings/'.$page, fn () => Inertia::render('settings/'.$page))->name('playground.settings.'.$page);
         }
 
@@ -137,20 +137,20 @@ Route::middleware(['web', HandleInertiaRequests::class])->group(function () {
                 ['avatar.max' => 'Ukuran foto maksimal 2 MB.', 'avatar.image' => 'Berkas harus berupa gambar.', 'avatar.mimes' => 'Foto harus JPG, PNG, atau WebP.'],
             );
             $user = $request->user();
-            $user->avatar_path && Storage::disk('local')->delete($user->avatar_path);
-            $user->forceFill(['avatar_path' => $data['avatar']->store('avatars', 'local')])->save();
+            $user->avatar && Storage::disk('local')->delete($user->avatar);
+            $user->forceFill(['avatar' => $data['avatar']->store('avatars', 'local')])->save();
 
             return back();
         });
         Route::delete('profile/avatar', function (Request $request) {
             $user = $request->user();
-            $user->avatar_path && Storage::disk('local')->delete($user->avatar_path);
-            $user->forceFill(['avatar_path' => null])->save();
+            $user->avatar && Storage::disk('local')->delete($user->avatar);
+            $user->forceFill(['avatar' => null])->save();
 
             return back();
         });
         Route::get('avatar/{user}', function (string $user) {
-            $path = User::query()->whereKey($user)->value('avatar_path');
+            $path = User::query()->where('ulid', $user)->value('avatar');
             abort_if($path === null || ! Storage::disk('local')->exists($path), 404);
 
             return Storage::disk('local')->response($path, null, ['Cache-Control' => 'private, max-age=3600', 'X-Content-Type-Options' => 'nosniff']);

@@ -5,7 +5,9 @@ import { t } from '@/lir-kit/adapters';
 import { AppShell } from '@/lir-kit/layouts/app-shell';
 import { applyMenu, type KitNavGroup, type MenuOverride } from '@/lir-kit/menu';
 import { LicenseBanner, type SharedLicense } from '@/lir-kit/shell/license-banner';
+import { TenantSwitcher, type SharedTenancy } from '@/lir-kit/shell/tenant-switcher';
 import type { ShellUser } from '@/lir-kit/shell/user-menu';
+import { BrandHeader } from '@/lir-kit/shell/app-sidebar';
 import { APP_NAME, APP_SUBTITLE } from '@/config/brand';
 import { buildNav } from '@/config/nav';
 
@@ -22,6 +24,8 @@ type Shared = {
   permissions?: unknown;
   /** From LirKit::features(): the parts of the kit that are on; a page of a part that is off leaves the menu. */
   features?: Record<string, boolean>;
+  /** From LirKit::tenancy(): the companies of this person; null while companies are off. */
+  tenancy?: SharedTenancy | null;
 };
 
 /**
@@ -50,7 +54,7 @@ export default function AppLayout({
   title: string;
   children: ReactNode;
 }) {
-  const { auth, site, license } = usePage<Shared>().props;
+  const { auth, site, license, tenancy } = usePage<Shared>().props;
   const groups = useNavGroups();
   const favicon = site?.favicon ?? null;
 
@@ -66,12 +70,22 @@ export default function AppLayout({
     link.removeAttribute('type');
   }, [favicon]);
 
+  const brand = { name: site?.name ?? APP_NAME, subtitle: APP_SUBTITLE, logo: site?.logo ?? undefined };
+
   return (
     <AppShell
       title={title}
       groups={groups}
       user={auth.user}
-      brand={{ name: site?.name ?? APP_NAME, subtitle: APP_SUBTITLE, logo: site?.logo ?? undefined }}
+      brand={brand}
+      sidebarHeader={
+        tenancy?.current ? (
+          <>
+            <BrandHeader brand={brand} />
+            <TenantSwitcher tenancy={tenancy} />
+          </>
+        ) : undefined
+      }
       userLinks={[
         { label: t('Profil'), href: '/settings/profile', icon: UserRoundIcon },
         { label: t('Keamanan'), href: '/settings/security', icon: ShieldCheckIcon },

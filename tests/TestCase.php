@@ -25,6 +25,9 @@ class TestCase extends Orchestra
      */
     public static ?array $features = null;
 
+    /** Companies on for a test file; routes are registered at boot, so set it in beforeAll() like $features. */
+    public static bool $tenants = false;
+
     protected function getPackageProviders($app): array
     {
         return [LirKitServiceProvider::class];
@@ -39,6 +42,8 @@ class TestCase extends Orchestra
         $app['config']->set('lir-kit.user_model', TestUser::class);
         $app['config']->set('app.key', 'base64:'.base64_encode(str_repeat('k', 32)));
         $app['config']->set('app.name', 'Contoh App');
+
+        $app['config']->set('lir-kit.tenants.enabled', static::$tenants);
 
         if (static::$features !== null) {
             $app['config']->set('lir-kit.features', static::$features);

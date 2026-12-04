@@ -161,5 +161,10 @@
     "Belum terdeteksi. Jalankan \"php artisan schedule:work\" atau cron schedule:run tiap menit.": "Not detected yet. Run \"php artisan schedule:work\" or a schedule:run cron every minute.",
     "Detak terakhir :time.": "Last heartbeat :time.",
     "Rantai hash utuh.": "The hash chain is intact.",
-    "Rantai hash rusak: ada catatan yang diubah atau dihapus.": "The hash chain is broken: an entry was changed or removed."
+    "Rantai hash rusak: ada catatan yang diubah atau dihapus.": "The hash chain is broken: an entry was changed or removed.",
+    "Akun ini tidak bisa ditambahkan.": "This account cannot be added.",
+    "Orang ini sudah menjadi anggota.": "This person is already a member.",
+    "Isi nama untuk orang yang belum punya akun.": "Enter a name for someone without an account.",
+    "Harus ada setidaknya satu pemilik.": "There must be at least one owner.",
+    "Anda belum menjadi anggota perusahaan mana pun.": "You are not a member of any company yet."
 }

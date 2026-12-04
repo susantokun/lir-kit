@@ -146,6 +146,27 @@ return [
     ],
 
     /*
+    | ULID pengguna: yang terlihat di browser (layar Pengguna, log audit, auth.user.id) menggantikan id angka.
+    | Relasi di database tetap memakai id. Perlu kolomnya di tabel pengguna:
+    |   php artisan vendor:publish --tag=lir-kit-ulid && php artisan migrate
+    */
+    'ulid' => [
+        'enabled' => env('LIR_USER_ULID', false),
+        'column' => 'ulid',
+    ],
+
+    /*
+    | Perusahaan (multi-tenant / SaaS): satu aplikasi dipakai banyak perusahaan. Mati secara bawaan.
+    | Anggota punya tingkat Pemilik, Admin, atau Anggota. Model milik aplikasi yang datanya per perusahaan memakai
+    | trait \Lir\Kit\Concerns\BelongsToTenant (kolom tenant_id).
+    |   allow_create : true = setiap pengguna boleh membuat perusahaan; false = hanya pemegang 'ability'
+    */
+    'tenants' => [
+        'enabled' => env('LIR_TENANTS', false),
+        'allow_create' => env('LIR_TENANTS_ALLOW_CREATE', false),
+    ],
+
+    /*
     | Model pengguna dan nama guard yang dipakai untuk masuk dengan kode email.
     */
     'user_model' => env('LIR_USER_MODEL', 'App\\Models\\User'),

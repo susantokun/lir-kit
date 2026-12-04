@@ -149,7 +149,7 @@ it('keeps the design to superadmins only when kit roles are in use', function ()
 it('turns usernames, phone numbers and both ways of signing in on without needing .env', function () {
     $config = FreshSetup::kitConfig(file_get_contents(dirname(__DIR__).'/config/lir-kit.php'));
 
-    expect($config)->toContain("env('LIR_LOGIN_MODE', 'both')", "env('LIR_LOGIN_USERNAME', true)", "env('LIR_USER_PHONE', true)");
+    expect($config)->toContain("env('LIR_LOGIN_MODE', 'both')", "env('LIR_LOGIN_USERNAME', true)", "env('LIR_USER_PHONE', true)", "env('LIR_USER_ULID', true)");
 });
 
 it('adds everything for the users table in one migration', function () {
@@ -160,7 +160,7 @@ it('adds everything for the users table in one migration', function () {
 
     $migrations = glob("{$path}/database/migrations/*_users_table.php");
 
-    expect(array_map('basename', $migrations))->toBe(['2026_07_01_000000_add_kit_columns_to_users_table.php']);
+    expect(array_map('basename', $migrations))->toBe(['2026_07_01_000000_add_kit_columns_to_users_table.php', '2026_07_02_000000_add_ulid_to_users_table.php', '2026_07_03_000000_tidy_users_table.php']);
 
     $migration = require $migrations[0];
     $migration->up();

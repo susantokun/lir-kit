@@ -5,7 +5,9 @@ namespace Database\Seeders;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Lir\Kit\Models\Role;
+use Lir\Kit\Models\Tenant;
 use Lir\Kit\Services\Access;
+use Lir\Kit\Services\Tenancy;
 
 /**
  * A Superadmin to try the application with: superadmin@example.com / password. The password is public, so this only
@@ -30,6 +32,29 @@ class DemoSeeder extends Seeder
             $access->syncRoles($demo->getKey(), [$access->superadminRole()->getKey()]);
             $this->roles($access);
             $this->people($access);
+        }
+
+        $this->company();
+    }
+
+    /**
+     * One sample company with the demo accounts in it, when companies are on.
+     */
+    private function company(): void
+    {
+        if (! Tenancy::enabled()) {
+            return;
+        }
+
+        $tenancy = app(Tenancy::class);
+        $company = Tenant::query()->firstOrCreate(['name' => 'Perusahaan Contoh']);
+
+        foreach ([self::EMAIL => Tenant::OWNER, 'admin@example.com' => Tenant::ADMIN, 'member@example.com' => Tenant::MEMBER] as $email => $level) {
+            $user = User::query()->where('email', $email)->first();
+
+            if ($user !== null && $tenancy->levelOf($user->getKey(), $company) === null) {
+                $tenancy->add($company, $user->getKey(), $level);
+            }
         }
     }
 

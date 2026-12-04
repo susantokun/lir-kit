@@ -13,7 +13,7 @@ import { PageActions } from '../layouts/page-actions';
 import { NoticeDialog } from '../shell/notice-dialog';
 
 type Role = {
-  id: number;
+  id: number | string;
   key: string;
   name: string;
   description: string | null;
@@ -22,7 +22,7 @@ type Role = {
   users_count: number;
 };
 type Group = { label: string; permissions: { key: string; label: string }[] };
-type Form = { id: number | null; name: string; description: string; permissions: string[]; system: boolean };
+type Form = { id: number | string | null; name: string; description: string; permissions: string[]; system: boolean };
 
 /**
  * The Peran screen: the roles and what each may do. A role is a set of permissions (the list comes from your

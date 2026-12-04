@@ -2,6 +2,7 @@
 
 namespace Lir\Kit;
 
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -15,6 +16,7 @@ use Lir\Kit\Services\LoginMethod;
 use Lir\Kit\Services\SiteSettings;
 use Lir\Kit\Services\SsoSettings;
 use Lir\Kit\Services\SuperadminVisibility;
+use Lir\Kit\Services\Tenancy;
 use Lir\Kit\Services\UsernameLogin;
 use Lir\Kit\Support\Licensing\LicenseState;
 
@@ -109,7 +111,44 @@ class LirKit
      */
     public static function features(): array
     {
-        return Features::all();
+        // `tenants` only appears while on, so a menu shows its page only then.
+        return Features::all() + (Tenancy::enabled() ? ['tenants' => true] : []);
+    }
+
+    /**
+     * To share with every page (as the Inertia prop `tenancy`) for the company switcher; null while companies are off
+     * or for a guest.
+     *
+     * @return array{current: ?string, items: list<array{id: string, name: string, level: string}>}|null
+     */
+    public static function tenancy(?Authenticatable $user): ?array
+    {
+        if (! Tenancy::enabled() || $user === null) {
+            return null;
+        }
+
+        $tenancy = app(Tenancy::class);
+
+        return [
+            'current' => $tenancy->current($user)?->ulid,
+            'items' => $tenancy->of($user)->map(fn ($tenant) => ['id' => $tenant->ulid, 'name' => $tenant->name, 'level' => $tenant->getAttribute('level')])->values()->all(),
+        ];
+    }
+
+    /**
+     * The primary key of the company in use, for the application's own queries and relations; null without one.
+     */
+    public static function tenantId(): ?int
+    {
+        return Tenancy::enabled() ? app(Tenancy::class)->currentId() : null;
+    }
+
+    /**
+     * Runs the callback inside a company (queued jobs, commands).
+     */
+    public static function actingAsTenant(int $tenantId, \Closure $callback): mixed
+    {
+        return app(Tenancy::class)->actingAs($tenantId, $callback);
     }
 
     /**
@@ -228,6 +267,21 @@ class LirKit
         } catch (\Throwable) {
             return ['status' => 'unconfigured', 'read_only' => false, 'message' => null, 'expires_at' => null, 'days_left' => null];
         }
+    }
+
+    /**
+     * The id of a user to send to the browser: the ulid when config 'lir-kit.ulid.enabled' is on, otherwise the
+     * primary key. Use it for `auth.user.id`, so the kit's screens recognise the person signed in.
+     */
+    public static function userId(?Authenticatable $user): int|string|null
+    {
+        if ($user === null) {
+            return null;
+        }
+
+        $publicIds = app(Support\UserPublicId::class);
+
+        return $publicIds->enabled() && $user instanceof Model ? $publicIds->of($user) : $user->getAuthIdentifier();
     }
 
     /**

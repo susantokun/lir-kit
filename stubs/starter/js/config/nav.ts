@@ -1,5 +1,6 @@
 import {
   BadgeCheckIcon,
+  Building2Icon,
   FileTextIcon,
   GlobeIcon,
   HistoryIcon,
@@ -69,8 +70,11 @@ export function buildNav(
   permissions?: string[],
   features?: Record<string, boolean>,
 ): KitNavGroup[] {
+  // Companies are off unless the server says they are on, also in the menu editor.
   const featureOn = (href: string) =>
-    features === undefined || FEATURE[href] === undefined || features[FEATURE[href]] !== false;
+    href === '/settings/companies'
+      ? features?.tenants === true
+      : features === undefined || FEATURE[href] === undefined || features[FEATURE[href]] !== false;
   const allowed = (href: string) =>
     featureOn(href) &&
     (permissions === undefined || REQUIRES[href] === undefined || permissions.includes(REQUIRES[href]));
@@ -138,6 +142,7 @@ export function buildNav(
           icon: UserRoundIcon,
           children: [
             { href: '/settings/profile', label: t('Profil'), icon: UserRoundIcon },
+            { href: '/settings/companies', label: t('Perusahaan'), icon: Building2Icon },
             { href: '/settings/security', label: t('Keamanan'), icon: ShieldCheckIcon },
             { href: '/settings/appearance', label: t('Tampilan'), icon: PaletteIcon },
           ],

@@ -11,13 +11,14 @@ use Lir\Kit\Contracts\LoginHooks;
 use Lir\Kit\Models\Role;
 use Lir\Kit\Services\Access;
 use Lir\Kit\Services\SuperadminVisibility;
+use Lir\Kit\Support\RolePublicId;
 
 /**
  * The Peran screen: roles and the permissions each holds. The "superadmin" role is built in and cannot be changed or removed.
  */
 class RolesController extends Controller
 {
-    public function __construct(private Access $access, private LoginHooks $hooks, private SuperadminVisibility $visibility) {}
+    public function __construct(private Access $access, private LoginHooks $hooks, private SuperadminVisibility $visibility, private RolePublicId $publicIds) {}
 
     public function index(): JsonResponse
     {
@@ -43,7 +44,7 @@ class RolesController extends Controller
         return response()->json(['roles' => $this->roles()], 201);
     }
 
-    public function update(Request $request, int $id): JsonResponse
+    public function update(Request $request, string $id): JsonResponse
     {
         Gate::authorize(Access::rolesAbility());
         $role = $this->find($id);
@@ -58,7 +59,7 @@ class RolesController extends Controller
         return response()->json(['roles' => $this->roles()]);
     }
 
-    public function destroy(Request $request, int $id): JsonResponse
+    public function destroy(Request $request, string $id): JsonResponse
     {
         Gate::authorize(Access::rolesAbility());
         $role = $this->find($id);
@@ -74,9 +75,9 @@ class RolesController extends Controller
         return response()->json(['roles' => $this->roles()]);
     }
 
-    private function find(int $id): Role
+    private function find(string $id): Role
     {
-        $role = Role::query()->findOrFail($id);
+        $role = Role::query()->findOrFail($this->publicIds->keyFor($id) ?? abort(404));
         abort_if($role->key === Role::SUPERADMIN && $this->visibility->hiddenFrom(request()->user()), 404);
 
         return $role;
@@ -113,7 +114,7 @@ class RolesController extends Controller
             ->when($this->visibility->hiddenFrom(request()->user()), fn ($query) => $query->where('key', '!=', Role::SUPERADMIN))
             ->orderByDesc('is_system')->orderBy('name')->get()
             ->map(fn (Role $role) => [
-                'id' => $role->id,
+                'id' => $this->publicIds->of($role),
                 'key' => $role->key,
                 'name' => $role->name,
                 'description' => $role->description,

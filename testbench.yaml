@@ -35,6 +35,8 @@ env:
   APP_LOCALE: id
   LIR_LOGIN_USERNAME: true
   LIR_USER_PHONE: true
+  LIR_USER_ULID: true
+  LIR_TENANTS: true
   APP_DEBUG: true
   # MySQL (bawaan Laragon). Database ini dikosongkan setiap `composer build`: pakai database khusus playground.
   DB_CONNECTION: mysql

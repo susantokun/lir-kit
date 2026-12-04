@@ -18,8 +18,9 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'auth' => ['user' => $request->user() ? [
-                ...$request->user()->only(['id', 'name', 'email']),
-                'avatar' => $request->user()->avatar_path ? url('/avatar/'.$request->user()->id).'?v='.md5($request->user()->avatar_path) : null,
+                ...$request->user()->only(['name', 'email']),
+                'id' => LirKit::userId($request->user()),
+                'avatar' => $request->user()->avatar ? url('/avatar/'.LirKit::userId($request->user())).'?v='.md5($request->user()->avatar) : null,
             ] : null],
             // Site name, logo and favicon from Pengaturan > Situs (shared with every page, also the sign-in ones).
             // The language of this request and the ones to choose from (README, "Bahasa per pengguna").
@@ -31,6 +32,7 @@ class HandleInertiaRequests extends Middleware
             'menuPermissions' => fn () => LirKit::permissions($request->user()),
             // Which parts of the kit are on (config 'lir-kit.features'); the menu leaves out the pages of the ones that are off.
             'features' => fn () => LirKit::features(),
+            'tenancy' => fn () => LirKit::tenancy($request->user()),
             'status' => fn () => $request->session()->get('status'),
             // The saved sidebar arrangement, shared with every page (see README, "Pakai editor menu").
             'twoFactor' => fn () => ['enabled' => (bool) $request->session()->get('demo_2fa') && $request->session()->get('demo_2fa_confirmed'), 'pending' => (bool) $request->session()->get('demo_2fa') && ! $request->session()->get('demo_2fa_confirmed')],

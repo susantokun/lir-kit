@@ -190,8 +190,8 @@ final class FreshSetup
 
         // The same defaults as env() writes to .env, so a server whose .env lacks them behaves the same.
         return str_replace(
-            ["env('LIR_REGISTER_GATE', false)", "'redirect_after_login' => '/',", "'users_ability' => null,", "'roles_ability' => null,", "env('LIR_LOGIN_MODE', 'password')", "env('LIR_LOGIN_USERNAME', false)", "env('LIR_USER_PHONE', false)"],
-            ["env('LIR_REGISTER_GATE', true)", "'redirect_after_login' => '/dashboard',", "'users_ability' => 'lir-kit.users',", "'roles_ability' => 'lir-kit.roles',", "env('LIR_LOGIN_MODE', 'both')", "env('LIR_LOGIN_USERNAME', true)", "env('LIR_USER_PHONE', true)"],
+            ["env('LIR_REGISTER_GATE', false)", "'redirect_after_login' => '/',", "'users_ability' => null,", "'roles_ability' => null,", "env('LIR_LOGIN_MODE', 'password')", "env('LIR_LOGIN_USERNAME', false)", "env('LIR_USER_PHONE', false)", "env('LIR_USER_ULID', false)", "env('LIR_TENANTS', false)"],
+            ["env('LIR_REGISTER_GATE', true)", "'redirect_after_login' => '/dashboard',", "'users_ability' => 'lir-kit.users',", "'roles_ability' => 'lir-kit.roles',", "env('LIR_LOGIN_MODE', 'both')", "env('LIR_LOGIN_USERNAME', true)", "env('LIR_USER_PHONE', true)", "env('LIR_USER_ULID', true)", "env('LIR_TENANTS', true)"],
             $contents,
         );
     }
@@ -209,13 +209,13 @@ final class FreshSetup
     }
 
     /**
-     * Indonesian, sign-in by password or emailed code, and usernames and phone numbers on.
+     * Indonesian, sign-in by password or emailed code, and usernames, phone numbers, user ulids and companies on.
      */
     public static function env(string $contents): string
     {
         $contents = (string) preg_replace('/^APP_LOCALE=.*?(\r?)$/m', 'APP_LOCALE=id$1', $contents);
 
-        foreach (['LIR_LOGIN_MODE' => 'both', 'LIR_LOGIN_USERNAME' => 'true', 'LIR_USER_PHONE' => 'true'] as $key => $value) {
+        foreach (['LIR_LOGIN_MODE' => 'both', 'LIR_LOGIN_USERNAME' => 'true', 'LIR_USER_PHONE' => 'true', 'LIR_USER_ULID' => 'true', 'LIR_TENANTS' => 'true'] as $key => $value) {
             if (preg_match("/^{$key}=/m", $contents) !== 1) {
                 $contents = rtrim($contents)."\n{$key}={$value}\n";
             }

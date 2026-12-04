@@ -18,7 +18,7 @@ class AvatarController extends Controller
         $data = $request->validate(['avatar' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048']]);
         $user = $request->user();
         $this->forget($user);
-        $user->forceFill(['avatar_path' => $data['avatar']->store('avatars', 'local')])->save();
+        $user->forceFill(['avatar' => $data['avatar']->store('avatars', 'local')])->save();
 
         return back();
     }
@@ -27,16 +27,16 @@ class AvatarController extends Controller
     {
         $user = $request->user();
         $this->forget($user);
-        $user->forceFill(['avatar_path' => null])->save();
+        $user->forceFill(['avatar' => null])->save();
 
         return back();
     }
 
     public function show(User $user): StreamedResponse
     {
-        abort_if($user->avatar_path === null || ! Storage::disk('local')->exists($user->avatar_path), 404);
+        abort_if($user->avatar === null || ! Storage::disk('local')->exists($user->avatar), 404);
 
-        return Storage::disk('local')->response($user->avatar_path, null, [
+        return Storage::disk('local')->response($user->avatar, null, [
             'Cache-Control' => 'private, max-age=3600',
             'X-Content-Type-Options' => 'nosniff',
         ]);
@@ -44,8 +44,8 @@ class AvatarController extends Controller
 
     private function forget(User $user): void
     {
-        if ($user->avatar_path !== null) {
-            Storage::disk('local')->delete($user->avatar_path);
+        if ($user->avatar !== null) {
+            Storage::disk('local')->delete($user->avatar);
         }
     }
 }

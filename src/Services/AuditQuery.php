@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Lir\Kit\Contracts\UserDirectory;
 use Lir\Kit\Models\AuditLog;
+use Lir\Kit\Support\UserPublicId;
 
 /**
  * Reads the audit log: the filters (shared by the page and the export), and turns raw rows into what an auditor
@@ -22,7 +23,7 @@ class AuditQuery
 
     public const OUTCOMES = ['berhasil' => 'Berhasil', 'gagal' => 'Gagal', 'ditolak' => 'Ditolak'];
 
-    public function __construct(private UserDirectory $users, private SuperadminVisibility $visibility) {}
+    public function __construct(private UserDirectory $users, private SuperadminVisibility $visibility, private UserPublicId $publicIds) {}
 
     /**
      * Every entry this viewer may see: with superadmins hidden, nothing they did and nothing that names them.
@@ -106,7 +107,7 @@ class AuditQuery
             ->when($request->query('sampai'), fn ($b, $v) => $b->where('created_at', '<=', $v.' 23:59:59'));
 
         if ($actor = $request->query('aktor')) {
-            $actor === 'sistem' ? $query->whereNull('actor_id') : $query->where('actor_id', (string) $actor);
+            $actor === 'sistem' ? $query->whereNull('actor_id') : $query->where('actor_id', $this->publicIds->keyFor((string) $actor) ?? '');
         }
 
         foreach (['kategori' => self::category(...), 'hasil' => self::outcome(...), 'tingkat' => self::severity(...)] as $param => $classify) {
@@ -153,8 +154,11 @@ class AuditQuery
     public function present(Collection $logs): Collection
     {
         $actors = $this->actors($logs->pluck('actor_id')->filter()->unique()->all());
+        $subjects = $this->publicIds->enabled()
+            ? $this->actors($logs->where('entity', 'user')->pluck('entity_id')->filter()->unique()->values()->all())
+            : collect();
 
-        return $logs->map(function (AuditLog $l) use ($actors) {
+        return $logs->map(function (AuditLog $l) use ($actors, $subjects) {
             $before = $this->decode($l->before);
             $after = $this->decode($l->after);
 
@@ -164,7 +168,7 @@ class AuditQuery
                 'aktor' => $l->actor_id ? ($actors->get($l->actor_id) ?? ['id' => $l->actor_id, 'nama' => '#'.$l->actor_id, 'email' => '']) : null,
                 'peran' => $l->role,
                 'entitas' => $l->entity,
-                'entitas_id' => $l->entity_id,
+                'entitas_id' => $l->entity === 'user' ? ($subjects->get($l->entity_id)['id'] ?? $l->entity_id) : $l->entity_id,
                 'aksi' => $l->action,
                 'kategori' => self::category($l->entity, $l->action),
                 'hasil' => self::outcome($l->entity, $l->action),
@@ -196,7 +200,7 @@ class AuditQuery
         $query = $this->users->query();
 
         return $query->whereIn($query->getModel()->getKeyName(), $ids)->orderBy('name')->get()
-            ->mapWithKeys(fn ($u) => [(string) $u->getKey() => ['id' => (string) $u->getKey(), 'nama' => (string) $u->getAttribute('name'), 'email' => (string) $u->getAttribute('email')]]);
+            ->mapWithKeys(fn ($u) => [(string) $u->getKey() => ['id' => $this->publicIds->of($u), 'nama' => (string) $u->getAttribute('name'), 'email' => (string) $u->getAttribute('email')]]);
     }
 
     private function decode(?string $value): mixed
