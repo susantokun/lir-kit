@@ -319,6 +319,15 @@ Akun yang dibuat di luar layar itu (halaman daftar atau SSO) belum punya usernam
 
 **Nomor telepon:** `php artisan lir-kit:install --phone` (atau `vendor:publish --tag=lir-kit-phone` lalu `migrate`), kemudian `LIR_USER_PHONE=true`. Fieldnya muncul di layar Pengguna dan ikut bisa dicari.
 
+**ULID pengguna:** yang terlihat di browser (juga id peran) diganti ULID, sedangkan database tetap berelasi lewat id angka. Aplikasi dari `--fresh` sudah memakainya. Untuk aplikasi yang sudah berjalan:
+
+```bash
+php artisan vendor:publish --tag=lir-kit-ulid && php artisan migrate
+```
+
+Lalu isi `LIR_USER_ULID=true` di `.env`, pasang trait `\Lir\Kit\Concerns\HasLirUlid` di model User, dan di middleware Inertia bagikan `'id' => LirKit::userId($user)` sebagai `auth.user.id` (tanpa ini layar Pengguna tidak mengenali akun Anda sendiri).
+Migrasinya menaruh `ulid` setelah `id` dan memindahkan `username` ke belakangnya (urutan kolom hanya di MySQL/MariaDB). Trait itu juga membuat `route()` dan route model binding untuk User memakai ULID, jadi periksa rute Anda sendiri yang masih menerima id angka.
+
 **Di halaman Profil** (starter), keduanya menjadi bagian formulir "Informasi akun" dengan satu tombol Simpan. Untuk halaman profil sendiri:
 
 ```tsx
@@ -342,6 +351,39 @@ Bagi yang **bukan** Superadmin:
 
 Superadmin tetap melihat semuanya. Di layar buatan aplikasi sendiri, pakai `\Lir\Kit\LirKit::hiddenUserIds($viewer)` untuk menyaring.
 Batasannya: validasi "email sudah dipakai" masih bisa menandakan bahwa sebuah alamat terdaftar, dan log server atau tabel milik aplikasi tidak ikut disaring.
+
+## 4e. Perusahaan (multi-tenant / SaaS)
+
+Mati secara bawaan; aplikasi dari `--fresh` sudah menyalakannya. Untuk aplikasi yang sudah berjalan: `php artisan migrate`, `LIR_TENANTS=true`, terbitkan ulang JS, lalu salin halaman `settings/companies`, menu, dan pemilih perusahaan dari starter, daftarkan `Route::inertia('settings/companies', 'settings/companies')`, dan bagikan di middleware Inertia:
+
+```php
+'features' => fn () => \Lir\Kit\LirKit::features(),
+'tenancy' => fn () => \Lir\Kit\LirKit::tenancy($request->user()),
+```
+
+| Tingkat | Boleh |
+|---|---|
+| Pemilik | semua yang boleh Admin, menetapkan Pemilik lain, menonaktifkan dan menghapus perusahaan |
+| Admin | mengganti nama, menambah dan mengeluarkan anggota (bukan Pemilik) |
+| Anggota | memakai perusahaan itu, dan keluar sendiri |
+
+Pemegang ability `lir-kit.manage` mengelola semua perusahaan. Pengguna lain hanya bisa membuat perusahaan bila `LIR_TENANTS_ALLOW_CREATE=true`.
+Admin perusahaan tidak bisa mengubah akun orang (nama, email, kata sandi), hanya keanggotaannya.
+
+**Memisahkan data aplikasi.** Beri tabel kolom `tenant_id`, lalu:
+
+```php
+class Invoice extends Model
+{
+    use \Lir\Kit\Concerns\BelongsToTenant;
+}
+```
+
+Query hanya melihat baris perusahaan aktif, dan baris baru otomatis masuk ke sana. Tanpa perusahaan aktif tidak ada baris yang terlihat dan membuat baris melempar `LogicException`. Di antrean atau perintah artisan pakai `LirKit::actingAsTenant($id, fn () => ...)`. Query lewat `DB::table()` **tidak** tersaring.
+
+Untuk rute: middleware `lir.tenant`, serta `can:lir-kit.tenant.admin` atau `can:lir-kit.tenant.owner`.
+
+**Yang tetap berlaku untuk seluruh aplikasi:** pengguna, peran dan hak akses kit, pengaturan (email, situs, desain, SSO, license), menu, dan log audit. Tidak ada penagihan atau paket langganan, dan belum ada peran khusus per perusahaan.
 
 ## 5. Pakai layar pengaturan
 

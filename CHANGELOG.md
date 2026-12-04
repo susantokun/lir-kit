@@ -3,6 +3,26 @@
 Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis dengan bagian
 **Backend**, **Frontend** (apakah perlu `vendor:publish --tag=lir-kit-js --force`), dan **Upgrade** (langkah khusus).
 
+## [0.17.0] - 2026-12-04: ULID dan perusahaan (multi-tenant)
+
+### Backend
+- **Perusahaan / SaaS** (mati secara bawaan, `LIR_TENANTS=true`): tabel `lir_tenants` dan `lir_tenant_user`, rute `/lir-kit/tenants`, anggota bertingkat Pemilik, Admin, Anggota, pemilih perusahaan, trait `Lir\Kit\Concerns\BelongsToTenant` untuk memisahkan data aplikasi per perusahaan, middleware `lir.tenant`, ability `lir-kit.tenant.admin` dan `lir-kit.tenant.owner`, serta `LirKit::tenancy()`, `tenantId()`, dan `actingAsTenant()`. Config baru `tenants.enabled` dan `tenants.allow_create`.
+- **ULID** (mati secara bawaan, `LIR_USER_ULID=true`): layar Pengguna dan Peran, riwayat masuk, dan log audit mengirim ULID sebagai `id`, dan rute `/lir-kit/users/...` serta `/lir-kit/roles/...` dibaca sebagai ULID. Id angka ditolak (404). Relasi di database tetap memakai id angka.
+- Config baru `ulid.enabled` dan `ulid.column`, trait `Lir\Kit\Concerns\HasLirUlid`, `LirKit::userId()`, dan tag publish `lir-kit-ulid`.
+- Migrasi kit baru: kolom `ulid` di `lir_roles` (peran lama ikut diisi) dan dua tabel perusahaan.
+- `lir-kit:install --fresh`: ULID dan perusahaan langsung aktif; kolom foto bernama `avatar`; urutan kolom `users` dirapikan dengan `created_at` dan `updated_at` paling akhir (urutan hanya di MySQL/MariaDB); data demo mendapat "Perusahaan Contoh".
+- Ekspor CSV log audit tetap berisi id angka, sama seperti yang di-hash.
+
+### Frontend
+- **Perlu** `vendor:publish --tag=lir-kit-js --force` (lalu pulihkan `adapters.ts`) untuk layar Perusahaan dan pemilih perusahaan: `tenants/tenants-panel.tsx`, `shell/tenant-switcher.tsx`, `BrandHeader` kini diekspor dari `shell/app-sidebar.tsx`, dan tipe id peran menerima teks.
+- Starter: halaman `settings/companies`, menu Akun > Perusahaan, dan pemilih perusahaan di `layouts/app-layout.tsx`. Tidak ada komponen shadcn baru.
+
+### Upgrade
+- `composer update susantokun/lir-kit` lalu `php artisan migrate`. Tanpa menyalakan apa pun, aplikasi yang sudah terpasang tidak berubah.
+- Memakai ULID: README bagian 4c, "ULID pengguna".
+- Memakai perusahaan: README bagian 4e.
+- Aplikasi yang sudah terpasang tetap memakai kolom `avatar_path` miliknya; tidak perlu diganti.
+
 ## [0.16.3] - 2026-12-04: akun contoh memakai example.com
 
 ### Backend

@@ -557,7 +557,7 @@ Repo kerangka `susantokun/lir-starter` (Laravel polos yang menjalankan `--fresh`
 
 ### Batasan
 
-- **Tanpa teams** dan tanpa passkeys. Pembagian akses memakai pengguna, peran, dan hak akses bawaan kit.
+- Tanpa passkeys. Pembagian akses memakai pengguna, peran, dan hak akses bawaan kit; perusahaan (README bagian 4e) aktif dengan tingkat Pemilik, Admin, dan Anggota. Matikan dengan `LIR_TENANTS=false`.
 - Halaman pengaturan hanya memeriksa sudah masuk; **datanya** yang dijaga hak akses (jawaban 403). Menu menyembunyikan yang tidak boleh dibuka.
 - Pesan validasi Laravel dan Fortify tetap berbahasa Inggris sampai Anda menambahkan berkas bahasa Indonesia.
 
