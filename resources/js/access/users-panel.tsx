@@ -101,8 +101,14 @@ type UserRow = {
   biodata?: string | null;
   status_reason?: string | null;
   suspended_until?: string | null;
+  /** Sent only while users are separate per company. False: only the roles here can be changed. */
+  managed?: boolean;
+  /** Also a member of another company, so removing only takes them out of this one. */
+  shared?: boolean;
 };
 type Listing = {
+  /** The company the list is limited to; absent or null when users are not separate per company. */
+  company?: string | null;
   data: UserRow[];
   meta: { total: number; page: number; last_page: number; per_page: number };
   roles: RoleRef[];
@@ -140,6 +146,9 @@ const AVATAR_TINTS = [
   '[&_[data-slot=avatar-fallback]]:bg-amber-500/15 [&_[data-slot=avatar-fallback]]:text-amber-700 dark:[&_[data-slot=avatar-fallback]]:text-amber-300',
   '[&_[data-slot=avatar-fallback]]:bg-rose-500/15 [&_[data-slot=avatar-fallback]]:text-rose-700 dark:[&_[data-slot=avatar-fallback]]:text-rose-300',
 ];
+
+/** Someone whose account is used elsewhere too is only taken out of the company, never deleted. */
+const leaves = (user: UserRow | null) => user?.shared === true || user?.managed === false;
 
 const tintOf = (name: string) =>
   AVATAR_TINTS[[...name].reduce((sum, c) => sum + c.charCodeAt(0), 0) % AVATAR_TINTS.length];
@@ -313,11 +322,17 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
         ...(listing?.supports_verification && (!form.id || support) ? { email_verified: form.email_verified } : {}),
         ...(support ? profileBody(form, support, form.status) : {}),
       };
-      await api(form.id ? `/users/${form.id}` : '/users', {
+      const result = await api<{ invited?: boolean }>(form.id ? `/users/${form.id}` : '/users', {
         method: form.id ? 'PUT' : 'POST',
         body,
       });
-      notify(form.id ? t('Pengguna diperbarui.') : t('Pengguna ditambahkan.'));
+      notify(
+        form.id
+          ? t('Pengguna diperbarui.')
+          : result.invited
+            ? t('Email ini sudah punya akun. Undangan bergabung dikirim ke {email}.', { email: form.email })
+            : t('Pengguna ditambahkan.'),
+      );
       setForm(null);
       await load();
     } catch (e) {
@@ -338,8 +353,8 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
     }
 
     try {
-      await api(`/users/${removing.id}`, { method: 'DELETE' });
-      notify(t('Pengguna dihapus.'));
+      const result = await api<{ detached?: boolean }>(`/users/${removing.id}`, { method: 'DELETE' });
+      notify(result.detached ? t('Pengguna dikeluarkan dari perusahaan ini.') : t('Pengguna dihapus.'));
       setRemoving(null);
       await load();
     } catch (e) {
@@ -674,30 +689,38 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
                             <MoreHorizontalIcon />
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="min-w-60">
-                            <DropdownMenuItem onClick={() => edit(user, 'profile')}>
-                              <PencilIcon className="text-muted-foreground" />
-                              {t('Ubah profil')}
-                            </DropdownMenuItem>
+                            {user.managed !== false && (
+                              <DropdownMenuItem onClick={() => edit(user, 'profile')}>
+                                <PencilIcon className="text-muted-foreground" />
+                                {t('Ubah profil')}
+                              </DropdownMenuItem>
+                            )}
                             <DropdownMenuItem onClick={() => edit(user, 'roles')}>
                               <ShieldIcon className="text-muted-foreground" />
                               {t('Ubah peran')}
                             </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => setInviting(user)}>
-                              <SendIcon className="text-muted-foreground" />
-                              {t('Kirim ulang undangan')}
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => void showHistory(user)}>
-                              <HistoryIcon className="text-muted-foreground" />
-                              {t('Riwayat login')}
-                            </DropdownMenuItem>
+                            {user.managed !== false && (
+                              <>
+                                <DropdownMenuItem onClick={() => setInviting(user)}>
+                                  <SendIcon className="text-muted-foreground" />
+                                  {t('Kirim ulang undangan')}
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => void showHistory(user)}>
+                                  <HistoryIcon className="text-muted-foreground" />
+                                  {t('Riwayat login')}
+                                </DropdownMenuItem>
+                              </>
+                            )}
                             {user.id !== currentUserId && (
                               <>
-                                <DropdownMenuItem onClick={() => askPassword(user)}>
-                                  <KeyRoundIcon className="text-muted-foreground" />
-                                  {t('Atur ulang kata sandi')}
-                                </DropdownMenuItem>
+                                {user.managed !== false && (
+                                  <DropdownMenuItem onClick={() => askPassword(user)}>
+                                    <KeyRoundIcon className="text-muted-foreground" />
+                                    {t('Atur ulang kata sandi')}
+                                  </DropdownMenuItem>
+                                )}
                                 <DropdownMenuSeparator />
-                                {listing.supports_status &&
+                                {user.managed !== false && listing.supports_status &&
                                   (user.status && user.status !== 'active' ? (
                                     <DropdownMenuItem onClick={() => setReactivating(user)}>
                                       <UserCheckIcon className="text-muted-foreground" />
@@ -717,7 +740,7 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
                                   onClick={() => setRemoving(user)}
                                 >
                                   <Trash2Icon />
-                                  {t('Hapus')}
+                                  {leaves(user) ? t('Keluarkan dari perusahaan') : t('Hapus')}
                                 </DropdownMenuItem>
                               </>
                             )}
@@ -792,7 +815,9 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
         description={
           form?.id
             ? undefined
-            : t('Pengguna baru menerima email undangan untuk masuk.')
+            : listing?.company
+              ? t('Pengguna masuk ke {company}. Email yang sudah punya akun menerima undangan bergabung.', { company: listing.company })
+              : t('Pengguna baru menerima email undangan untuk masuk.')
         }
         submitLabel={form?.id ? t('Simpan') : t('Tambah')}
         busy={saving}
@@ -1029,11 +1054,13 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
       <NoticeDialog
         open={removing !== null}
         tone="danger"
-        title={t('Hapus pengguna?')}
-        description={t('{nama} tidak akan bisa masuk lagi. Tindakan ini tidak bisa dibatalkan.', {
-          nama: removing?.name,
-        })}
-        confirmLabel={t('Ya, hapus')}
+        title={leaves(removing) ? t('Keluarkan dari perusahaan?') : t('Hapus pengguna?')}
+        description={
+          leaves(removing)
+            ? t('{nama} tidak lagi menjadi anggota {company}. Akunnya tetap ada.', { nama: removing?.name, company: listing?.company ?? '' })
+            : t('{nama} tidak akan bisa masuk lagi. Tindakan ini tidak bisa dibatalkan.', { nama: removing?.name })
+        }
+        confirmLabel={leaves(removing) ? t('Ya, keluarkan') : t('Ya, hapus')}
         onConfirm={remove}
         onCancel={() => setRemoving(null)}
         dismissible

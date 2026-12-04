@@ -9,7 +9,7 @@ import { TenantSwitcher, type SharedTenancy } from '@/lir-kit/shell/tenant-switc
 import type { ShellUser } from '@/lir-kit/shell/user-menu';
 import { BrandHeader } from '@/lir-kit/shell/app-sidebar';
 import { APP_NAME, APP_SUBTITLE } from '@/config/brand';
-import { buildNav, COMPANY_PAGES } from '@/config/nav';
+import { ACCOUNT_PAGES, buildNav, COMPANY_PAGES, PLATFORM_PAGES } from '@/config/nav';
 
 type Shared = {
   auth: { user: ShellUser | null };
@@ -31,7 +31,9 @@ type Shared = {
 };
 
 /**
- * Pages of a company get its slug in front. The Langganan page is for whoever runs the company.
+ * With companies on, the pages of a company (and the Akses and Pengaturan pages) get its slug in front. The Langganan
+ * page is for whoever runs the company; the pages about the whole application are for the superadmin, as is the Email
+ * page of the default company, whose server carries the whole application's email.
  */
 function forCompany(groups: KitNavGroup[], tenancy?: SharedTenancy | null): KitNavGroup[] {
   const current = tenancy?.items.find((item) => item.id === tenancy.current);
@@ -41,16 +43,33 @@ function forCompany(groups: KitNavGroup[], tenancy?: SharedTenancy | null): KitN
   }
 
   const runs = current.level === 'owner' || current.level === 'admin';
+  const platform = tenancy?.platform !== false;
+  const shown = (href: string) =>
+    (runs || href !== '/settings/subscription') &&
+    (platform || !(PLATFORM_PAGES.includes(href) || (href === '/settings/mail' && current.slug === 'main')));
+  const address = (href: string) => {
+    const owned =
+      COMPANY_PAGES.includes(href) ||
+      ((href.startsWith('/access/') || href.startsWith('/settings/')) && !ACCOUNT_PAGES.includes(href));
+
+    return current.slug && owned ? `/${current.slug}${href}` : href;
+  };
 
   const walk = <T extends { href: string; children?: T[] }>(entries: T[]): T[] =>
-    entries
-      .filter((entry) => runs || entry.href !== '/settings/subscription')
-      .map((entry) => ({
-        ...entry,
-        href: current.slug && COMPANY_PAGES.includes(entry.href) ? `/${current.slug}${entry.href}` : entry.href,
-        ...(entry.children ? { children: walk(entry.children) } : {}),
-      }))
-      .filter((entry) => !entry.children || entry.children.length > 0);
+    entries.flatMap((entry) => {
+      if (!entry.children) {
+        return shown(entry.href) ? [{ ...entry, href: address(entry.href) }] : [];
+      }
+
+      const children = walk(entry.children);
+
+      if (children.length === 0) {
+        return [];
+      }
+
+      // A folder opens on one of its own pages, so it moves along when that page is left out.
+      return [{ ...entry, href: shown(entry.href) ? address(entry.href) : children[0].href, children }];
+    });
 
   return groups.map((group) => ({ ...group, items: walk(group.items) })).filter((group) => group.items.length > 0);
 }

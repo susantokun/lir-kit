@@ -31,6 +31,12 @@ setLockedKeys(['/dashboard', '/settings/menu', 'folder.pengaturan', 'folder.sist
  */
 export const COMPANY_PAGES = ['/dashboard'];
 
+/** Account pages belong to the person, not to a company, so they keep their address. */
+export const ACCOUNT_PAGES = ['/settings/profile', '/settings/security', '/settings/appearance'];
+
+/** Pages about the whole application: left out for whoever may not change it (companies on, not the superadmin). */
+export const PLATFORM_PAGES = ['/settings/login-method', '/settings/site', '/settings/design', '/settings/integrations', '/settings/license'];
+
 /** The permission a page needs to show in the menu (the same names as your Gate abilities). Pages not listed are open to everyone signed in. */
 const REQUIRES: Record<string, string> = {
   '/reports': 'laporan.lihat',

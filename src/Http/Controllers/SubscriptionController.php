@@ -52,7 +52,7 @@ class SubscriptionController extends Controller
         $model = SubscriptionRenewal::query()->where('ulid', $renewal)->firstOrFail();
 
         $this->subscription->decide($model, $request->user()->getAuthIdentifier(), (bool) $data['approve'], $data['note'] ?? null);
-        $this->hooks->audit((bool) $data['approve'] ? 'setujui_perpanjangan' : 'tolak_perpanjangan', $request->user(), null, ['perusahaan' => $model->tenant->name, 'bulan' => $model->months]);
+        $this->tenancy->actingAs((int) $model->tenant_id, fn () => $this->hooks->audit((bool) $data['approve'] ? 'setujui_perpanjangan' : 'tolak_perpanjangan', $request->user(), null, ['perusahaan' => $model->tenant->name, 'bulan' => $model->months]));
 
         return response()->json(['data' => $this->waiting()]);
     }

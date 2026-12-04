@@ -136,6 +136,8 @@ class LirKit
             'current' => $current?->ulid,
             'slug' => $current?->slug,
             'can_create' => $tenancy->canCreate($user),
+            // False: the menu leaves out what every company shares (sign-in, site, design, license).
+            'platform' => $tenancy->runsPlatform($user),
             'items' => $items->map(fn ($tenant) => ['id' => $tenant->ulid, 'slug' => $tenant->slug, 'name' => $tenant->name, 'level' => $tenant->getAttribute('level')])->values()->all(),
         ];
     }

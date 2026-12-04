@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Lir\Kit\Services\Tenancy;
 
 /**
  * A named set of permissions that can be given to users. Scoped to the tenant given by `lir-kit.tenant_resolver`, if any.
@@ -26,7 +27,18 @@ class Role extends Model
     protected static function booted(): void
     {
         static::addGlobalScope('tenant', function (Builder $query) {
-            $query->where($query->getModel()->getTable().'.tenant_id', MenuSetting::tenantId());
+            $table = $query->getModel()->getTable();
+            $tenant = MenuSetting::tenantId();
+
+            if (! Tenancy::isolates() || $tenant === '0') {
+                $query->where($table.'.tenant_id', $tenant);
+
+                return;
+            }
+
+            // A company sees its own roles, and the superadmin role that belongs to the whole application.
+            $query->where(fn (Builder $either) => $either->where($table.'.tenant_id', $tenant)
+                ->orWhere(fn (Builder $shared) => $shared->where($table.'.tenant_id', '0')->where($table.'.key', self::SUPERADMIN)));
         });
 
         static::creating(function (self $model): void {

@@ -3,6 +3,8 @@
 namespace Lir\Kit\Services;
 
 use Lir\Kit\Models\Setting;
+use Lir\Kit\Models\Tenant;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Mail;
@@ -12,6 +14,10 @@ use Throwable;
  * The SMTP server and sender address that all email of the installation (sign-in codes, password resets, notifications)
  * goes out through. Set in the app by a Superadmin; when left off, the .env values (MAIL_*) stay in charge.
  * The password is kept encrypted and never sent back to the browser.
+ *
+ * With separate companies each one may keep a server of its own, used on its pages ("/{company}/..."). The settings of
+ * the default company are the application's: they carry everything else, including sign-in codes, password resets and
+ * invitations, which must never pass through a server that one company controls.
  */
 class MailSettings
 {
@@ -20,11 +26,42 @@ class MailSettings
     public const ENCRYPTIONS = ['tls', 'ssl', 'none'];
 
     /**
+     * Where the screen reads and writes: the application's settings, or the company's own.
+     */
+    private function ownKey(): string
+    {
+        if (! Tenancy::isolates() || ! Auth::check()) {
+            return self::KEY;
+        }
+
+        $company = app(Tenancy::class)->current(Auth::user());
+
+        return $company === null || $company->isMain() ? self::KEY : self::KEY.':'.$company->getKey();
+    }
+
+    public function isCompanyOwn(): bool
+    {
+        return $this->ownKey() !== self::KEY;
+    }
+
+    /**
+     * Puts a company's own server over the application's for the rest of this request, if it has one switched on.
+     */
+    public function applyFor(Tenant $company): void
+    {
+        if (! Tenancy::isolates() || $company->isMain()) {
+            return;
+        }
+
+        $this->apply(self::KEY.':'.$company->getKey());
+    }
+
+    /**
      * @return array{enabled: bool, host: string, port: int, encryption: string, username: string, from_address: string, from_name: string, cc: string, has_password: bool}
      */
     public function all(): array
     {
-        $stored = $this->stored();
+        $stored = $this->stored($this->ownKey());
 
         return [
             'enabled' => (bool) ($stored['enabled'] ?? false),
@@ -46,10 +83,11 @@ class MailSettings
      */
     public function save(array $values): void
     {
-        $stored = $this->stored();
+        $key = $this->ownKey();
+        $stored = $this->stored($key);
         $password = filled($values['password'] ?? null) ? Crypt::encryptString($values['password']) : ($stored['password'] ?? null);
 
-        Setting::query()->updateOrCreate(['key' => self::KEY], ['value' => [
+        Setting::query()->updateOrCreate(['key' => $key], ['value' => [
             'enabled' => (bool) $values['enabled'],
             'host' => $values['host'],
             'port' => (int) $values['port'],
@@ -61,8 +99,8 @@ class MailSettings
             // A screen from before CC existed does not send it, and must not wipe it.
             'cc' => array_key_exists('cc', $values) ? implode(', ', self::addresses((string) $values['cc'])) : ($stored['cc'] ?? ''),
         ]]);
-        Cache::forget('lir-kit:setting:'.self::KEY);
-        $this->apply();
+        Cache::forget('lir-kit:setting:'.$key);
+        $this->apply($key);
     }
 
     /**
@@ -82,7 +120,7 @@ class MailSettings
      */
     public function ccAddresses(): array
     {
-        $stored = $this->stored();
+        $stored = $this->stored((string) config('lir-kit.applied_mail', self::KEY));
 
         return ($stored['enabled'] ?? false) ? self::addresses((string) ($stored['cc'] ?? '')) : [];
     }
@@ -101,10 +139,10 @@ class MailSettings
     /**
      * Puts the saved settings over the .env ones for this request (and for queue workers, which boot the app too).
      */
-    public function apply(): void
+    public function apply(string $key = self::KEY): void
     {
         try {
-            $stored = $this->stored();
+            $stored = $this->stored($key);
         } catch (Throwable) {
             // The table does not exist yet (fresh install, running migrations).
             return;
@@ -115,6 +153,7 @@ class MailSettings
         }
 
         config([
+            'lir-kit.applied_mail' => $key,
             'mail.default' => 'smtp',
             'mail.mailers.smtp.host' => $stored['host'],
             'mail.mailers.smtp.port' => (int) $stored['port'],
@@ -142,8 +181,8 @@ class MailSettings
     /**
      * @return array<string, mixed>
      */
-    private function stored(): array
+    private function stored(string $key = self::KEY): array
     {
-        return (array) Cache::rememberForever('lir-kit:setting:'.self::KEY, fn () => Setting::query()->whereKey(self::KEY)->value('value') ?? []);
+        return (array) Cache::rememberForever('lir-kit:setting:'.$key, fn () => Setting::query()->whereKey($key)->value('value') ?? []);
     }
 }

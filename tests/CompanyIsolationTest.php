@@ -1,0 +1,407 @@
+<?php
+
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
+use Inertia\ServiceProvider as InertiaServiceProvider;
+use Lir\Kit\Models\MenuSetting;
+use Lir\Kit\Models\Position;
+use Lir\Kit\Models\Role;
+use Lir\Kit\Models\Tenant;
+use Lir\Kit\Models\TenantInvitation;
+use Lir\Kit\Notifications\TenantInvitationNotification;
+use Lir\Kit\Services\Access;
+use Lir\Kit\Services\MailSettings;
+use Lir\Kit\Services\Tenancy;
+use Lir\Kit\Tests\TestCase;
+use Lir\Kit\Tests\TestUser;
+
+beforeAll(function () {
+    TestCase::$tenants = true;
+    TestCase::$gate = true;
+});
+afterAll(function () {
+    TestCase::$tenants = false;
+    TestCase::$gate = false;
+});
+
+function account(string $name): TestUser
+{
+    return TestUser::query()->create(['name' => $name, 'email' => strtolower($name).'@contoh.co.id']);
+}
+
+function firm(string $name, array $members = []): Tenant
+{
+    $company = Tenant::query()->create(['name' => $name]);
+
+    foreach ($members as [$user, $level]) {
+        app(Tenancy::class)->add($company, $user->id, $level);
+    }
+
+    return $company;
+}
+
+/** Signed in and working in the given company. */
+function inside(TestCase $test, TestUser $user, Tenant $company): TestCase
+{
+    return $test->actingAs($user)->withSession([Tenancy::SESSION => $company->id]);
+}
+
+/** A role of one company, found without being signed in to it. */
+function roleOf(Tenant $company, string $key): Role
+{
+    return Role::withoutGlobalScope('tenant')->where('tenant_id', (string) $company->id)->where('key', $key)->sole();
+}
+
+beforeEach(function () {
+    Schema::table('users', fn (Blueprint $table) => $table->unsignedBigInteger('position_id')->nullable());
+
+    $this->root = account('Root');
+    app(Access::class)->syncRoles($this->root->id, [app(Access::class)->superadminRole()->id]);
+
+    $this->boss = account('Boss');
+    $this->staff = account('Staff');
+    $this->rival = account('Rival');
+    $this->both = account('Both');
+
+    $this->main = app(Tenancy::class)->main();
+    $this->alpha = firm('Alpha', [[$this->boss, 'admin'], [$this->staff, 'member'], [$this->both, 'member']]);
+    $this->beta = firm('Beta', [[$this->rival, 'admin'], [$this->both, 'member']]);
+});
+
+it('shows a company only its own members', function () {
+    $response = inside($this, $this->boss, $this->alpha)->getJson('/lir-kit/users')->assertOk();
+
+    expect($response->json('data.*.name'))->toBe(['Boss', 'Both', 'Staff'])
+        ->and($response->json('stats.total'))->toBe(3)
+        ->and($response->json('company'))->toBe('Alpha');
+});
+
+it('answers "not found" for someone of another company, whatever is asked of them', function (string $method, string $path) {
+    inside($this, $this->boss, $this->alpha)
+        ->json($method, str_replace('{id}', (string) $this->rival->id, $path), ['name' => 'X', 'email' => 'x@contoh.co.id', 'password' => 'rahasia-sekali-123'])
+        ->assertNotFound();
+})->with([
+    ['PUT', '/lir-kit/users/{id}'],
+    ['DELETE', '/lir-kit/users/{id}'],
+    ['POST', '/lir-kit/users/{id}/invite'],
+    ['POST', '/lir-kit/users/{id}/reset-password'],
+    ['GET', '/lir-kit/users/{id}/login-history'],
+]);
+
+it('lets the owners and admins of a company run it, and gives members nothing', function () {
+    inside($this, $this->boss, $this->alpha)->getJson('/lir-kit/users')->assertOk();
+    inside($this, $this->boss, $this->alpha)->getJson('/lir-kit/roles')->assertOk();
+    inside($this, $this->staff, $this->alpha)->getJson('/lir-kit/users')->assertForbidden();
+});
+
+it('does not carry what someone may do from one company into another', function () {
+    app(Tenancy::class)->setLevel($this->alpha, $this->both->id, 'admin');
+
+    inside($this, $this->both, $this->alpha)->getJson('/lir-kit/users')->assertOk();
+    inside($this, $this->both, $this->beta)->getJson('/lir-kit/users')->assertForbidden();
+});
+
+it('keeps what every company shares for the superadmin', function (string $method, string $path) {
+    inside($this, $this->boss, $this->alpha)->json($method, $path)->assertForbidden();
+})->with([
+    ['GET', '/lir-kit/login-method'],
+    ['PUT', '/lir-kit/login-method'],
+    ['GET', '/lir-kit/login-code-email'],
+    ['PUT', '/lir-kit/sso'],
+    ['POST', '/lir-kit/site'],
+    ['PUT', '/lir-kit/design'],
+    ['GET', '/lir-kit/license'],
+    ['POST', '/lir-kit/license/activate'],
+    ['PUT', '/lir-kit/session-policy'],
+    ['GET', '/lir-kit/health'],
+    ['POST', '/lir-kit/audit-log/verify'],
+]);
+
+it('opens the shared screens to the superadmin', function () {
+    inside($this, $this->root, $this->main)->getJson('/lir-kit/login-method')->assertOk();
+    inside($this, $this->root, $this->alpha)->getJson('/lir-kit/session-policy')->assertOk();
+});
+
+it('never lets a company hand out the superadmin role, even to itself', function () {
+    $superadmin = app(Access::class)->superadminRole();
+
+    $roles = inside($this, $this->boss, $this->alpha)->getJson('/lir-kit/users')->json('roles.*.key');
+    expect($roles)->not->toContain('superadmin');
+
+    inside($this, $this->boss, $this->alpha)
+        ->putJson("/lir-kit/users/{$this->boss->id}", ['name' => 'Boss', 'email' => 'boss@contoh.co.id', 'roles' => [$superadmin->id]])
+        ->assertUnprocessable();
+    inside($this, $this->boss, $this->alpha)->putJson("/lir-kit/roles/{$superadmin->id}", ['name' => 'X'])->assertNotFound();
+
+    expect(DB::table('lir_role_user')->where('user_id', (string) $this->boss->id)->where('role_id', $superadmin->id)->exists())->toBeFalse();
+});
+
+it('gives each company roles of its own', function () {
+    inside($this, $this->boss, $this->alpha)->postJson('/lir-kit/roles', ['name' => 'Kasir', 'permissions' => []])->assertCreated();
+    $kasir = roleOf($this->alpha, 'kasir');
+
+    expect(inside($this, $this->rival, $this->beta)->getJson('/lir-kit/roles')->json('roles.*.key'))->toBe(['admin', 'anggota']);
+
+    inside($this, $this->rival, $this->beta)->putJson("/lir-kit/roles/{$kasir->id}", ['name' => 'Dibajak'])->assertNotFound();
+    inside($this, $this->rival, $this->beta)->deleteJson("/lir-kit/roles/{$kasir->id}")->assertNotFound();
+    inside($this, $this->rival, $this->beta)
+        ->putJson("/lir-kit/users/{$this->rival->id}", ['name' => 'Rival', 'email' => 'rival@contoh.co.id', 'roles' => [$kasir->id]])
+        ->assertUnprocessable();
+});
+
+it('applies a role only in the company it belongs to', function () {
+    config(['lir-kit.users_ability' => 'lir-kit.users']);
+    inside($this, $this->boss, $this->alpha)->getJson('/lir-kit/roles');
+    inside($this, $this->boss, $this->alpha)->postJson('/lir-kit/roles', ['name' => 'Pengelola', 'permissions' => ['lir-kit.users']])->assertCreated();
+    DB::table('lir_role_user')->insert(['role_id' => roleOf($this->alpha, 'pengelola')->id, 'user_id' => (string) $this->both->id]);
+
+    inside($this, $this->both, $this->alpha)->getJson('/lir-kit/users')->assertOk();
+    inside($this, $this->both, $this->beta)->getJson('/lir-kit/users')->assertForbidden();
+});
+
+it('takes a member\'s roles away with the membership', function () {
+    inside($this, $this->boss, $this->alpha)->getJson('/lir-kit/roles');
+    $role = roleOf($this->alpha, 'admin');
+    DB::table('lir_role_user')->insert(['role_id' => $role->id, 'user_id' => (string) $this->staff->id]);
+
+    inside($this, $this->boss, $this->alpha)->deleteJson("/lir-kit/tenants/{$this->alpha->ulid}/members/{$this->staff->id}")->assertOk();
+
+    expect(DB::table('lir_role_user')->where('user_id', (string) $this->staff->id)->where('role_id', $role->id)->exists())->toBeFalse();
+});
+
+it('invites an address that already has an account instead of adding it', function () {
+    Notification::fake();
+
+    inside($this, $this->boss, $this->alpha)
+        ->postJson('/lir-kit/users', ['name' => 'Siapa Saja', 'email' => 'Rival@contoh.co.id'])
+        ->assertStatus(202)->assertJson(['invited' => true]);
+
+    expect(app(Tenancy::class)->levelOf($this->rival->id, $this->alpha))->toBeNull()
+        ->and($this->rival->fresh()->name)->toBe('Rival')
+        ->and(TenantInvitation::query()->where('tenant_id', $this->alpha->id)->value('email'))->toBe('rival@contoh.co.id');
+    Notification::assertSentOnDemand(TenantInvitationNotification::class);
+});
+
+it('puts a new account straight into the company in use', function () {
+    Notification::fake();
+
+    inside($this, $this->boss, $this->alpha)->postJson('/lir-kit/users', ['name' => 'Baru', 'email' => 'baru@contoh.co.id'])->assertCreated();
+    $user = TestUser::query()->where('email', 'baru@contoh.co.id')->sole();
+
+    expect(app(Tenancy::class)->levelOf($user->id, $this->alpha))->toBe('member')
+        ->and(app(Tenancy::class)->countOf($user->id))->toBe(1);
+});
+
+it('leaves the account of someone who also works elsewhere alone', function () {
+    $url = "/lir-kit/users/{$this->both->id}";
+
+    inside($this, $this->boss, $this->alpha)->putJson($url, ['name' => 'Diganti', 'email' => 'both@contoh.co.id', 'roles' => []])->assertUnprocessable();
+    inside($this, $this->boss, $this->alpha)->putJson($url, ['name' => 'Both', 'email' => 'curi@contoh.co.id', 'roles' => []])->assertUnprocessable();
+    inside($this, $this->boss, $this->alpha)->putJson($url, ['name' => 'Both', 'email' => 'both@contoh.co.id', 'status' => 'inactive'])->assertUnprocessable();
+    inside($this, $this->boss, $this->alpha)->postJson("{$url}/reset-password", ['password' => 'rahasia-sekali-123'])->assertUnprocessable();
+    inside($this, $this->boss, $this->alpha)->postJson("{$url}/invite")->assertUnprocessable();
+    inside($this, $this->boss, $this->alpha)->getJson("{$url}/login-history")->assertForbidden();
+
+    expect($this->both->fresh()->only(['name', 'email', 'status', 'password']))
+        ->toBe(['name' => 'Both', 'email' => 'both@contoh.co.id', 'status' => 'active', 'password' => null]);
+});
+
+it('still sets the roles of someone who also works elsewhere', function () {
+    inside($this, $this->boss, $this->alpha)->getJson('/lir-kit/roles');
+    $role = roleOf($this->alpha, 'anggota');
+
+    inside($this, $this->boss, $this->alpha)
+        ->putJson("/lir-kit/users/{$this->both->id}", ['name' => 'Both', 'email' => 'both@contoh.co.id', 'roles' => [$role->id]])
+        ->assertOk()->assertJsonPath('data.managed', false)->assertJsonPath('data.roles.0.key', 'anggota');
+});
+
+it('only takes a shared account out of the company, and deletes one that is its alone', function () {
+    inside($this, $this->boss, $this->alpha)->deleteJson("/lir-kit/users/{$this->both->id}")->assertOk()->assertJson(['detached' => true]);
+    inside($this, $this->boss, $this->alpha)->deleteJson("/lir-kit/users/{$this->staff->id}")->assertOk()->assertJsonMissing(['detached' => true]);
+
+    expect(TestUser::query()->find($this->both->id))->not->toBeNull()
+        ->and(app(Tenancy::class)->levelOf($this->both->id, $this->beta))->toBe('member')
+        ->and(app(Tenancy::class)->levelOf($this->both->id, $this->alpha))->toBeNull()
+        ->and(TestUser::query()->find($this->staff->id))->toBeNull();
+});
+
+it('keeps an admin from touching the owner', function () {
+    $owner = account('Owner');
+    app(Tenancy::class)->add($this->alpha, $owner->id, 'owner');
+    $url = "/lir-kit/users/{$owner->id}";
+
+    inside($this, $this->boss, $this->alpha)->deleteJson($url)->assertUnprocessable();
+    inside($this, $this->boss, $this->alpha)->postJson("{$url}/reset-password", ['password' => 'rahasia-sekali-123'])->assertUnprocessable();
+    inside($this, $this->boss, $this->alpha)->putJson($url, ['name' => 'Owner', 'email' => 'lain@contoh.co.id'])->assertUnprocessable();
+
+    expect($owner->fresh()->email)->toBe('owner@contoh.co.id');
+});
+
+it('does not let a role with user access take over an admin', function () {
+    config(['lir-kit.users_ability' => 'lir-kit.users']);
+    inside($this, $this->boss, $this->alpha)->postJson('/lir-kit/roles', ['name' => 'Pengelola', 'permissions' => ['lir-kit.users']]);
+    DB::table('lir_role_user')->insert(['role_id' => roleOf($this->alpha, 'pengelola')->id, 'user_id' => (string) $this->staff->id]);
+
+    inside($this, $this->staff, $this->alpha)->postJson("/lir-kit/users/{$this->boss->id}/reset-password", ['password' => 'rahasia-sekali-123'])->assertUnprocessable();
+    inside($this, $this->staff, $this->alpha)->deleteJson("/lir-kit/users/{$this->boss->id}")->assertUnprocessable();
+});
+
+it('keeps job titles to their company', function () {
+    config(['lir-kit.profile.enabled' => true]);
+
+    inside($this, $this->boss, $this->alpha)->postJson('/lir-kit/positions', ['name' => 'Manajer', 'code' => 'MGR'])->assertOk();
+    inside($this, $this->rival, $this->beta)->postJson('/lir-kit/positions', ['name' => 'Manager', 'code' => 'MGR'])->assertOk();
+    $alphas = Position::withoutGlobalScope('tenant')->where('tenant_id', (string) $this->alpha->id)->sole();
+
+    expect(inside($this, $this->rival, $this->beta)->getJson('/lir-kit/positions')->json('data.*.name'))->toBe(['Manager']);
+    inside($this, $this->rival, $this->beta)->deleteJson("/lir-kit/positions/{$alphas->ulid}")->assertNotFound();
+    inside($this, $this->rival, $this->beta)
+        ->putJson("/lir-kit/users/{$this->rival->id}", ['name' => 'Rival', 'email' => 'rival@contoh.co.id', 'position' => $alphas->ulid])
+        ->assertUnprocessable()->assertJsonValidationErrors('position');
+});
+
+it('arranges the menu for one company only', function () {
+    inside($this, $this->boss, $this->alpha)
+        ->putJson('/lir-kit/menu', ['items' => [['key' => '/dashboard', 'title' => 'Beranda Alpha', 'is_visible' => true]]])->assertOk();
+
+    expect(inside($this, $this->rival, $this->beta)->getJson('/lir-kit/menu')->json('items'))->toBe([])
+        ->and(MenuSetting::withoutGlobalScopes()->pluck('tenant_id')->all())->toBe([(string) $this->alpha->id]);
+});
+
+it('lets a company read only its own audit log', function () {
+    inside($this, $this->boss, $this->alpha)->postJson('/lir-kit/roles', ['name' => 'Rahasia Alpha'])->assertCreated();
+    inside($this, $this->rival, $this->beta)->postJson('/lir-kit/roles', ['name' => 'Rahasia Beta'])->assertCreated();
+
+    $seen = inside($this, $this->rival, $this->beta)->getJson('/lir-kit/audit-log')->assertOk();
+
+    expect($seen->json('data'))->toHaveCount(1)
+        ->and(json_encode($seen->json()))->not->toContain('Rahasia Alpha')->not->toContain('boss@contoh.co.id')
+        ->and($seen->json('can_verify'))->toBeFalse()
+        ->and(inside($this, $this->root, $this->main)->getJson('/lir-kit/audit-log')->json('meta.total'))->toBe(2)
+        ->and(inside($this, $this->root, $this->main)->postJson('/lir-kit/audit-log/verify')->json('valid'))->toBeTrue();
+});
+
+it('keeps a company\'s mail server to itself and off private networks', function () {
+    $form = ['enabled' => true, 'host' => '203.0.114.10', 'port' => 587, 'encryption' => 'tls', 'from_address' => 'halo@alpha.test', 'from_name' => 'Alpha'];
+
+    inside($this, $this->boss, $this->alpha)->putJson('/lir-kit/mail-settings', ['host' => '127.0.0.1'] + $form)->assertJsonValidationErrors('host');
+    inside($this, $this->boss, $this->alpha)->putJson('/lir-kit/mail-settings', ['host' => '10.0.0.5'] + $form)->assertJsonValidationErrors('host');
+    inside($this, $this->boss, $this->alpha)->putJson('/lir-kit/mail-settings', ['port' => 3306] + $form)->assertJsonValidationErrors('port');
+    inside($this, $this->boss, $this->alpha)->putJson('/lir-kit/mail-settings', $form)->assertOk();
+
+    expect(inside($this, $this->rival, $this->beta)->getJson('/lir-kit/mail-settings')->json('host'))->toBe('')
+        ->and(inside($this, $this->root, $this->main)->getJson('/lir-kit/mail-settings')->json('host'))->toBe('')
+        ->and(DB::table('lir_settings')->where('key', 'mail')->exists())->toBeFalse();
+});
+
+it('uses a company\'s mail server on its own pages only', function () {
+    Route::middleware(['web', 'auth', 'lir.tenant'])->get('{company}/halaman', fn () => config('mail.from.address'));
+    Route::middleware(['web', 'auth'])->get('di-luar', fn () => config('mail.from.address'));
+    inside($this, $this->boss, $this->alpha)->putJson('/lir-kit/mail-settings', ['enabled' => true, 'host' => '203.0.114.10', 'port' => 587, 'encryption' => 'tls', 'from_address' => 'halo@alpha.test', 'from_name' => 'Alpha'])->assertOk();
+    config(['mail.from.address' => 'aplikasi@contoh.co.id', 'lir-kit.applied_mail' => null]);
+
+    expect(inside($this, $this->boss, $this->alpha)->get('di-luar')->getContent())->toBe('aplikasi@contoh.co.id')
+        ->and(inside($this, $this->boss, $this->alpha)->get('alpha/halaman')->getContent())->toBe('halo@alpha.test');
+});
+
+it('keeps the application\'s mail settings from a company admin of the default company', function () {
+    app(Tenancy::class)->add($this->main, $this->boss->id, 'admin');
+
+    inside($this, $this->boss, $this->main)->getJson('/lir-kit/mail-settings')->assertForbidden();
+    inside($this, $this->root, $this->main)->getJson('/lir-kit/mail-settings')->assertOk();
+});
+
+it('never copies an invitation link to the CC addresses', function () {
+    app(MailSettings::class)->save(['enabled' => true, 'host' => '203.0.114.10', 'port' => 587, 'encryption' => 'tls', 'from_address' => 'a@contoh.co.id', 'from_name' => 'A', 'cc' => 'arsip@contoh.co.id']);
+    config(['mail.default' => 'array']);
+
+    inside($this, $this->boss, $this->alpha)->postJson("/lir-kit/tenants/{$this->alpha->ulid}/invitations", ['email' => 'tamu@contoh.co.id', 'level' => 'member'])->assertCreated();
+
+    expect(app('mailer')->getSymfonyTransport()->messages()->last()->getOriginalMessage()->getCc())->toBe([]);
+});
+
+it('hands what existed before to the default company, and nothing to the others', function () {
+    config(['lir-kit.users_ability' => 'lir-kit.users']);
+    $legacy = Role::query()->create(['key' => 'keuangan', 'name' => 'Keuangan']);
+    app(Access::class)->syncPermissions($legacy, ['lir-kit.users']);
+    $old = account('Lama');
+    DB::table('lir_role_user')->insert(['role_id' => $legacy->id, 'user_id' => (string) $old->id]);
+    MenuSetting::query()->create(['key' => '/dashboard', 'title' => 'Lama', 'is_visible' => true]);
+    DB::table('lir_roles')->where('tenant_id', (string) $this->main->id)->delete();
+    app()->forgetScopedInstances();
+
+    app(Tenancy::class)->add($this->main, $old->id, 'member');
+    $fresh = firm('Gamma');
+    app(Tenancy::class)->provision($fresh);
+
+    expect(DB::table('lir_role_user')->where('user_id', (string) $old->id)->pluck('role_id')->all())->toBe([roleOf($this->main, 'keuangan')->id])
+        ->and(roleOf($this->main, 'keuangan')->permissions->pluck('permission')->all())->toBe(['lir-kit.users'])
+        ->and(roleOf($fresh, 'keuangan')->permissions->pluck('permission')->all())->toBe(['lir-kit.users'])
+        ->and(MenuSetting::withoutGlobalScopes()->value('tenant_id'))->toBe((string) $this->main->id);
+});
+
+it('removes what belongs to a deleted company, and nothing else', function () {
+    inside($this, $this->boss, $this->alpha)->postJson('/lir-kit/roles', ['name' => 'Kasir'])->assertCreated();
+    inside($this, $this->rival, $this->beta)->postJson('/lir-kit/roles', ['name' => 'Kurir'])->assertCreated();
+
+    inside($this, $this->root, $this->main)->deleteJson("/lir-kit/tenants/{$this->alpha->ulid}")->assertOk();
+
+    expect(Role::withoutGlobalScope('tenant')->where('tenant_id', (string) $this->alpha->id)->exists())->toBeFalse()
+        ->and(roleOf($this->beta, 'kurir')->name)->toBe('Kurir')
+        ->and(app(Access::class)->superadminRole()->exists)->toBeTrue()
+        ->and(TestUser::query()->find($this->boss->id))->not->toBeNull();
+});
+
+it('records what the superadmin does elsewhere outside the company it is looking at', function () {
+    inside($this, $this->root, $this->alpha)->postJson('/lir-kit/tenants', ['name' => 'Delta'])->assertCreated();
+    inside($this, $this->root, $this->alpha)->deleteJson("/lir-kit/tenants/{$this->beta->ulid}")->assertOk();
+    inside($this, $this->root, $this->alpha)->putJson('/lir-kit/session-policy', ['single_session' => true])->assertOk();
+
+    expect(inside($this, $this->boss, $this->alpha)->getJson('/lir-kit/audit-log')->json('data'))->toBe([])
+        ->and(inside($this, $this->root, $this->main)->getJson('/lir-kit/audit-log')->json('meta.total'))->toBe(3);
+});
+
+it('lists accounts that existed before companies in the default one', function () {
+    $old = account('Terdahulu');
+    DB::table('lir_roles')->where('tenant_id', (string) $this->main->id)->delete();
+    app()->forgetScopedInstances();
+
+    expect(inside($this, $this->root, $this->main)->getJson('/lir-kit/users')->json('data.*.name'))->toContain('Terdahulu')
+        ->and(app(Tenancy::class)->levelOf($old->id, $this->main))->toBe('member')
+        ->and(app(Tenancy::class)->levelOf($this->rival->id, $this->main))->toBeNull();
+});
+
+it('keeps one set of users and roles when isolation is switched off', function () {
+    config(['lir-kit.tenants.isolate' => false]);
+    app(Access::class)->syncRoles($this->boss->id, [app(Access::class)->superadminRole()->id]);
+
+    expect(inside($this, $this->boss, $this->alpha)->getJson('/lir-kit/users')->json('meta.total'))->toBe(5)
+        ->and(app(Tenancy::class)->scopeId())->toBeString()
+        ->and(MenuSetting::tenantId())->toBe('0');
+});
+
+it('serves the starter pages under the company and sends the old addresses there', function () {
+    $this->app->register(InertiaServiceProvider::class);
+    $this->withoutVite();
+    Route::middleware('web')->group(fn () => require __DIR__.'/../stubs/starter/routes/lir-kit-pages.php');
+    config(['inertia.testing.ensure_pages_exist' => false, 'inertia.root_view' => 'lir-kit::invitation']);
+
+    inside($this, $this->boss, $this->alpha)->get('access/users?page=2')->assertRedirect('/alpha/access/users?page=2');
+    inside($this, $this->boss, $this->alpha)->get('settings/companies/alpha')->assertRedirect('/alpha/settings/companies/alpha');
+    inside($this, $this->boss, $this->alpha)->get('beta/access/users')->assertForbidden();
+});
+
+it('gives a company role from the terminal in the default company unless another is named', function () {
+    app(Tenancy::class)->provision($this->main);
+
+    $this->artisan('lir-kit:grant', ['email' => 'boss@contoh.co.id', 'role' => 'admin'])->assertSuccessful();
+    $this->artisan('lir-kit:grant', ['email' => 'staff@contoh.co.id', 'role' => 'anggota', '--company' => 'alpha'])->assertSuccessful();
+
+    $held = fn (TestUser $user) => DB::table('lir_role_user')->where('user_id', (string) $user->id)->pluck('role_id')->all();
+
+    expect($held($this->boss))->toBe([roleOf($this->main, 'admin')->id])
+        ->and($held($this->staff))->toBe([roleOf($this->alpha, 'anggota')->id]);
+});

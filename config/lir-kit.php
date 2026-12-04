@@ -183,6 +183,9 @@ return [
     'tenants' => [
         'enabled' => env('LIR_TENANTS', false),
         'allow_create' => env('LIR_TENANTS_ALLOW_CREATE', false),
+        // Pengguna, peran, jabatan, menu, email pengirim, dan log audit milik tiap perusahaan. false = satu untuk
+        // seluruh aplikasi (perilaku 0.18).
+        'isolate' => env('LIR_TENANTS_ISOLATE', true),
         'join_main' => true,
         'invite_days' => 7,
         'grace_days' => env('LIR_SUBSCRIPTION_GRACE_DAYS', 7),

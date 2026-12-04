@@ -127,15 +127,13 @@ Route::middleware(['web', HandleInertiaRequests::class])->group(function () {
         })->name('playground.dashboard');
         Route::get('{company}/dashboard', fn () => Inertia::render('dashboard'))->middleware('lir.tenant');
         Route::get('reports', fn () => Inertia::render('reports'));
-        Route::get('access/users', fn () => Inertia::render('access/users'));
-        Route::get('access/roles', fn () => Inertia::render('access/roles'));
-        Route::get('access/audit', fn () => Inertia::render('access/audit'));
-        Route::redirect('settings', '/settings/site');
-        foreach (['site', 'design', 'integrations', 'login-method', 'mail', 'menu', 'license', 'companies', 'subscription', 'profile', 'security', 'appearance'] as $page) {
+        Route::redirect('settings', '/settings/profile');
+        foreach (['profile', 'security', 'appearance'] as $page) {
             Route::get('settings/'.$page, fn () => Inertia::render('settings/'.$page))->name('playground.settings.'.$page);
         }
 
-        Route::get('settings/companies/{slug}', fn () => Inertia::render('settings/company'));
+        // The same file a project gets: with companies on, these pages live under "/{company}/".
+        require __DIR__.'/../../stubs/starter/routes/lir-kit-pages.php';
 
         // Fortify's account endpoints, in a few lines: profile, password and a pretend authenticator (session only).
         // The profile photo: the app's own route (the kit only gives the picker). Served back through a route, kept off the public disk.

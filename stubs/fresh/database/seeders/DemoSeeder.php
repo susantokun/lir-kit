@@ -52,7 +52,7 @@ class DemoSeeder extends Seeder
         foreach ([self::EMAIL => Tenant::OWNER, 'admin@example.com' => Tenant::ADMIN, 'member@example.com' => Tenant::MEMBER] as $email => $level) {
             $user = User::query()->where('email', $email)->first();
 
-            if ($user !== null && $tenancy->levelOf($user->getKey(), $company) === null) {
+            if ($user !== null) {
                 $tenancy->add($company, $user->getKey(), $level);
             }
         }

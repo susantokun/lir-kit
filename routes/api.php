@@ -27,11 +27,11 @@ use Lir\Kit\Services\Tenancy;
 */
 Route::middleware(config('lir-kit.routes.api_middleware'))->prefix(config('lir-kit.routes.api_prefix'))->name('lir-kit.')->group(function () {
     if (Features::enabled(Features::OTP)) {
-        Route::get('login-method', [LoginSettingsController::class, 'showMethod'])->name('login-method.show');
-        Route::put('login-method', [LoginSettingsController::class, 'updateMethod'])->name('login-method.update');
-        Route::get('login-code-email', [LoginSettingsController::class, 'showEmail'])->name('login-code-email.show');
-        Route::put('login-code-email', [LoginSettingsController::class, 'updateEmail'])->name('login-code-email.update');
-        Route::delete('login-code-email', [LoginSettingsController::class, 'resetEmail'])->name('login-code-email.destroy');
+        Route::middleware('lir.platform')->get('login-method', [LoginSettingsController::class, 'showMethod'])->name('login-method.show');
+        Route::middleware('lir.platform')->put('login-method', [LoginSettingsController::class, 'updateMethod'])->name('login-method.update');
+        Route::middleware('lir.platform')->get('login-code-email', [LoginSettingsController::class, 'showEmail'])->name('login-code-email.show');
+        Route::middleware('lir.platform')->put('login-code-email', [LoginSettingsController::class, 'updateEmail'])->name('login-code-email.update');
+        Route::middleware('lir.platform')->delete('login-code-email', [LoginSettingsController::class, 'resetEmail'])->name('login-code-email.destroy');
     }
 
     if (Features::enabled(Features::MAIL)) {
@@ -90,8 +90,8 @@ Route::middleware(config('lir-kit.routes.api_middleware'))->prefix(config('lir-k
     }
 
     if (Features::enabled(Features::SITE)) {
-        Route::get('site', [SiteSettingsController::class, 'show'])->name('site.show');
-        Route::post('site', [SiteSettingsController::class, 'update'])->middleware('throttle:30,1')->name('site.update');
+        Route::middleware('lir.platform')->get('site', [SiteSettingsController::class, 'show'])->name('site.show');
+        Route::middleware('lir.platform')->post('site', [SiteSettingsController::class, 'update'])->middleware('throttle:30,1')->name('site.update');
     }
 
     // Your own username; answers "not enabled" until usernames are switched on.
@@ -101,36 +101,36 @@ Route::middleware(config('lir-kit.routes.api_middleware'))->prefix(config('lir-k
     if (Features::enabled(Features::SESSIONS)) {
         Route::get('login-history', [SessionController::class, 'mine'])->name('login-history.mine');
         Route::get('users/{user}/login-history', [SessionController::class, 'ofUser'])->name('login-history.user');
-        Route::get('session-policy', [SessionController::class, 'showPolicy'])->name('session-policy.show');
-        Route::put('session-policy', [SessionController::class, 'updatePolicy'])->name('session-policy.update');
+        Route::middleware('lir.platform')->get('session-policy', [SessionController::class, 'showPolicy'])->name('session-policy.show');
+        Route::middleware('lir.platform')->put('session-policy', [SessionController::class, 'updatePolicy'])->name('session-policy.update');
     }
 
     if (Features::enabled(Features::SSO)) {
-        Route::get('sso', [SsoSettingsController::class, 'show'])->name('sso.show');
-        Route::put('sso', [SsoSettingsController::class, 'update'])->name('sso.update');
-        Route::post('sso/test', [SsoSettingsController::class, 'test'])->middleware('throttle:10,1')->name('sso.test');
+        Route::middleware('lir.platform')->get('sso', [SsoSettingsController::class, 'show'])->name('sso.show');
+        Route::middleware('lir.platform')->put('sso', [SsoSettingsController::class, 'update'])->name('sso.update');
+        Route::middleware('lir.platform')->post('sso/test', [SsoSettingsController::class, 'test'])->middleware('throttle:10,1')->name('sso.test');
     }
 
     if (Features::enabled(Features::DESIGN)) {
-        Route::get('design', [DesignSettingsController::class, 'show'])->name('design.show');
-        Route::put('design', [DesignSettingsController::class, 'update'])->name('design.update');
+        Route::middleware('lir.platform')->get('design', [DesignSettingsController::class, 'show'])->name('design.show');
+        Route::middleware('lir.platform')->put('design', [DesignSettingsController::class, 'update'])->name('design.update');
     }
 
     if (Features::enabled(Features::HEALTH)) {
-        Route::get('health', [SystemHealthController::class, 'show'])->middleware('throttle:30,1')->name('health.show');
+        Route::middleware('lir.platform')->get('health', [SystemHealthController::class, 'show'])->middleware('throttle:30,1')->name('health.show');
     }
 
     if (Features::enabled(Features::LICENSE)) {
-        Route::get('license', [LicenseController::class, 'show'])->name('license.show');
-        Route::post('license/activate', [LicenseController::class, 'activate'])->middleware('throttle:10,1')->name('license.activate');
-        Route::post('license/upload', [LicenseController::class, 'upload'])->middleware('throttle:10,1')->name('license.upload');
-        Route::post('license/check', [LicenseController::class, 'check'])->middleware('throttle:10,1')->name('license.check');
+        Route::middleware('lir.platform')->get('license', [LicenseController::class, 'show'])->name('license.show');
+        Route::middleware('lir.platform')->post('license/activate', [LicenseController::class, 'activate'])->middleware('throttle:10,1')->name('license.activate');
+        Route::middleware('lir.platform')->post('license/upload', [LicenseController::class, 'upload'])->middleware('throttle:10,1')->name('license.upload');
+        Route::middleware('lir.platform')->post('license/check', [LicenseController::class, 'check'])->middleware('throttle:10,1')->name('license.check');
     }
 
     if (Features::enabled(Features::AUDIT)) {
         Route::get('audit-log', [AuditLogController::class, 'index'])->name('audit-log.index');
-        Route::get('audit-log/checkpoints', [AuditLogController::class, 'checkpoints'])->name('audit-log.checkpoints');
+        Route::middleware('lir.platform')->get('audit-log/checkpoints', [AuditLogController::class, 'checkpoints'])->name('audit-log.checkpoints');
         Route::get('audit-log/export', [AuditLogController::class, 'export'])->middleware('throttle:10,1')->name('audit-log.export');
-        Route::post('audit-log/verify', [AuditLogController::class, 'verify'])->middleware('throttle:10,1')->name('audit-log.verify');
+        Route::middleware('lir.platform')->post('audit-log/verify', [AuditLogController::class, 'verify'])->middleware('throttle:10,1')->name('audit-log.verify');
     }
 });

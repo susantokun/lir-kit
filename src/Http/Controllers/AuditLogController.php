@@ -10,6 +10,7 @@ use Lir\Kit\Models\AuditCheckpoint;
 use Lir\Kit\Services\Access;
 use Lir\Kit\Services\AuditQuery;
 use Lir\Kit\Services\AuditTrail;
+use Lir\Kit\Services\Tenancy;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -31,6 +32,8 @@ class AuditLogController extends Controller
             'data' => $this->query->present(collect($page->items())),
             'meta' => ['total' => $page->total(), 'page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'per_page' => $page->perPage()],
             'facets' => $this->query->facets(),
+            // Verifying reads the whole chain, which is shared by every company.
+            'can_verify' => app(Tenancy::class)->runsPlatform($request->user()),
         ]);
     }
 

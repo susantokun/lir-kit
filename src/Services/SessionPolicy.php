@@ -23,13 +23,13 @@ class SessionPolicy
      */
     public function enabled(): bool
     {
-        return $this->forTenant(MenuSetting::tenantId());
+        return $this->forTenant($this->currentTenant());
     }
 
     public function save(bool $single): void
     {
         $choices = $this->choices();
-        $choices[MenuSetting::tenantId()] = $single;
+        $choices[$this->currentTenant()] = $single;
 
         Setting::query()->updateOrCreate(['key' => self::KEY], ['value' => $choices]);
         Cache::forget('lir-kit:setting:'.self::KEY);
@@ -53,6 +53,11 @@ class SessionPolicy
         return false;
     }
 
+    private function currentTenant(): string
+    {
+        return Tenancy::isolates() ? '0' : MenuSetting::tenantId();
+    }
+
     private function forTenant(string $tenant): bool
     {
         return (bool) ($this->choices()[$tenant] ?? filter_var(config('lir-kit.sessions.single', false), FILTER_VALIDATE_BOOL));
@@ -68,6 +73,11 @@ class SessionPolicy
     {
         $resolver = config('lir-kit.user_tenants_resolver');
 
+        // The one-session rule is about signing in, which happens before any company is chosen.
+        if (Tenancy::isolates()) {
+            return ['0'];
+        }
+
         if ($resolver !== null) {
             $tenants = (array) call_user_func($resolver, $user);
         } else {
@@ -81,7 +91,7 @@ class SessionPolicy
             }
         }
 
-        return $tenants === [] ? [MenuSetting::tenantId()] : array_values(array_map('strval', $tenants));
+        return $tenants === [] ? [$this->currentTenant()] : array_values(array_map('strval', $tenants));
     }
 
     /**

@@ -5,6 +5,7 @@ namespace Lir\Kit\Services;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Lir\Kit\Models\AuditCheckpoint;
 use Lir\Kit\Models\AuditLog;
 
@@ -16,10 +17,10 @@ use Lir\Kit\Models\AuditLog;
 class AuditTrail
 {
     /** Request context was added to the hash only when present, so rows without it keep a stable hash. */
-    private const OPTIONAL = ['user_agent', 'method', 'url'];
+    private const OPTIONAL = ['user_agent', 'method', 'url', 'tenant_id'];
 
     private const FIELDS = [
-        'actor_id', 'role', 'entity', 'entity_id', 'action', 'before', 'after', 'note', 'ip', 'user_agent', 'method', 'url', 'prev_hash',
+        'actor_id', 'role', 'entity', 'entity_id', 'action', 'before', 'after', 'note', 'ip', 'user_agent', 'method', 'url', 'prev_hash', 'tenant_id',
     ];
 
     public function __construct(private Access $access) {}
@@ -59,7 +60,8 @@ class AuditTrail
 
         return DB::transaction(function () use ($action, $actor, $before, $after, $entity, $entityId, $note, $request, $path) {
             $previous = AuditLog::query()->orderByDesc('id')->lockForUpdate()->first();
-            $payload = [
+            $company = $this->company();
+            $payload = ($company === null ? [] : ['tenant_id' => $company]) + [
                 'actor_id' => $actor === null ? null : (string) $actor->getAuthIdentifier(),
                 'role' => $actor === null ? null : $this->roleKeys($actor),
                 'entity' => $entity ?? self::entityFor($action),
@@ -169,6 +171,21 @@ class AuditTrail
         ksort($payload);
 
         return hash('sha256', json_encode($payload, JSON_UNESCAPED_UNICODE));
+    }
+
+    /**
+     * The company the entry belongs to, when companies are separate.
+     */
+    private function company(): ?string
+    {
+        // What the superadmin does to the application or to another company is not part of any company's log.
+        if (! Tenancy::isolates() || request()->attributes->get('lir_platform')) {
+            return null;
+        }
+
+        $scope = app(Tenancy::class)->scopeId();
+
+        return ctype_digit($scope) && $scope !== '0' && Schema::hasColumn((new AuditLog)->getTable(), 'tenant_id') ? $scope : null;
     }
 
     private function roleKeys(Authenticatable $actor): ?string

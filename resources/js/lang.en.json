@@ -760,5 +760,13 @@
     "Nama, anggota, dan undangan perusahaan ini.": "Name, members and invitations of this company.",
     "Masa aktif perusahaan ini dan pengajuan perpanjangan ke penerbit.": "How long this company is active, and extension requests to the publisher.",
     "Langganan perusahaan ini sudah berakhir: data hanya bisa dibaca.": "This company subscription has ended: data is read-only.",
-    "Langganan perusahaan ini sudah lewat dan masih dalam masa tenggang.": "This company subscription is past its end date and in its grace period."
+    "Langganan perusahaan ini sudah lewat dan masih dalam masa tenggang.": "This company subscription is past its end date and in its grace period.",
+    "Email ini sudah punya akun. Undangan bergabung dikirim ke {email}.": "This email already has an account. An invitation to join was sent to {email}.",
+    "Keluarkan dari perusahaan": "Remove from company",
+    "Keluarkan dari perusahaan?": "Remove from company?",
+    "Pengguna dikeluarkan dari perusahaan ini.": "User removed from this company.",
+    "Pengguna masuk ke {company}. Email yang sudah punya akun menerima undangan bergabung.": "The user joins {company}. An email that already has an account receives an invitation to join.",
+    "Server dan alamat pengirim milik perusahaan ini.": "The mail server and sender address of this company.",
+    "Ya, keluarkan": "Yes, remove",
+    "{nama} tidak lagi menjadi anggota {company}. Akunnya tetap ada.": "{nama} will no longer be a member of {company}. The account stays."
 }

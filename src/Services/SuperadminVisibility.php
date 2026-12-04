@@ -22,6 +22,15 @@ class SuperadminVisibility
         return filter_var(config('lir-kit.hide_superadmin', false), FILTER_VALIDATE_BOOL) && ! $this->isSuperadmin($viewer);
     }
 
+    /**
+     * Whether the superadmin role must be kept from this viewer: when superadmins are hidden, and always inside a
+     * separate company, where nobody but a superadmin may hand it out.
+     */
+    public function hidesRole(?Authenticatable $viewer): bool
+    {
+        return $this->hiddenFrom($viewer) || (Tenancy::isolates() && ! $this->isSuperadmin($viewer));
+    }
+
     public function isSuperadmin(?Authenticatable $user): bool
     {
         return $user !== null && $this->access->rolesOf($user)->contains(fn (Role $role) => $role->key === Role::SUPERADMIN);

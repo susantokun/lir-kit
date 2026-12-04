@@ -21,6 +21,20 @@ class TenantInvitations
     }
 
     /**
+     * Refuses an invitation once the company's user limit is used up: members (superadmins, the publisher's own
+     * accounts, aside) and invitations still open to other addresses.
+     */
+    public function guardSeat(Tenant $company, string $email): void
+    {
+        $visibility = app(SuperadminVisibility::class);
+        $members = app(Tenancy::class)->members()->where('tenant_id', $company->getKey())->pluck('user_id')
+            ->reject(fn ($id) => $visibility->holdsSuperadmin($id))->count();
+        $pending = TenantInvitation::query()->where('tenant_id', $company->getKey())->where('email', '!=', $email)->where('expires_at', '>', now())->count();
+
+        app(Subscription::class)->guardUserLimit($company, $members + $pending);
+    }
+
+    /**
      * Invites, or sends a fresh link to someone already invited; the earlier link stops working.
      */
     public function send(Tenant $company, string $email, string $level, ?Authenticatable $inviter = null): TenantInvitation

@@ -352,6 +352,8 @@ export function AuditPanel() {
   const [verifying, setVerifying] = useState(false);
   const [integrity, setIntegrity] = useState<Integrity | null>(null);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
+  /** False for a company's own admins: verifying reads the chain every company shares. */
+  const [canVerify, setCanVerify] = useState(false);
 
   // The search box waits for a pause in typing; the other filters apply at once.
   useEffect(() => {
@@ -376,9 +378,10 @@ export function AuditPanel() {
     try {
       const params = new URLSearchParams(queryString);
       params.set('page', String(page));
-      const res = await api<{ data: Log[]; meta: Meta; facets: Facets }>(
+      const res = await api<{ data: Log[]; meta: Meta; facets: Facets; can_verify?: boolean }>(
         `/audit-log?${params.toString()}`,
       );
+      setCanVerify(res.can_verify !== false);
       setRows(res.data);
       setMeta(res.meta);
       setFacets(res.facets);
@@ -462,21 +465,23 @@ export function AuditPanel() {
           <DownloadIcon data-icon="inline-start" />
           {t('Ekspor CSV')}
         </Button>
-        <Button
-          variant="outline"
-          disabled={verifying}
-          onClick={() =>
-            setConfirm({
-              title: t('Verifikasi integritas log audit?'),
-              description: t('Seluruh rantai hash diperiksa. Setiap verifikasi dicatat di log audit atas nama Anda, dan bila rantai utuh dan ada catatan baru, sebuah titik acuan baru disimpan.'),
-              confirmLabel: t('Ya, verifikasi'),
-              run: () => void verify(),
-            })
-          }
-        >
-          {verifying ? <Spinner data-icon="inline-start" /> : <ShieldCheckIcon data-icon="inline-start" />}
-          {t('Verifikasi integritas')}
-        </Button>
+        {canVerify && (
+          <Button
+            variant="outline"
+            disabled={verifying}
+            onClick={() =>
+              setConfirm({
+                title: t('Verifikasi integritas log audit?'),
+                description: t('Seluruh rantai hash diperiksa. Setiap verifikasi dicatat di log audit atas nama Anda, dan bila rantai utuh dan ada catatan baru, sebuah titik acuan baru disimpan.'),
+                confirmLabel: t('Ya, verifikasi'),
+                run: () => void verify(),
+              })
+            }
+          >
+            {verifying ? <Spinner data-icon="inline-start" /> : <ShieldCheckIcon data-icon="inline-start" />}
+            {t('Verifikasi integritas')}
+          </Button>
+        )}
       </PageActions>
 
       {integrity && (
@@ -679,7 +684,7 @@ export function AuditPanel() {
         </Card>
       )}
 
-      <Checkpoints refreshKey={integrity} broken={integrity?.valid === false} />
+      {canVerify && <Checkpoints refreshKey={integrity} broken={integrity?.valid === false} />}
       <Detail log={selected} onClose={() => setSelected(null)} />
       <NoticeDialog
         open={confirm !== null}

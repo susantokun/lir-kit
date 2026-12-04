@@ -87,7 +87,7 @@ class InvitationController extends Controller
             return $user;
         });
 
-        $this->hooks->audit('terima_undangan_perusahaan', $user, null, ['perusahaan' => $invitation->tenant->name, 'email' => $invitation->email]);
+        $this->tenancy->actingAs($invitation->tenant->getKey(), fn () => $this->hooks->audit('terima_undangan_perusahaan', $user, null, ['perusahaan' => $invitation->tenant->name, 'email' => $invitation->email]));
 
         if ($state === 'register') {
             $login = (string) config('lir-kit.login_route');

@@ -19,6 +19,8 @@ export type SharedTenancy = {
   current: string | null;
   slug?: string | null;
   can_create?: boolean;
+  /** False: what every company shares (sign-in, site, design, license) is not this person's to change. */
+  platform?: boolean;
   items: { id: string; slug?: string; name: string; level: string }[];
 };
 

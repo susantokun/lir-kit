@@ -78,7 +78,7 @@ class RolesController extends Controller
     private function find(string $id): Role
     {
         $role = Role::query()->findOrFail($this->publicIds->keyFor($id) ?? abort(404));
-        abort_if($role->key === Role::SUPERADMIN && $this->visibility->hiddenFrom(request()->user()), 404);
+        abort_if($role->key === Role::SUPERADMIN && $this->visibility->hidesRole(request()->user()), 404);
 
         return $role;
     }
@@ -111,7 +111,7 @@ class RolesController extends Controller
         $counts = $this->access->userCounts();
 
         return Role::query()->with('permissions')
-            ->when($this->visibility->hiddenFrom(request()->user()), fn ($query) => $query->where('key', '!=', Role::SUPERADMIN))
+            ->when($this->visibility->hidesRole(request()->user()), fn ($query) => $query->where('key', '!=', Role::SUPERADMIN))
             ->orderByDesc('is_system')->orderBy('name')->get()
             ->map(fn (Role $role) => [
                 'id' => $this->publicIds->of($role),

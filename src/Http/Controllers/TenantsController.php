@@ -68,7 +68,7 @@ class TenantsController extends Controller
             return $company;
         });
 
-        $this->hooks->audit('tambah_perusahaan', $request->user(), null, ['name' => $company->name]);
+        $this->tenancy->actingAs($company->getKey(), fn () => $this->hooks->audit('tambah_perusahaan', $request->user(), null, ['name' => $company->name]));
 
         return response()->json($this->listing($request), 201);
     }
@@ -91,7 +91,8 @@ class TenantsController extends Controller
         }
 
         $company->update(['name' => trim($data['name']), 'is_active' => $active]);
-        $this->hooks->audit('ubah_perusahaan', $request->user(), $before, ['name' => $company->name, 'is_active' => $active]);
+        $this->tenancy->forgetScope();
+        $this->tenancy->actingAs($company->getKey(), fn () => $this->hooks->audit('ubah_perusahaan', $request->user(), $before, ['name' => $company->name, 'is_active' => $active]));
 
         return response()->json($this->detail($request, $company));
     }
@@ -116,7 +117,7 @@ class TenantsController extends Controller
         }
 
         $company->update($changes);
-        $this->hooks->audit('ubah_langganan_perusahaan', $request->user(), null, ['perusahaan' => $company->name] + $data);
+        $this->tenancy->actingAs($company->getKey(), fn () => $this->hooks->audit('ubah_langganan_perusahaan', $request->user(), null, ['perusahaan' => $company->name] + $data));
 
         return response()->json($this->detail($request, $company));
     }
@@ -131,10 +132,11 @@ class TenantsController extends Controller
         }
 
         DB::transaction(function () use ($company) {
-            $this->tenancy->members()->where('tenant_id', $company->getKey())->delete();
+            $this->tenancy->purge($company);
             $company->delete();
         });
 
+        $request->attributes->set('lir_platform', true);
         $this->hooks->audit('hapus_perusahaan', $request->user(), ['name' => $company->name], null);
 
         return response()->json($this->listing($request));
@@ -178,11 +180,10 @@ class TenantsController extends Controller
             $this->fail('email', __('Orang ini sudah menjadi anggota.'));
         }
 
-        $pending = TenantInvitation::query()->where('tenant_id', $company->getKey())->where('email', '!=', $email)->where('expires_at', '>', now())->count();
-        $this->subscription->guardUserLimit($company, count($this->countedMembers($company)) + $pending);
+        $invitations->guardSeat($company, $email);
 
         $invitations->send($company, $email, $data['level'], $request->user());
-        $this->hooks->audit('undang_anggota_perusahaan', $request->user(), null, ['perusahaan' => $company->name, 'email' => $email, 'level' => $data['level']]);
+        $this->tenancy->actingAs($company->getKey(), fn () => $this->hooks->audit('undang_anggota_perusahaan', $request->user(), null, ['perusahaan' => $company->name, 'email' => $email, 'level' => $data['level']]));
 
         return response()->json($this->detail($request, $company), 201);
     }
@@ -199,7 +200,7 @@ class TenantsController extends Controller
     {
         [$company, $pending] = $this->invitation($request, $tenant, $invitation);
         $pending->delete();
-        $this->hooks->audit('batalkan_undangan_perusahaan', $request->user(), ['perusahaan' => $company->name, 'email' => $pending->email], null);
+        $this->tenancy->actingAs($company->getKey(), fn () => $this->hooks->audit('batalkan_undangan_perusahaan', $request->user(), ['perusahaan' => $company->name, 'email' => $pending->email], null));
 
         return response()->json($this->detail($request, $company));
     }
@@ -217,7 +218,7 @@ class TenantsController extends Controller
         }
 
         $this->tenancy->setLevel($company, $key, $data['level']);
-        $this->hooks->audit('ubah_anggota_perusahaan', $request->user(), ['level' => $current], ['perusahaan' => $company->name, 'level' => $data['level']]);
+        $this->tenancy->actingAs($company->getKey(), fn () => $this->hooks->audit('ubah_anggota_perusahaan', $request->user(), ['level' => $current], ['perusahaan' => $company->name, 'level' => $data['level']]));
 
         return response()->json(['data' => $this->memberList($request, $company)]);
     }
@@ -243,7 +244,7 @@ class TenantsController extends Controller
         }
 
         $this->tenancy->remove($company, $key);
-        $this->hooks->audit('hapus_anggota_perusahaan', $request->user(), ['perusahaan' => $company->name, 'level' => $current], null);
+        $this->tenancy->actingAs($company->getKey(), fn () => $this->hooks->audit('hapus_anggota_perusahaan', $request->user(), ['perusahaan' => $company->name, 'level' => $current], null));
 
         return response()->json(['ok' => true]);
     }
@@ -320,17 +321,6 @@ class TenantsController extends Controller
         abort_if($this->visibility->hidesUser($request->user(), $key), 404);
 
         return [$key, $this->tenancy->levelOf($key, $company) ?? abort(404)];
-    }
-
-    /**
-     * Members that take a seat of the company's user limit: all but superadmins, the publisher's own accounts.
-     *
-     * @return list<string>
-     */
-    private function countedMembers(Tenant $company): array
-    {
-        return $this->tenancy->members()->where('tenant_id', $company->getKey())->pluck('user_id')
-            ->reject(fn ($id) => $this->visibility->holdsSuperadmin($id))->values()->all();
     }
 
     /**

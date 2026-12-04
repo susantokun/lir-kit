@@ -8,10 +8,13 @@ use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Unique;
 use Lir\Kit\Contracts\LoginHooks;
 use Lir\Kit\Contracts\UserDirectory;
+use Lir\Kit\Models\MenuSetting;
 use Lir\Kit\Models\Position;
 use Lir\Kit\Services\Access;
+use Lir\Kit\Services\Tenancy;
 use Lir\Kit\Services\UserProfile;
 
 /**
@@ -76,11 +79,21 @@ class PositionsController extends Controller
     {
         return $request->validate([
             'name' => ['required', 'string', 'max:120'],
-            'code' => ['nullable', 'string', 'max:60', Rule::unique((new Position)->getTable(), 'code')->ignore($position?->getKey())],
+            'code' => ['nullable', 'string', 'max:60', $this->uniqueCode($position)],
             'description' => ['nullable', 'string', 'max:255'],
             'level' => ['nullable', 'integer', 'min:1', 'max:1000'],
             'is_active' => ['sometimes', 'boolean'],
         ]);
+    }
+
+    /**
+     * A code is unique within its company.
+     */
+    private function uniqueCode(?Position $position): Unique
+    {
+        $rule = Rule::unique((new Position)->getTable(), 'code')->ignore($position?->getKey());
+
+        return Tenancy::isolates() ? $rule->where('tenant_id', MenuSetting::tenantId()) : $rule;
     }
 
     private function listing(): JsonResponse

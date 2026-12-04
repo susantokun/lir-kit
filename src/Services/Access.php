@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Lir\Kit\Models\Role;
 use Lir\Kit\Models\RolePermission;
+use Lir\Kit\Models\Tenant;
 
 /**
  * Roles and permissions. A permission is a string that is also a Gate ability (e.g. "lir-kit.users"); the application
@@ -107,8 +108,9 @@ class Access
         }
 
         $id = (string) $user->getAuthIdentifier();
+        $scope = Tenancy::isolates() ? app(Tenancy::class)->scopeId() : '';
 
-        return $this->memo[$id] ??= $this->load($id);
+        return $this->memo[$scope.':'.$id] ??= $this->load($id, $scope);
     }
 
     public function allows(?Authenticatable $user, string $permission): bool
@@ -153,8 +155,11 @@ class Access
      */
     public function superadminRole(): Role
     {
-        return Role::query()->firstOrCreate(
-            ['key' => Role::SUPERADMIN],
+        // With separate companies there is still only one, and it belongs to the application.
+        $query = Tenancy::isolates() ? Role::withoutGlobalScope('tenant') : Role::query();
+
+        return $query->firstOrCreate(
+            ['key' => Role::SUPERADMIN] + (Tenancy::isolates() ? ['tenant_id' => '0'] : []),
             ['name' => __('Superadmin'), 'description' => __('Memegang semua hak akses.'), 'is_system' => true],
         );
     }
@@ -219,7 +224,7 @@ class Access
     /**
      * @return list<string>
      */
-    private function load(string $id): array
+    private function load(string $id, string $scope = ''): array
     {
         $roles = Role::query()->whereIn('id', $this->pivot()->where('user_id', $id)->pluck('role_id'))->with('permissions')->get();
 
@@ -227,7 +232,27 @@ class Access
             return $this->keys();
         }
 
-        return $roles->flatMap(fn (Role $role) => $role->permissions->pluck('permission'))->unique()->values()->all();
+        $permissions = $roles->flatMap(fn (Role $role) => $role->permissions->pluck('permission'));
+
+        return $permissions->merge($this->grantedByLevel($id, $scope))->unique()->values()->all();
+    }
+
+    /**
+     * The owners and admins of a company run it: its users, roles, menu, sender email and audit log.
+     *
+     * @return list<string>
+     */
+    private function grantedByLevel(string $id, string $scope): array
+    {
+        if (! ctype_digit($scope) || $scope === '0') {
+            return [];
+        }
+
+        $level = app(Tenancy::class)->members()->where('tenant_id', (int) $scope)->where('user_id', $id)->value('level');
+
+        return in_array($level, [Tenant::OWNER, Tenant::ADMIN], true)
+            ? array_values(array_filter([config('lir-kit.ability'), self::usersAbility(), self::rolesAbility(), config('lir-kit.menu_ability'), self::auditAbility()]))
+            : [];
     }
 
     private function pivot(): Builder

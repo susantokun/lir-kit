@@ -40,6 +40,7 @@ use Lir\Kit\Services\MailSettings;
 use Lir\Kit\Services\Tenancy;
 use Lir\Kit\Models\Tenant;
 use Lir\Kit\Http\Middleware\EnsureTenant;
+use Lir\Kit\Http\Middleware\EnsurePlatform;
 use Lir\Kit\Support\DefaultLoginHooks;
 
 class LirKitServiceProvider extends ServiceProvider
@@ -71,6 +72,7 @@ class LirKitServiceProvider extends ServiceProvider
         $this->app['router']->aliasMiddleware('lir.locale', ApplyLocale::class);
         $this->app['router']->aliasMiddleware('lir.single-session', EnsureSingleSession::class);
         $this->app['router']->aliasMiddleware('lir.tenant', EnsureTenant::class);
+        $this->app['router']->aliasMiddleware('lir.platform', EnsurePlatform::class);
 
         // For the application's own pages: the person's level in the company in use.
         if (Tenancy::enabled()) {

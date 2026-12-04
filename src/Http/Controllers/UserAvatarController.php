@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Storage;
 use Lir\Kit\Contracts\LoginHooks;
 use Lir\Kit\Contracts\UserDirectory;
 use Lir\Kit\Services\Access;
+use Lir\Kit\Services\CompanyUsers;
 use Lir\Kit\Services\SuperadminVisibility;
 use Lir\Kit\Services\UserProfile;
 use Lir\Kit\Support\UserPublicId;
@@ -27,6 +28,7 @@ class UserAvatarController extends Controller
         private UserPublicId $publicIds,
         private SuperadminVisibility $visibility,
         private LoginHooks $hooks,
+        private CompanyUsers $companyUsers,
     ) {}
 
     public function show(Request $request, string $user): StreamedResponse
@@ -43,6 +45,7 @@ class UserAvatarController extends Controller
     public function store(Request $request, string $user): JsonResponse
     {
         $model = $this->find($request, $user);
+        $this->companyUsers->guardManageable($request->user(), $model->getKey());
         $data = $request->validate(['avatar' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048']]);
 
         $this->profile->storeAvatar($model, $data['avatar']);
@@ -54,6 +57,7 @@ class UserAvatarController extends Controller
     public function destroy(Request $request, string $user): JsonResponse
     {
         $model = $this->find($request, $user);
+        $this->companyUsers->guardManageable($request->user(), $model->getKey());
 
         $this->profile->removeAvatar($model);
         $this->hooks->audit('hapus_foto_pengguna', $request->user(), null, ['email' => $model->getAttribute('email')]);
@@ -68,6 +72,7 @@ class UserAvatarController extends Controller
 
         $key = $this->publicIds->keyFor($id) ?? abort(404);
         abort_if($this->visibility->hidesUser($request->user(), $key), 404);
+        abort_unless($this->companyUsers->belongs($key), 404);
 
         return $this->users->find($key) ?? abort(404);
     }

@@ -4,6 +4,7 @@ namespace Lir\Kit\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Lir\Kit\Services\Tenancy;
 
 /**
  * One change to a sidebar entry (title, icon, order, shown or hidden), or something of its own (a section, a link or a folder).
@@ -38,7 +39,11 @@ class MenuSetting extends Model
     {
         $resolver = config('lir-kit.tenant_resolver');
 
-        return (string) ($resolver === null ? 0 : (call_user_func($resolver) ?? 0));
+        if ($resolver !== null) {
+            return (string) (call_user_func($resolver) ?? 0);
+        }
+
+        return Tenancy::isolates() ? app(Tenancy::class)->scopeId() : '0';
     }
 
     protected function casts(): array

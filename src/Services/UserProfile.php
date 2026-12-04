@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Lir\Kit\Contracts\UserDirectory;
+use Lir\Kit\Models\MenuSetting;
 use Lir\Kit\Models\Position;
 use Lir\Kit\Support\AccountStatus;
 
@@ -102,7 +103,9 @@ class UserProfile
         }
 
         if ($this->has('position_id')) {
-            $rules['position'] = ['sometimes', 'nullable', 'string', Rule::exists((new Position)->getTable(), 'ulid')];
+            $exists = Rule::exists((new Position)->getTable(), 'ulid');
+            // Only a job title of the company in use.
+            $rules['position'] = ['sometimes', 'nullable', 'string', Tenancy::isolates() ? $exists->where('tenant_id', MenuSetting::tenantId()) : $exists];
         }
 
         if ($this->has('biodata')) {

@@ -6,6 +6,7 @@ use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Mail\Events\MessageSending;
 use Lir\Kit\Notifications\LoginCodeNotification;
+use Lir\Kit\Notifications\TenantInvitationNotification;
 use Lir\Kit\Notifications\UserInvitationNotification;
 use Lir\Kit\Services\MailSettings;
 use Symfony\Component\Mime\Address;
@@ -24,6 +25,7 @@ class AddMailCc
     private const SECRET = [
         LoginCodeNotification::class,
         UserInvitationNotification::class,
+        TenantInvitationNotification::class,
         ResetPassword::class,
         VerifyEmail::class,
     ];

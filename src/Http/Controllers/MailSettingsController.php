@@ -8,11 +8,14 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Lir\Kit\Contracts\LoginHooks;
 use Lir\Kit\Services\MailSettings;
+use Lir\Kit\Services\Tenancy;
 
 /**
- * The outgoing mail server and sender address of the whole installation. The password is never returned, and every
+ * The outgoing mail server and sender address: of the whole installation, or of the company in use when companies are
+ * separate (the default company's are the installation's, for the superadmin only). The password is never returned, and every
  * change goes to the audit hook (without it). "Test" sends a sample sign-in email through the saved settings.
  */
 class MailSettingsController extends Controller
@@ -23,14 +26,14 @@ class MailSettingsController extends Controller
 
     public function show(): JsonResponse
     {
-        Gate::authorize(config('lir-kit.ability'));
+        $this->authorizeManage();
 
         return response()->json($this->mail->all());
     }
 
     public function update(Request $request): JsonResponse
     {
-        Gate::authorize(config('lir-kit.ability'));
+        $this->authorizeManage();
         $data = $request->validate([
             'enabled' => ['required', 'boolean'],
             'host' => ['required_if:enabled,true', 'nullable', 'string', 'max:255', 'regex:/^[A-Za-z0-9.\-]+$/'],
@@ -43,11 +46,45 @@ class MailSettingsController extends Controller
             'cc' => ['sometimes', 'nullable', 'string', 'max:2000', $this->addressList()],
         ]);
 
+        if ($this->mail->isCompanyOwn() && ($data['enabled'] ?? false)) {
+            $this->guardPublicServer((string) $data['host'], (int) $data['port']);
+        }
+
         $before = $this->mail->all();
         $this->mail->save($data + ['host' => $data['host'] ?? '']);
         $this->hooks->audit('ubah_pengaturan_email', $request->user(), $before, $this->mail->all());
 
         return response()->json($this->mail->all());
+    }
+
+    private function authorizeManage(): void
+    {
+        Gate::authorize(config('lir-kit.ability'));
+        // The application's own settings are not for a company's admins.
+        if ($this->mail->isCompanyOwn()) {
+            return;
+        }
+
+        abort_unless(app(Tenancy::class)->runsPlatform(request()->user()), 403);
+        request()->attributes->set('lir_platform', true);
+    }
+
+    /**
+     * A company may only point at a mail server on the internet, on a mail port: otherwise the test button would let
+     * it probe the network the application runs in.
+     */
+    private function guardPublicServer(string $host, int $port): void
+    {
+        if (! in_array($port, [25, 465, 587, 2525], true)) {
+            throw ValidationException::withMessages(['port' => __('Port email yang dipakai: 25, 465, 587, atau 2525.')]);
+        }
+
+        $addresses = filter_var($host, FILTER_VALIDATE_IP) !== false ? [$host] : (gethostbynamel($host) ?: []);
+        $public = array_filter($addresses, fn (string $ip) => filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false);
+
+        if ($addresses === [] || count($public) !== count($addresses)) {
+            throw ValidationException::withMessages(['host' => __('Server email harus beralamat publik.')]);
+        }
     }
 
     private function addressList(): Closure
@@ -69,8 +106,12 @@ class MailSettingsController extends Controller
 
     public function test(Request $request): JsonResponse
     {
-        Gate::authorize(config('lir-kit.ability'));
+        $this->authorizeManage();
         $data = $request->validate(['to' => ['required', 'email', 'max:255']]);
+
+        if ($this->mail->isCompanyOwn()) {
+            $this->mail->applyFor(app(Tenancy::class)->current($request->user()));
+        }
 
         return response()->json($this->mail->sendTest($data['to']));
     }

@@ -5,6 +5,8 @@ namespace Lir\Kit\Http\Middleware;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\URL;
+use Lir\Kit\Features;
+use Lir\Kit\Services\MailSettings;
 use Lir\Kit\Services\Subscription;
 use Lir\Kit\Services\Tenancy;
 use Symfony\Component\HttpFoundation\Response;
@@ -37,6 +39,11 @@ class EnsureTenant
 
         $company = $this->tenancy->current($request->user());
         abort_if($company === null, 403, __('Anda belum menjadi anggota perusahaan mana pun.'));
+
+        // Mail the application sends from this company's pages goes through the company's own server, if it has one.
+        if (Features::enabled(Features::MAIL)) {
+            app(MailSettings::class)->applyFor($company);
+        }
 
         if (! $request->isMethodSafe() && ! $this->subscription->isWritable($company)) {
             $message = __('Langganan perusahaan ini sudah berakhir: data hanya bisa dibaca.');

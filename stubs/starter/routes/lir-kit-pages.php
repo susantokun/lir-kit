@@ -2,37 +2,67 @@
 
 use Illuminate\Support\Facades\Route;
 use Lir\Kit\Features;
+use Lir\Kit\LirKit;
 use Lir\Kit\Services\Tenancy;
 
 /*
 | Rute halaman starter lir-kit. Tambahkan di routes/web.php:  require __DIR__.'/lir-kit-pages.php';
 | Berkas ini milik proyek Anda. Halaman bagian yang dimatikan tidak didaftarkan; datanya tetap dijaga ability di server.
+| Dengan perusahaan dinyalakan, halaman berada di "/{perusahaan}/..." dan alamat tanpa awalan mengalihkan ke sana.
 | Halaman akun (settings/profile, settings/security, settings/appearance) memakai rute aplikasi Anda sendiri.
 */
-Route::middleware(['auth'])->group(function () {
-    $pages = [
-        Features::ACCESS => ['access/users' => 'access/users', 'access/roles' => 'access/roles'],
-        Features::AUDIT => ['access/audit' => 'access/audit'],
-        Features::OTP => ['settings/login-method' => 'settings/login-method'],
-        Features::SITE => ['settings/site' => 'settings/site'],
-        Features::DESIGN => ['settings/design' => 'settings/design'],
-        Features::MAIL => ['settings/mail' => 'settings/mail'],
-        Features::MENU => ['settings/menu' => 'settings/menu'],
-        Features::LICENSE => ['settings/license' => 'settings/license'],
-        Features::HEALTH => ['settings/integrations' => 'settings/integrations'],
+$pages = [
+    Features::ACCESS => ['access/users' => 'access/users', 'access/roles' => 'access/roles'],
+    Features::AUDIT => ['access/audit' => 'access/audit'],
+    Features::OTP => ['settings/login-method' => 'settings/login-method'],
+    Features::SITE => ['settings/site' => 'settings/site'],
+    Features::DESIGN => ['settings/design' => 'settings/design'],
+    Features::MAIL => ['settings/mail' => 'settings/mail'],
+    Features::MENU => ['settings/menu' => 'settings/menu'],
+    Features::LICENSE => ['settings/license' => 'settings/license'],
+    Features::HEALTH => ['settings/integrations' => 'settings/integrations'],
+];
+
+$routes = [];
+
+if (Tenancy::enabled()) {
+    $routes = [
+        'settings/companies' => 'settings/companies',
+        'settings/companies/{slug}' => 'settings/company',
+        'settings/subscription' => 'settings/subscription',
     ];
+}
 
-    if (Tenancy::enabled()) {
-        Route::inertia('settings/companies', 'settings/companies');
-        Route::inertia('settings/companies/{slug}', 'settings/company');
-        Route::inertia('settings/subscription', 'settings/subscription');
+foreach ($pages as $feature => $enabled) {
+    if (Features::enabled($feature)) {
+        $routes += $enabled;
     }
+}
 
-    foreach ($pages as $feature => $routes) {
-        if (Features::enabled($feature)) {
-            foreach ($routes as $uri => $component) {
-                Route::inertia($uri, $component);
-            }
+if (! Tenancy::enabled()) {
+    Route::middleware(['auth'])->group(function () use ($routes) {
+        foreach ($routes as $uri => $component) {
+            Route::inertia($uri, $component);
         }
+    });
+
+    return;
+}
+
+Route::middleware(['auth', 'lir.tenant'])->prefix('{company}')->group(function () use ($routes) {
+    foreach ($routes as $uri => $component) {
+        Route::inertia($uri, $component);
+    }
+});
+
+// Alamat tanpa awalan (tautan lama, bookmark) menuju halaman yang sama di perusahaan yang sedang dipakai.
+Route::middleware(['auth'])->group(function () use ($routes) {
+    foreach (array_keys($routes) as $uri) {
+        Route::get($uri, function () {
+            $company = LirKit::companySlug(request()->user()) ?? abort(403);
+            $query = request()->getQueryString();
+
+            return redirect('/'.$company.'/'.request()->path().($query === null ? '' : '?'.$query));
+        });
     }
 });

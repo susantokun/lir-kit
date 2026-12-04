@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Gate;
 use Lir\Kit\Contracts\LoginHooks;
 use Lir\Kit\Contracts\UserDirectory;
 use Lir\Kit\Services\Access;
+use Lir\Kit\Services\CompanyUsers;
 use Lir\Kit\Services\SessionPolicy;
 use Lir\Kit\Services\SessionTracker;
 use Lir\Kit\Services\SuperadminVisibility;
@@ -29,14 +30,16 @@ class SessionController extends Controller
         return response()->json($this->tracker->overview($request->user(), $request->session()));
     }
 
-    public function ofUser(Request $request, UserDirectory $users, SuperadminVisibility $visibility, UserPublicId $publicIds, string $user): JsonResponse
+    public function ofUser(Request $request, UserDirectory $users, SuperadminVisibility $visibility, UserPublicId $publicIds, CompanyUsers $companyUsers, string $user): JsonResponse
     {
         Gate::authorize(Access::usersAbility());
 
         $user = $publicIds->keyFor($user) ?? abort(404);
 
         // "Not found" for a hidden superadmin, the same as for nobody.
-        abort_if($users->find($user) === null || $visibility->hidesUser($request->user(), $user), 404);
+        abort_if($users->find($user) === null || $visibility->hidesUser($request->user(), $user) || ! $companyUsers->belongs($user), 404);
+        // Where and when someone signed in is part of the account, not of one company.
+        abort_unless($companyUsers->manageable($request->user(), $user), 403, $companyUsers->refusal());
 
         return response()->json($this->tracker->overview($user));
     }

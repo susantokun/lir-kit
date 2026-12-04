@@ -195,5 +195,10 @@
     "Ulangi kata sandi": "Repeat password",
     "Buat akun dan bergabung": "Create account and join",
     "Terima undangan": "Accept invitation",
-    "Akun dibuat. Silakan masuk.": "Account created. Please sign in."
+    "Akun dibuat. Silakan masuk.": "Account created. Please sign in.",
+    "Akun ini juga dipakai di luar perusahaan ini atau tingkatnya di atas Anda, jadi data akunnya tidak bisa Anda ubah.": "This account is also used outside this company, or ranks above you, so you cannot change its account data.",
+    "Mengelola pengguna dan pengaturan perusahaan.": "Manages the company's users and settings.",
+    "Port email yang dipakai: 25, 465, 587, atau 2525.": "Allowed mail ports: 25, 465, 587, or 2525.",
+    "Server email harus beralamat publik.": "The mail server must have a public address.",
+    "Tanpa akses pengaturan.": "No access to settings."
 }

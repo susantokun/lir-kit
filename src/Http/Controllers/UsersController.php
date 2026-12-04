@@ -24,6 +24,8 @@ use Lir\Kit\Models\Position;
 use Lir\Kit\Models\Role;
 use Lir\Kit\Models\Tenant;
 use Lir\Kit\Services\Access;
+use Lir\Kit\Services\CompanyUsers;
+use Lir\Kit\Services\TenantInvitations;
 use Lir\Kit\Services\SessionTracker;
 use Lir\Kit\Services\Subscription;
 use Lir\Kit\Services\SuperadminVisibility;
@@ -58,6 +60,7 @@ class UsersController extends Controller
         private UserPublicId $publicIds,
         private RolePublicId $rolePublicIds,
         private UserProfile $profile,
+        private CompanyUsers $companyUsers,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -103,6 +106,8 @@ class UsersController extends Controller
             'supports_status' => $this->users->supportsStatus(),
             'supports_verification' => $this->supportsVerification(),
             'stats' => $this->stats(),
+            // The company the list is limited to; null when users are not separated by company.
+            'company' => $this->companyUsers->company()?->name,
             'supports_profile' => $this->profile->enabled() ? $this->profile->supports() : null,
             'statuses' => $this->users->supportsStatus() ? $this->profile->statuses() : [],
             'positions' => $this->profile->has('position_id')
@@ -136,6 +141,11 @@ class UsersController extends Controller
     public function store(Request $request): JsonResponse
     {
         Gate::authorize(Access::usersAbility());
+
+        if (($invited = $this->inviteExisting($request)) !== null) {
+            return $invited;
+        }
+
         $this->normalizeUsername($request);
 
         $data = $request->validate([
@@ -206,6 +216,10 @@ class UsersController extends Controller
         Gate::authorize(Access::usersAbility());
         $user = $this->find($id);
         $this->normalizeUsername($request);
+
+        if (! $this->companyUsers->manageable($request->user(), $user->getKey())) {
+            return $this->updateRolesOnly($request, $user);
+        }
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -284,6 +298,10 @@ class UsersController extends Controller
             $this->fail(__('Anda tidak bisa menghapus akun Anda sendiri.'));
         }
 
+        if (($detached = $this->detach($request, $user)) !== null) {
+            return $detached;
+        }
+
         $this->guardLastSuperadmin($user, [], true);
 
         DB::transaction(function () use ($user) {
@@ -309,6 +327,7 @@ class UsersController extends Controller
     {
         Gate::authorize(Access::usersAbility());
         $user = $this->find($id);
+        $this->companyUsers->guardManageable($request->user(), $user->getKey());
         $this->invitation->send($user, $request->user());
         $this->hooks->audit('undang_ulang_pengguna', $request->user(), null, ['email' => $user->getAttribute('email')]);
 
@@ -324,6 +343,7 @@ class UsersController extends Controller
         Gate::authorize(Access::usersAbility());
         $user = $this->find($id);
 
+        $this->companyUsers->guardManageable($request->user(), $user->getKey());
         $this->guardPassword($request, $user, (string) $user->getKey() === (string) $request->user()?->getAuthIdentifier());
 
         $data = $request->validate(['password' => ['required', 'string', Password::defaults()]]);
@@ -336,6 +356,102 @@ class UsersController extends Controller
     }
 
     /**
+     * With separate companies, an address that already has an account is not added outright: its owner gets an
+     * invitation and joins only by accepting it. Null when the address is new, so the account is created as usual.
+     */
+    private function inviteExisting(Request $request): ?JsonResponse
+    {
+        $company = $this->companyUsers->company();
+
+        if ($company === null) {
+            return null;
+        }
+
+        $email = mb_strtolower(trim((string) $request->validate(['email' => ['required', 'email', 'max:255']])['email']));
+        $user = $this->users->query()->where('email', $email)->first();
+
+        if ($user === null) {
+            return null;
+        }
+
+        $member = $this->companyUsers->belongs($user->getKey());
+        $hidden = $this->visibility->hidesUser($request->user(), $user->getKey());
+
+        if ($member && ! $hidden) {
+            throw ValidationException::withMessages(['email' => __('Orang ini sudah menjadi anggota.')]);
+        }
+
+        // A hidden superadmin gets the same answer as anyone else.
+        if (! $member) {
+            $invitations = app(TenantInvitations::class);
+            $invitations->guardSeat($company, $email);
+            $invitations->send($company, $email, Tenant::MEMBER, $request->user());
+            $this->hooks->audit('undang_anggota_perusahaan', $request->user(), null, ['perusahaan' => $company->name, 'email' => $email, 'level' => Tenant::MEMBER]);
+        }
+
+        return response()->json(['invited' => true], 202);
+    }
+
+    /**
+     * Someone whose account is not this company's alone to change: only their roles here can be set.
+     */
+    private function updateRolesOnly(Request $request, Model $user): JsonResponse
+    {
+        $data = $request->validate(['roles' => ['array'], 'roles.*' => [$this->rolePublicIds->enabled() ? 'string' : 'integer']]);
+
+        foreach (['name' => $user->getAttribute('name'), 'email' => $user->getAttribute('email'), 'status' => $user->getAttribute('status') ?? 'active'] as $field => $value) {
+            if ($request->filled($field) && (string) $request->input($field) !== (string) $value) {
+                $this->fail($this->companyUsers->refusal());
+            }
+        }
+
+        if ($request->filled('password')) {
+            $this->fail($this->companyUsers->refusal());
+        }
+
+        $roleIds = $this->keepingHiddenRoles($user, $this->validRoleIds($data['roles'] ?? []));
+        $this->guardLastSuperadmin($user, $roleIds, false);
+        $before = $this->access->rolesOf($user->getKey())->pluck('id')->all();
+        $this->access->syncRoles($user->getKey(), $roleIds);
+        $this->hooks->audit('ubah_pengguna', $request->user(), ['roles' => $before], ['email' => $user->getAttribute('email'), 'roles' => $roleIds]);
+
+        return response()->json(['data' => $this->present(collect([$user]))[0]]);
+    }
+
+    /**
+     * Removing someone who also belongs elsewhere only takes them out of this company; the account stays. Null when
+     * the account is this company's alone and is to be deleted.
+     */
+    private function detach(Request $request, Model $user): ?JsonResponse
+    {
+        $company = $this->companyUsers->company();
+
+        if ($company === null) {
+            return null;
+        }
+
+        $tenancy = app(Tenancy::class);
+        $key = $user->getKey();
+
+        if (! $this->companyUsers->mayActOn($request->user(), $key)) {
+            $this->fail($this->companyUsers->refusal());
+        }
+
+        if ($tenancy->levelOf($key, $company) === Tenant::OWNER && $tenancy->owners($company) <= 1) {
+            $this->fail(__('Harus ada setidaknya satu pemilik.'));
+        }
+
+        if ($this->companyUsers->manageable($request->user(), $key) && $tenancy->countOf($key) <= 1) {
+            return null;
+        }
+
+        $tenancy->remove($company, $key);
+        $this->hooks->audit('keluarkan_pengguna', $request->user(), ['email' => $user->getAttribute('email'), 'perusahaan' => $company->name], null);
+
+        return response()->json(['ok' => true, 'detached' => true]);
+    }
+
+    /**
      * A person added here joins the company the administrator is working in, within its user limit.
      */
     private function companyFor(Request $request): ?Tenant
@@ -345,7 +461,7 @@ class UsersController extends Controller
         }
 
         $tenancy = app(Tenancy::class);
-        $company = $tenancy->current($request->user()) ?? $tenancy->main();
+        $company = $this->companyUsers->company() ?? $tenancy->current($request->user()) ?? $tenancy->main();
         $members = $tenancy->members()->where('tenant_id', $company->getKey())->pluck('user_id')
             ->reject(fn ($id) => $this->visibility->holdsSuperadmin($id))->count();
         app(Subscription::class)->guardUserLimit($company, $members);
@@ -406,6 +522,8 @@ class UsersController extends Controller
 
         // A hidden superadmin answers "not found", the same as an id that does not exist.
         abort_if($this->visibility->hidesUser(request()->user(), $key), 404);
+        // Someone outside the company in use does not exist for it.
+        abort_unless($this->companyUsers->belongs($key), 404);
 
         return $this->users->find($key) ?? abort(404);
     }
@@ -415,7 +533,7 @@ class UsersController extends Controller
      */
     private function visible(): Builder
     {
-        $query = $this->users->query();
+        $query = $this->companyUsers->restrict($this->users->query());
         $hidden = $this->visibility->hiddenUserIds(request()->user());
 
         return $hidden === [] ? $query : $query->whereNotIn($query->getModel()->getQualifiedKeyName(), $hidden);
@@ -423,7 +541,7 @@ class UsersController extends Controller
 
     private function visibleRoles(): Builder
     {
-        return Role::query()->when($this->visibility->hiddenFrom(request()->user()), fn (Builder $query) => $query->where('key', '!=', Role::SUPERADMIN));
+        return Role::query()->when($this->visibility->hidesRole(request()->user()), fn (Builder $query) => $query->where('key', '!=', Role::SUPERADMIN));
     }
 
     /**
@@ -434,7 +552,7 @@ class UsersController extends Controller
      */
     private function keepingHiddenRoles(Model $user, array $roleIds): array
     {
-        if (! $this->visibility->hiddenFrom(request()->user())) {
+        if (! $this->visibility->hidesRole(request()->user())) {
             return $roleIds;
         }
 
@@ -527,6 +645,8 @@ class UsersController extends Controller
         $suggestions = $withUsername ? $this->suggestions($users) : [];
         $activity = $this->sessions->activity($ids) ?? [];
         $positions = $this->profile->has('position_id') ? Position::query()->get()->keyBy('id')->all() : [];
+        $viewer = request()->user();
+        $separate = $this->companyUsers->company() !== null;
 
         return $users->map(fn (Model $user) => [
             'id' => $this->publicIds->of($user),
@@ -541,7 +661,11 @@ class UsersController extends Controller
             'roles' => collect($pivot->get((string) $user->getKey(), []))
                 ->map(fn ($row) => $roles->get($row->role_id))->filter()
                 ->map(fn (Role $r) => $this->roleSummary($r))->values()->all(),
-        ] + $this->profileOf($user, $positions))->values()->all();
+        ] + ($separate ? [
+            // False: only the roles here can be changed. Removing then takes them out of the company only.
+            'managed' => $this->companyUsers->manageable($viewer, $user->getKey()),
+            'shared' => app(Tenancy::class)->countOf($user->getKey()) > 1,
+        ] : []) + $this->profileOf($user, $positions))->values()->all();
     }
 
     /**

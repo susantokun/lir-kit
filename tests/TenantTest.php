@@ -60,6 +60,8 @@ beforeEach(function () {
 });
 
 it('lists only your own companies, and all of them to whoever manages the application', function () {
+    app(Access::class)->syncRoles($this->platform->id, [app(Access::class)->superadminRole()->id]);
+
     expect($this->actingAs($this->member)->getJson('/lir-kit/tenants')->assertOk()->json('data.*.name'))->toBe(['Alpha'])
         ->and($this->actingAs($this->platform)->getJson('/lir-kit/tenants')->json('data.*.name'))->toContain('Alpha', 'Beta');
 });

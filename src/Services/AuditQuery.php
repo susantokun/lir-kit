@@ -35,6 +35,11 @@ class AuditQuery
         $query = AuditLog::query();
         $hidden = $this->visibility->hiddenUserIds(request()->user());
 
+        // A company reads only what happened inside it; the superadmin reads everything.
+        if (Tenancy::isolates() && ! app(Tenancy::class)->isSuperadmin(request()->user())) {
+            $query->where('tenant_id', app(Tenancy::class)->scopeId());
+        }
+
         if ($hidden === []) {
             return $query;
         }
