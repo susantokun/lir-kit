@@ -503,11 +503,15 @@ Semua ada di `@/lir-kit/...` setelah `vendor:publish --tag=lir-kit-js`, mengikut
 | `StatCard` | `stat-card` | angka dengan ikon, bisa jadi tombol filter | `icon`, `label`, `value`, `tone`, `selected`, `onSelect` |
 | `EmptyState` | `empty-state` | daftar kosong | `icon`, `title`, `hint`, tombol sebagai isi |
 | `TONES` | `tones` | warna status: `success`, `warning`, `danger`, `neutral`, `primary`, `accent` | |
+| `SummaryCard` | `summary-card` | angka utama berwarna untuk dashboard | `icon`, `label`, `value`, `hint`, `color` |
+| `BarChart`, `DonutChart`, `HorizontalBars`, `Legend` | `charts` | grafik tanpa pustaka tambahan, warna dari tema | `labels`, `series`, `values`, `slices`, `rows` |
 | `PreviewCard`, `PreviewBadge` | `preview` | menandai pratinjau | `title`, `description` |
 | `SaveBar` | `save-bar` | bilah simpan mengambang | `dirty`, `preview`, tombol sebagai isi |
 | `FormCard`, `FormGrid` | `layouts/form-card` | kartu formulir | `title`, `onSubmit`, `busy` |
 | `FormDrawer` | `form-drawer` | formulir di panel samping | `open`, `title`, `onSubmit` |
 | `ImagePicker` | `image-picker` | pilih dan lihat gambar | `current`, `onFile`, `maxKb`, `stacked` |
+
+**Asisten AI (Laravel Boost):** paket menyertakan panduan tampilan (bingkai halaman, posisi tombol, daftar, formulir, dashboard) supaya layar buatan Claude Code sama gayanya dengan kit. Jalankan `php artisan boost:install` lalu pilih `susantokun/lir-kit`, atau tambahkan `"packages": ["susantokun/lir-kit"]` di `boost.json`. Panduan mengarahkan, bukan menjamin: tetap periksa hasilnya.
 
 Halaman masuk, lupa kata sandi, atur ulang, 2FA, dan verifikasi email sengaja tetap berkas starter milik proyek (tempat merek dan teks Anda), sehingga perubahannya tidak ikut lewat update.
 

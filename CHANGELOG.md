@@ -3,6 +3,18 @@
 Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis dengan bagian
 **Backend**, **Frontend** (apakah perlu `vendor:publish --tag=lir-kit-js --force`), dan **Upgrade** (langkah khusus).
 
+## [0.14.0] - 2026-12-04: grafik dan panduan tampilan untuk Claude Code
+
+### Frontend
+- Perlu `vendor:publish --tag=lir-kit-js --force`. Berkas baru `charts.tsx` (`BarChart`, `DonutChart`, `HorizontalBars`, `Legend`, `CHART_COLORS`) dan `summary-card.tsx` (`SummaryCard`), sebelumnya hanya ada di playground. Tanpa pustaka tambahan; warna grafik dari `--chart-1` sampai `--chart-5`.
+
+### Tooling
+- Panduan Laravel Boost (`resources/boost/guidelines`): bingkai halaman, posisi, daftar, formulir, dan dashboard mengikuti kit.
+
+### Upgrade
+- `composer update susantokun/lir-kit`, publish ulang komponen, lalu pulihkan `adapters.ts`.
+- Untuk panduannya: `php artisan boost:install` dan pilih `susantokun/lir-kit` (bila belum ditawarkan, tambahkan ke `packages` di `boost.json` lalu `php artisan boost:update`).
+
 ## [0.13.2] - 2026-12-04: menu Pengguna dan Peran di proyek baru
 
 ### Backend
