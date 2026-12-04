@@ -3,6 +3,30 @@
 Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis dengan bagian
 **Backend**, **Frontend** (apakah perlu `vendor:publish --tag=lir-kit-js --force`), dan **Upgrade** (langkah khusus).
 
+## [0.19.0] - 2026-12-05: semuanya per perusahaan
+
+### Backend
+- Dengan perusahaan menyala, **pengguna, peran dan hak akses, jabatan, menu, server email pengirim, dan log audit dipisah per perusahaan** (`tenants.isolate`, bawaan `true`). Peta lengkapnya di README bagian 4e.
+- Pemilik dan Admin perusahaan otomatis mengelola perusahaannya sendiri. Pengaturan untuk seluruh aplikasi (metode masuk, sesi, SSO, situs, desain, license, kesiapan sistem, verifikasi audit) hanya untuk Superadmin, lewat middleware baru `lir.platform`.
+- Layar Pengguna hanya menampilkan anggota perusahaan; email yang sudah punya akun dikirimi undangan; akun yang dipakai bersama hanya bisa diatur perannya dan "hapus" mengeluarkannya.
+- `lir-kit:grant` punya opsi `--company`; peran selain `superadmin` tanpa opsi itu masuk ke MAIN.
+- **Perbaikan keamanan:** tautan undangan perusahaan tidak lagi disalin ke alamat CC.
+- Migrasi baru: `tenant_id` pada tabel jabatan (kode jabatan unik per perusahaan) dan pada log audit. Catatan audit lama tetap lolos verifikasi.
+
+### Frontend
+- **Perlu** `vendor:publish --tag=lir-kit-js --force` (lalu pulihkan `adapters.ts`): layar Pengguna (undangan, akun bersama, keluarkan dari perusahaan), Log Audit (tombol verifikasi hanya untuk Superadmin), dan tipe `SharedTenancy.platform`. Tidak ada komponen shadcn baru.
+- Starter: halaman Akses dan Pengaturan beralamat `/{perusahaan}/...` (`routes/lir-kit-pages.php`), menu menyembunyikan halaman seluruh aplikasi dari yang bukan Superadmin (`layouts/app-layout.tsx`, `config/nav.ts`), dan halaman Email.
+
+### Upgrade
+- `composer update susantokun/lir-kit` (naikkan ke `^0.19`), `php artisan migrate`, terbitkan ulang JS. Tanpa perusahaan (`LIR_TENANTS` mati) tidak ada perubahan.
+- **Memecah kompatibilitas (hanya bila perusahaan dipakai).** `LIR_TENANTS_ISOLATE=false` mengembalikan perilaku 0.18.
+  - Pastikan `LIR_REGISTER_GATE=true`.
+  - Peran, jabatan, dan menu yang sudah ada menjadi milik MAIN; perusahaan lain mendapat salinan perannya (tanpa pemegang). Beri peran kepada anggota di perusahaan masing-masing.
+  - Pemegang `lir-kit.manage` yang bukan Superadmin tidak lagi membuka pengaturan seluruh aplikasi atau mengelola semua perusahaan. Beri Superadmin dengan `php artisan lir-kit:grant email`.
+  - Halaman aplikasi yang menyangkut seluruh aplikasi dan dijaga `lir-kit.manage` kini terbuka untuk Admin perusahaan: tambahkan `lir.platform`.
+  - Salin `routes/lir-kit-pages.php`, `layouts/app-layout.tsx`, `config/nav.ts`, dan `pages/settings/mail.tsx` dari starter.
+  - Catatan audit sebelum upgrade hanya terlihat oleh Superadmin.
+
 ## [0.18.0] - 2026-12-04: perusahaan seperti Teams, langganan, dan profil lengkap
 
 ### Backend

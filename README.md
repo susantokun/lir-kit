@@ -138,7 +138,7 @@ Kit membawa layar **Pengguna** (cari, undang, ubah, nonaktifkan, hapus) dan **Pe
 3. **Bagikan hak akses ke halaman** supaya menu menyembunyikan yang tidak boleh dibuka: `'menuPermissions' => fn () => \Lir\Kit\LirKit::permissions($request->user())` di middleware Inertia (dan `auth.user.id`). `config/nav.ts` starter memetakan halaman ke hak akses lewat `REQUIRES`.
    (Nama lama `permissions` masih dibaca starter, tetapi bisa tertimpa prop halaman bernama sama.) Bila bagian `access` dimatikan, daftar ini berisi izin yang diloloskan Gate aplikasi.
 
-Pengguna tetap milik aplikasi: kit membacanya lewat `Lir\Kit\Contracts\UserDirectory` (bawaan: model Eloquent di `user_model` dengan kolom `name`, `email`, dan `status` bila ada). Ikat implementasi sendiri bila pengguna Anda hidup di tempat lain. Undangan mengirim email berisi tautan masuk; bila masuk dengan kode email aktif, pengguna cukup memakai kode, jika tidak email membawa tautan atur kata sandi (rute `password.reset` milik aplikasi). Peran dipisah per tenant mengikuti `tenant_resolver`; Superadmin terakhir dan akun yang sedang dipakai tidak bisa dihapus atau dinonaktifkan.
+Pengguna tetap milik aplikasi: kit membacanya lewat `Lir\Kit\Contracts\UserDirectory` (bawaan: model Eloquent di `user_model` dengan kolom `name`, `email`, dan `status` bila ada). Ikat implementasi sendiri bila pengguna Anda hidup di tempat lain. Undangan mengirim email berisi tautan masuk; bila masuk dengan kode email aktif, pengguna cukup memakai kode, jika tidak email membawa tautan atur kata sandi (rute `password.reset` milik aplikasi). Peran dipisah per perusahaan (bagian 4e) atau mengikuti `tenant_resolver`; Superadmin terakhir dan akun yang sedang dipakai tidak bisa dihapus atau dinonaktifkan.
 
 Saat menambah pengguna ada pilihan **Email langsung terverifikasi**. Menu baris **Atur ulang kata sandi** menetapkan kata sandi baru untuk orang lain: sesi yang dicatat kit (dan sesi driver `database`) diakhiri, dan kejadiannya masuk Log Audit tanpa kata sandinya. Kata sandi sendiri diganti dari halaman Keamanan; kata sandi Superadmin hanya bisa diatur ulang oleh Superadmin.
 
@@ -374,11 +374,32 @@ Pengalih di sidebar hanya menampilkan nama bila orang itu cuma punya satu perusa
 | Admin | mengganti nama, mengundang dan mengeluarkan anggota (bukan Pemilik), mengajukan perpanjangan |
 | Anggota | memakai perusahaan itu, dan keluar sendiri |
 
-Pemegang ability `lir-kit.manage` mengelola anggota semua perusahaan. Admin perusahaan tidak bisa mengubah akun orang (nama, email, kata sandi), hanya keanggotaannya.
+Superadmin mengelola semua perusahaan.
 
 **Undangan.** Anggota baru diundang lewat email dari halaman perusahaan (`/settings/companies/{slug}`). Tautannya berlaku `invite_days` hari (bawaan 7), dan orang itu baru menjadi anggota setelah menerimanya; yang belum punya akun membuatnya di halaman itu. Jawaban untuk email terdaftar dan tidak terdaftar sama. Perlu email yang bisa terkirim.
 
-**Alamat halaman.** Halaman milik perusahaan beralamat `/{perusahaan}/...`; yang bukan anggota ditolak (403):
+**Semuanya per perusahaan.** Dengan perusahaan menyala (`tenants.isolate`, bawaan `true`):
+
+| Per perusahaan | Satu untuk seluruh aplikasi (hanya Superadmin) |
+|---|---|
+| daftar Pengguna, Peran dan hak akses, Jabatan | Metode masuk, isi email kode masuk, aturan sesi, SSO |
+| susunan Menu | Situs (nama, logo), Desain |
+| server dan alamat pengirim email | License, kesiapan sistem, verifikasi integritas log audit |
+| Log audit (hanya kejadian di perusahaan itu) | server email aplikasi (diatur dari perusahaan MAIN) |
+
+- **Wajib `LIR_REGISTER_GATE=true`** (aplikasi `--fresh` sudah begitu). Tanpa itu peran perusahaan dan tingkat Pemilik/Admin tidak membuka ability apa pun.
+- Pemilik dan Admin perusahaan otomatis memegang ability pengaturan, pengguna, peran, menu, dan log audit **di perusahaannya**. Anggota hanya mendapat yang diberikan perannya.
+- Perusahaan baru mendapat salinan peran yang dibuat di luar perusahaan (mis. dari seeder); bila tidak ada, peran **Admin** dan **Anggota** tanpa hak akses. Peran Superadmin tetap satu, dan hanya Superadmin yang bisa memberikannya.
+- **Tambah pengguna** memasukkan orang ke perusahaan yang sedang dipakai. Email yang sudah punya akun tidak ditambahkan langsung, melainkan dikirimi undangan.
+- Akun yang juga dipakai perusahaan lain (atau milik Superadmin, atau tingkatnya di atas Anda) hanya bisa diatur perannya: nama, email, kata sandi, foto, status, dan riwayat masuknya tidak. "Hapus" hanya mengeluarkannya dari perusahaan.
+- Server email perusahaan (selain MAIN) dipakai untuk email aplikasi yang dikirim saat membuka halaman `/{perusahaan}/...`. Kode masuk, undangan, dan email dari antrean tetap lewat server aplikasi. Alamatnya harus publik, port 25, 465, 587, atau 2525.
+- Perusahaan utama MAIN mewarisi peran, jabatan, dan menu yang sudah ada sebelumnya, dan akun yang belum punya perusahaan dimasukkan ke sana.
+- Dari terminal: `php artisan lir-kit:grant email peran --company=slug` (tanpa `--company` memakai MAIN). Peran `superadmin` tidak memakai perusahaan.
+- **Ability milik aplikasi Anda.** Admin perusahaan memegang `lir-kit.manage` di perusahaannya, jadi jangan pakai ability itu untuk halaman yang menyangkut seluruh aplikasi. Jaga halaman seperti itu dengan middleware `lir.platform`, atau `app(\Lir\Kit\Services\Tenancy::class)->runsPlatform($user)`.
+- Rute `/lir-kit/...` memakai perusahaan yang terakhir dibuka di sesi itu. Dua tab dengan perusahaan berbeda: muat ulang tab sebelum menyimpan.
+- `LIR_TENANTS_ISOLATE=false` mengembalikan satu daftar pengguna, peran, dan pengaturan untuk semua perusahaan. Aplikasi dengan `tenant_resolver` sendiri tidak berubah.
+
+**Alamat halaman.** Halaman milik perusahaan, termasuk Akses dan Pengaturan, beralamat `/{perusahaan}/...`; yang bukan anggota ditolak (403). `routes/lir-kit-pages.php` sudah mendaftarkannya begitu dan mengalihkan alamat lama. Halaman akun (profil, keamanan, tampilan) tanpa awalan. Halaman Anda sendiri:
 
 ```php
 Route::middleware(['auth', 'verified', 'lir.tenant'])->prefix('{company}')->group(function () {
@@ -417,23 +438,15 @@ Query hanya melihat baris perusahaan aktif, dan baris baru otomatis masuk ke san
 
 Untuk rute: middleware `lir.tenant`, serta `can:lir-kit.tenant.admin` atau `can:lir-kit.tenant.owner`.
 
-**Untuk aplikasi yang sudah berjalan:** `php artisan migrate`, `LIR_TENANTS=true`, terbitkan ulang JS, lalu salin dari starter halaman `settings/companies`, `settings/company`, `settings/subscription`, menu, dan layout; daftarkan rutenya:
-
-```php
-Route::inertia('settings/companies', 'settings/companies');
-Route::inertia('settings/companies/{slug}', 'settings/company');
-Route::inertia('settings/subscription', 'settings/subscription');
-```
-
-dan bagikan di middleware Inertia:
+**Untuk aplikasi yang sudah berjalan:** `php artisan migrate`, `LIR_TENANTS=true`, `LIR_REGISTER_GATE=true`, terbitkan ulang JS, lalu salin dari starter: `routes/lir-kit-pages.php`, `layouts/app-layout.tsx`, `config/nav.ts`, dan halaman `settings/mail`, `settings/companies`, `settings/company`, `settings/subscription`. Bagikan di middleware Inertia (pakai closure, agar dihitung setelah perusahaan di alamat dibuka):
 
 ```php
 'features' => fn () => \Lir\Kit\LirKit::features(),
 'tenancy' => fn () => \Lir\Kit\LirKit::tenancy($request->user()),
 'subscription' => fn () => $request->user() ? \Lir\Kit\LirKit::subscription() : null,
+'menuPermissions' => fn () => \Lir\Kit\LirKit::permissions($request->user()),
+'menuOverrides' => fn () => $request->user() ? \Lir\Kit\LirKit::menuOverrides() : [],
 ```
-
-**Yang tetap berlaku untuk seluruh aplikasi:** pengguna, peran dan hak akses kit, jabatan, pengaturan (email, situs, desain, SSO, license), menu, dan log audit. Belum ada peran khusus per perusahaan.
 
 ## 5. Pakai layar pengaturan
 
