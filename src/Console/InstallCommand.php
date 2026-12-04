@@ -34,7 +34,8 @@ class InstallCommand extends Command
         {--no-js : Jangan salin komponen React}
         {--force : Timpa berkas yang sudah ada (komponen dan halaman starter)}
         {--fresh : Siapkan aplikasi Laravel baru tanpa starter kit: Inertia, React, shadcn Base UI, Fortify, dan kit}
-        {--no-steps : Jangan tampilkan daftar langkah manual}';
+        {--no-steps : Jangan tampilkan daftar langkah manual}
+        {--no-demo : Bersama --fresh: jangan buat akun demo}';
 
     protected $description = 'Pilih bagian lir-kit yang dipakai, lalu pasang (config, migrasi, komponen, starter).';
 
@@ -131,6 +132,11 @@ class InstallCommand extends Command
      */
     private function fresh(Filesystem $files): int
     {
+        // `laravel new --using` runs the project scripts twice: do nothing now, the installer calls this again later.
+        if (filter_var(getenv('LARAVEL_INSTALLER_DEFER_HOOKS'), FILTER_VALIDATE_BOOL)) {
+            return self::SUCCESS;
+        }
+
         $base = base_path();
         $problems = FreshSetup::problems($base, $this->laravel->version());
 
@@ -148,11 +154,7 @@ class InstallCommand extends Command
             return self::FAILURE;
         }
 
-        $only = (string) ($this->option('only') ?? implode(',', array_diff(array_keys(Features::ALL), [Features::LICENSE, Features::SSO])));
-
-        if ($this->option('all')) {
-            $only = implode(',', array_keys(Features::ALL));
-        }
+        $only = (string) ($this->option('only') ?? implode(',', array_keys(Features::ALL)));
 
         $php = '"'.PHP_BINARY.'"';
 
@@ -169,7 +171,7 @@ class InstallCommand extends Command
         }
 
         $color = ThemeColor::normalize($this->option('color'));
-        $install = "{$php} artisan lir-kit:install --only={$only} --starter --no-steps --no-interaction".($color === null ? '' : " --color=\"{$color}\"");
+        $install = "{$php} artisan lir-kit:install --only={$only} --starter --username --phone --no-steps --no-interaction".($color === null ? '' : " --color=\"{$color}\"");
 
         foreach ([
             'npm install',
@@ -187,17 +189,25 @@ class InstallCommand extends Command
         // Last, because it loads routes/lir-kit-pages.php that the step above publishes.
         $files->copy(dirname(__DIR__, 2).'/stubs/fresh/routes/web.php', base_path('routes/web.php'));
 
+        $accountConfig = resource_path('js/config/account.ts');
+        $files->put($accountConfig, str_replace('avatar: null,', "avatar: '/profile/avatar',", $files->get($accountConfig)));
+
+        $demo = $this->laravel->isLocal() && ! $this->option('no-demo');
+
+        if ($demo && ! $this->shell("{$php} artisan db:seed --class=DemoSeeder --no-interaction")) {
+            return self::FAILURE;
+        }
+
         if (! $this->shell('npm run build')) {
             return self::FAILURE;
         }
 
         $this->components->info('Aplikasi siap. Langkah berikutnya:');
         $this->components->bulletList(array_filter([
-            'composer run dev, lalu buka /register dan buat akun Anda.',
-            'Verifikasi email: selama MAIL_MAILER=log, tautannya ada di storage/logs/laravel.log.',
-            str_contains(",{$only},", ',access,')
-                ? 'php artisan lir-kit:grant email-anda  (menjadikan akun Anda Superadmin).'
-                : "Definisikan Gate::define('lir-kit.manage', ...) di AppServiceProvider (tanpa ini pengaturan tertutup).",
+            'composer run dev, lalu buka /login.',
+            $demo ? 'Akun demo (hanya lokal): demo@lir-kit.test / password. Hapus sebelum aplikasi dipakai sungguhan.' : 'Buat akun pertama, lalu: php artisan lir-kit:grant email-anda',
+            'Pendaftaran umum tertutup; buka dengan Features::registration() di config/fortify.php.',
+            str_contains(",{$only},", ',access,') ? null : "Definisikan Gate::define('lir-kit.manage', ...) di AppServiceProvider (tanpa ini pengaturan tertutup).",
         ]));
 
         return self::SUCCESS;

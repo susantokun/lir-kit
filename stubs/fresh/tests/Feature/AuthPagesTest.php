@@ -17,10 +17,18 @@ class AuthPagesTest extends TestCase
         $this->withoutVite();
     }
 
-    public function test_sign_in_and_registration_pages_open(): void
+    public function test_sign_in_page_opens_and_registration_is_closed(): void
     {
         $this->get('/login')->assertOk();
-        $this->get('/register')->assertOk();
+        $this->get('/register')->assertNotFound();
+    }
+
+    public function test_a_switched_off_account_cannot_sign_in(): void
+    {
+        $user = User::factory()->create(['status' => 'inactive']);
+
+        $this->post('/login', ['email' => $user->email, 'password' => 'password']);
+        $this->assertGuest();
     }
 
     public function test_dashboard_needs_a_signed_in_and_verified_user(): void

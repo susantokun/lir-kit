@@ -6,6 +6,8 @@ use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Actions\Fortify\UpdateUserPassword;
 use App\Actions\Fortify\UpdateUserProfileInformation;
+use App\Models\User;
+use Database\Seeders\DemoSeeder;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -39,12 +41,18 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::updateUserProfileInformationUsing(UpdateUserProfileInformation::class);
         Fortify::updateUserPasswordsUsing(UpdateUserPassword::class);
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
+        // The first field takes an email or a username, and a switched-off account is refused.
+        Fortify::authenticateUsing(fn (Request $request) => LirKit::attemptLogin(
+            (string) $request->input('email'),
+            (string) $request->input('password'),
+        ));
     }
 
     private function configureViews(): void
     {
         Fortify::loginView(fn (Request $request) => Inertia::render('auth/login', [
             'canRegister' => Features::enabled(Features::registration()),
+            'demo' => $this->demoAccount(),
         ] + LirKit::loginProps($request)));
         Fortify::registerView(fn () => Inertia::render('auth/register'));
         Fortify::requestPasswordResetLinkView(fn () => Inertia::render('auth/forgot-password'));
@@ -55,6 +63,20 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::verifyEmailView(fn () => Inertia::render('auth/verify-email'));
         Fortify::twoFactorChallengeView(fn () => Inertia::render('auth/two-factor-challenge'));
         Fortify::confirmPasswordView(fn () => Inertia::render('auth/confirm-password'));
+    }
+
+    /**
+     * The demo account shown on the sign-in page: only on a local machine, and only while the account exists.
+     *
+     * @return array{email: string, password: string}|null
+     */
+    private function demoAccount(): ?array
+    {
+        if (! app()->isLocal() || ! User::query()->where('email', DemoSeeder::EMAIL)->exists()) {
+            return null;
+        }
+
+        return ['email' => DemoSeeder::EMAIL, 'password' => 'password'];
     }
 
     /**

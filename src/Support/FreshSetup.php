@@ -18,6 +18,7 @@ final class FreshSetup
      */
     public const PACKAGES = [
         '@base-ui/react' => '^1.9.0',
+        '@fontsource-variable/geist' => '^5.3.0',
         '@inertiajs/react' => '^3.0.0',
         '@tailwindcss/vite' => '^4.1.11',
         '@types/node' => '^22.13.5',
@@ -138,13 +139,15 @@ final class FreshSetup
     }
 
     /**
-     * Passkeys off, email verification on, and home on the dashboard.
+     * Passkeys off, no open registration (people are invited from the Pengguna screen), email verification on,
+     * and home on the dashboard.
      */
     public static function fortifyConfig(string $contents): string
     {
         $contents = (string) preg_replace('/\R[ \t]*Features::passkeys\(\[.*?\]\),/s', '', $contents);
         $contents = (string) preg_replace("/\R[ \t]*'passkeys' => 'passkeys',/", '', $contents);
         $contents = str_replace('// Features::emailVerification(),', 'Features::emailVerification(),', $contents);
+        $contents = (string) preg_replace('/^([ \t]*)Features::registration\(\),/m', '$1// Features::registration(),', $contents);
 
         return (string) preg_replace("/'home' => '[^']*',/", "'home' => '/dashboard',", $contents);
     }
@@ -193,8 +196,19 @@ final class FreshSetup
         );
     }
 
+    /**
+     * Indonesian, sign-in by password or emailed code, and usernames and phone numbers on.
+     */
     public static function env(string $contents): string
     {
-        return (string) preg_replace('/^APP_LOCALE=.*?(\r?)$/m', 'APP_LOCALE=id$1', $contents);
+        $contents = (string) preg_replace('/^APP_LOCALE=.*?(\r?)$/m', 'APP_LOCALE=id$1', $contents);
+
+        foreach (['LIR_LOGIN_MODE' => 'both', 'LIR_LOGIN_USERNAME' => 'true', 'LIR_USER_PHONE' => 'true'] as $key => $value) {
+            if (preg_match("/^{$key}=/m", $contents) !== 1) {
+                $contents = rtrim($contents)."\n{$key}={$value}\n";
+            }
+        }
+
+        return $contents;
     }
 }

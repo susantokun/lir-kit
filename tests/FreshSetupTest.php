@@ -106,6 +106,7 @@ it('turns passkeys off and email verification on in the Fortify config', functio
         ->not->toContain("'passkeys' => 'passkeys'")
         ->toContain("'home' => '/dashboard'")
         ->toContain("\n        Features::emailVerification(),")
+        ->toContain('// Features::registration(),')
         ->not->toContain('// Features::emailVerification');
 });
 
@@ -131,14 +132,30 @@ it('takes the demo report page out of the starter menu', function () {
     expect($nav)->not->toContain('/reports')->not->toContain('FileTextIcon')->toContain("href: '/dashboard'");
 });
 
-it('sets the language of a new application to Indonesian', function () {
-    expect(FreshSetup::env("APP_NAME=A\nAPP_LOCALE=en\n"))->toContain("APP_LOCALE=id\n");
+it('sets up a new application like the playground, once', function () {
+    $env = FreshSetup::env("APP_NAME=A\nAPP_LOCALE=en\n");
+
+    expect($env)->toContain("APP_LOCALE=id\n", "LIR_LOGIN_MODE=both\n", "LIR_LOGIN_USERNAME=true\n", "LIR_USER_PHONE=true\n")
+        ->and(FreshSetup::env($env))->toBe($env);
 });
 
 it('stops before running anything on an application that is not plain', function () {
     Illuminate\Support\Facades\Process::fake();
 
     $this->artisan('lir-kit:install', ['--fresh' => true, '--no-interaction' => true])->assertFailed();
+
+    Illuminate\Support\Facades\Process::assertNothingRan();
+});
+
+it('waits while the Laravel installer is still creating the project', function () {
+    Illuminate\Support\Facades\Process::fake();
+    putenv('LARAVEL_INSTALLER_DEFER_HOOKS=1');
+
+    try {
+        $this->artisan('lir-kit:install', ['--fresh' => true, '--no-interaction' => true])->assertSuccessful();
+    } finally {
+        putenv('LARAVEL_INSTALLER_DEFER_HOOKS');
+    }
 
     Illuminate\Support\Facades\Process::assertNothingRan();
 });

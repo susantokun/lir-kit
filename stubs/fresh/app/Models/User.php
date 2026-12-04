@@ -18,12 +18,20 @@ class User extends Authenticatable implements MustVerifyEmail
     /**
      * @var list<string>
      */
-    protected $fillable = ['name', 'email', 'password'];
+    protected $fillable = ['name', 'email', 'password', 'username', 'phone', 'status'];
 
     /**
      * @var list<string>
      */
     protected $hidden = ['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'];
+
+    /**
+     * An account switched off on the Pengguna screen cannot sign in.
+     */
+    public function isActive(): bool
+    {
+        return $this->status !== 'inactive';
+    }
 
     /**
      * @return array<string, string>
