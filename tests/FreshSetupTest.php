@@ -63,7 +63,8 @@ it('writes the stubs and removes what the plain application no longer needs', fu
         ->and(file_exists("{$path}/resources/js/app.js"))->toBeFalse()
         ->and(file_exists("{$path}/resources/js/bootstrap.js"))->toBeFalse()
         ->and(file_exists("{$path}/resources/views/welcome.blade.php"))->toBeFalse()
-        ->and(file_exists("{$path}/tests/Feature/ExampleTest.php"))->toBeFalse()
+        // Replaced, not removed: Pest's init would otherwise add its own, which expects "/" to answer 200.
+        ->and(file_get_contents("{$path}/tests/Feature/ExampleTest.php"))->toContain("assertRedirect('/dashboard')")
         ->and(glob("{$path}/database/migrations/*passkeys*"))->toBe([]);
 });
 

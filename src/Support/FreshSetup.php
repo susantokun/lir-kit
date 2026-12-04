@@ -49,7 +49,6 @@ final class FreshSetup
         'resources/js/app.js',
         'resources/js/bootstrap.js',
         'resources/views/welcome.blade.php',
-        'tests/Feature/ExampleTest.php',
     ];
 
     /**
