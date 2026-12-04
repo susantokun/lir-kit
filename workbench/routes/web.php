@@ -26,7 +26,7 @@ Route::middleware(['web', HandleInertiaRequests::class])->group(function () {
 
     Route::middleware('guest')->group(function () {
         Route::get('login', fn (Request $request) => Inertia::render('auth/login', [
-            'demo' => ['email' => 'demo@lir-kit.test', 'password' => 'password'],
+            'demo' => ['email' => 'superadmin@example.com', 'password' => 'password'],
         ] + LirKit::loginProps($request)))->name('login');
 
         // The password form, closed by the kit when the administrator chooses "email code only".

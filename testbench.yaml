@@ -20,7 +20,6 @@ workbench:
     views: true
   build:
     - asset-publish
-    - create-sqlite-db
     - db-wipe
     - migrate-fresh:
         --seed: true
@@ -37,7 +36,13 @@ env:
   LIR_LOGIN_USERNAME: true
   LIR_USER_PHONE: true
   APP_DEBUG: true
-  DB_CONNECTION: sqlite
+  # MySQL (bawaan Laragon). Database ini dikosongkan setiap `composer build`: pakai database khusus playground.
+  DB_CONNECTION: mysql
+  DB_HOST: 127.0.0.1
+  DB_PORT: 3306
+  DB_DATABASE: lir_kit_playground
+  DB_USERNAME: root
+  DB_PASSWORD: ""
   SESSION_DRIVER: file
   CACHE_STORE: file
   QUEUE_CONNECTION: sync
