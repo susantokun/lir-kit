@@ -133,11 +133,14 @@ function NavEntry({ item, path }: { item: KitNavItem; path: string }) {
         key={child.key ?? child.href}
         onClick={() => openLeaf(child)}
       >
-        {best?.href === child.href && (
-          <CheckIcon className="text-muted-foreground" />
-        )}
+        <child.icon />
         {child.label}
         <CountBadge count={child.badge} className="ml-auto" />
+        {best?.href === child.href && (
+          <CheckIcon
+            className={`text-muted-foreground ${child.badge ? '' : 'ml-auto'}`}
+          />
+        )}
       </DropdownMenuItem>
     );
 
@@ -163,7 +166,10 @@ function NavEntry({ item, path }: { item: KitNavItem; path: string }) {
               .map((folder) => (
                 <DropdownMenuGroup key={folder.key ?? folder.label}>
                   <DropdownMenuSeparator />
-                  <DropdownMenuLabel>{folder.label}</DropdownMenuLabel>
+                  <DropdownMenuLabel className="flex items-center gap-2">
+                    <folder.icon className="size-4" />
+                    {folder.label}
+                  </DropdownMenuLabel>
                   {folder.children!.map(row)}
                 </DropdownMenuGroup>
               ))}
@@ -202,6 +208,7 @@ function NavEntry({ item, path }: { item: KitNavItem; path: string }) {
                   isActive={best?.href === child.href}
                   render={linkFor(child)}
                 >
+                  <child.icon />
                   <span>{child.label}</span>
                   <CountBadge count={child.badge} className="ml-auto" />
                 </SidebarMenuSubButton>
@@ -238,11 +245,11 @@ function NavFolder({
           />
         }
       >
+        <folder.icon />
         <span>{folder.label}</span>
         <CountBadge count={folder.badge} className="ml-auto" />
         <ChevronRightIcon
-          className={`transition-transform duration-200 group-data-open/folder:rotate-90 ${folder.badge ? '' : 'ml-auto'}`}
-        />
+          className={`transition-transform duration-200 group-data-open/folder:rotate-90 ${folder.badge ? '' : 'ml-auto'}`}        />
       </CollapsibleTrigger>
       <CollapsibleContent>
         <SidebarMenuSub className="mx-2.5 px-2">
@@ -252,6 +259,7 @@ function NavFolder({
                 isActive={activeHref === leaf.href}
                 render={linkFor(leaf)}
               >
+                <leaf.icon />
                 <span>{leaf.label}</span>
                 <CountBadge count={leaf.badge} className="ml-auto" />
               </SidebarMenuSubButton>
