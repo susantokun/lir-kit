@@ -3,6 +3,31 @@
 Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis dengan bagian
 **Backend**, **Frontend** (apakah perlu `vendor:publish --tag=lir-kit-js --force`), dan **Upgrade** (langkah khusus).
 
+## [0.16.0] - 2026-12-04: kesiapan sistem, atur ulang sandi, Superadmin tersembunyi
+
+### Backend
+- **Berubah:** `hide_superadmin` kini aktif secara bawaan. Yang bukan Superadmin tidak lagi melihat akun Superadmin, perannya, dan jejaknya di log audit.
+- Bagian baru `health` (aktif secara bawaan): `GET /lir-kit/health` dan `php artisan lir-kit:doctor` memeriksa kesiapan server. Kit menjadwalkan satu detak tiap menit (`lir-kit-heartbeat`) dan mencatat detak worker antrean di cache. Config baru `health_ability` (bawaan `null` = sama dengan `ability`).
+- Pengguna: `POST /lir-kit/users/{user}/reset-password` menetapkan kata sandi baru dan mengakhiri sesi orang itu; tambah pengguna menerima `email_verified`.
+- `lir-kit:install --fresh`: semua kolom tambahan tabel `users` (termasuk dua langkah Fortify) kini dalam satu migrasi, dan bawaan masuk dengan username, nomor telepon, serta "kata sandi atau kode email" juga ditulis ke `config/lir-kit.php`. Aplikasi yang sudah terpasang tidak berubah.
+- Config baru `design_ability` (bawaan `null` = sama dengan `ability`). Bila diisi `lir-kit.design`, Pengaturan > Desain hanya untuk Superadmin dan peran yang diberi hak **Mengatur desain**. `lir-kit:install --fresh` (dengan bagian `access`) sudah mengisinya.
+
+### Frontend
+- Perlu `vendor:publish --tag=lir-kit-js --force`. `ProfileCard` dan `FormCard` mengisi penuh tinggi baris bila direntangkan (isi profil di tengah, tombol formulir tetap di bawah).
+- Pengguna: pilihan **Email langsung terverifikasi** saat menambah, dan menu **Atur ulang kata sandi**.
+- Komponen baru `system-health-card.tsx` dan halaman starter **Pengaturan > Sistem > Integrasi** (`pages/settings/integrations.tsx`).
+- Starter: menu **Desain** pindah ke Pengaturan > Sistem (alamatnya tetap `/settings/design`) dan meminta `lir-kit.design`; kartu profil dan informasi akun kini sama tinggi.
+
+### Tooling
+- Panduan Laravel Boost kini menyuruh memakai `HelpLabel` untuk bantuan pada isian, bukan teks di bawah input.
+
+### Upgrade
+- `composer update susantokun/lir-kit`, publish ulang komponen, pulihkan `adapters.ts`, lalu `php artisan boost:update`.
+- Ingin Superadmin tetap terlihat semua orang: setel `LIR_HIDE_SUPERADMIN=false`. Config yang sudah diterbitkan memuat bawaan lama (`false`); untuk menyembunyikan, setel `LIR_HIDE_SUPERADMIN=true`.
+- Desain khusus Superadmin di proyek lama: tambahkan `'design_ability' => 'lir-kit.design'` di `config/lir-kit.php` (butuh `register_gate`, atau definisikan Gate-nya sendiri).
+- Halaman Integrasi di proyek lama: `vendor:publish --tag=lir-kit-starter` hanya menyalin berkas yang belum ada (`pages/settings/integrations.tsx`); tambahkan sendiri `Features::HEALTH => ['settings/integrations' => 'settings/integrations']` di `routes/lir-kit-pages.php`, dan di `config/nav.ts` baris Integrasi dengan `REQUIRES` `lir-kit.health` serta `FEATURE` `health`. Untuk Superadmin saja: `'health_ability' => 'lir-kit.health'`. Tidak ingin bagian ini: `'health' => false` di `features`.
+- Halaman starter sudah menjadi milik proyek, ubah sendiri bila mau: di `config/nav.ts` pindahkan baris Desain ke folder Sistem dan ganti haknya di `REQUIRES` menjadi `lir-kit.design`; di `pages/settings/profile.tsx` hapus `items-start` pada grid dan tambahkan `*:h-full` pada pembungkus `AccountInfoCard`.
+
 ## [0.15.0] - 2026-12-04: ikon submenu dan ikon bantuan di input
 
 ### Frontend

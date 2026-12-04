@@ -44,7 +44,7 @@ composer require susantokun/lir-kit
 php artisan lir-kit:install --fresh
 ```
 
-Hasilnya mengikuti playground: masuk dengan email atau username, kata sandi atau kode email, foto profil, dan huruf Geist. Pendaftaran umum tertutup.
+Hasilnya mengikuti playground: masuk dengan email atau username, kata sandi atau kode email, foto profil, dan huruf Geist. Pendaftaran umum tertutup: halaman masuk meminta menghubungi administrator.
 
 Lalu `composer run dev` dan buka `/login`. Saat `APP_ENV=local` ada akun demo `demo@lir-kit.test` / `password` (Superadmin) yang tampil di halaman masuk. **Hapus akun itu sebelum aplikasi dipakai sungguhan**; `--no-demo` bila tidak mau.
 Rincian dan batasannya ada di [panduan penerapan](docs/PENERAPAN.md) bagian D. Proyek yang sudah berjalan **jangan** memakai `--fresh`.
@@ -84,6 +84,7 @@ php artisan lir-kit:install --only=otp,audit --starter         # tanpa tanya (un
 | `sso` | masuk dengan SSO (OpenID Connect) | tombolnya tersembunyi sampai diatur (bagian 4a) |
 | `sessions` | sesi aktif, riwayat login, dan satu sesi per akun | riwayat dicatat setelah `migrate`; satu sesi mati sampai dinyalakan (bagian 4b) |
 | `design` | desain aplikasi (warna, huruf, sudut, sidebar, halaman masuk) di Pengaturan > Desain | warna dari `design.color` saat pemasangan tetap berlaku walau bagiannya mati (bagian 6f) |
+| `health` | kesiapan sistem di Pengaturan > Sistem > Integrasi | perintah `lir-kit:doctor` (bagian 6g) |
 
 Bagian yang dimatikan **tidak mendaftarkan rute dan perintah artisan** (jawabannya 404, bukan 403). Menunya hilang di starter bila Anda membagikan prop `features`
 (`'features' => fn () => \Lir\Kit\LirKit::features()` di middleware Inertia); tanpa prop itu semua menu tampil. Mode "OTP saja" yang pernah tersimpan diabaikan bila `otp` dimatikan.
@@ -138,6 +139,8 @@ Kit membawa layar **Pengguna** (cari, undang, ubah, nonaktifkan, hapus) dan **Pe
    (Nama lama `permissions` masih dibaca starter, tetapi bisa tertimpa prop halaman bernama sama.) Bila bagian `access` dimatikan, daftar ini berisi izin yang diloloskan Gate aplikasi.
 
 Pengguna tetap milik aplikasi: kit membacanya lewat `Lir\Kit\Contracts\UserDirectory` (bawaan: model Eloquent di `user_model` dengan kolom `name`, `email`, dan `status` bila ada). Ikat implementasi sendiri bila pengguna Anda hidup di tempat lain. Undangan mengirim email berisi tautan masuk; bila masuk dengan kode email aktif, pengguna cukup memakai kode, jika tidak email membawa tautan atur kata sandi (rute `password.reset` milik aplikasi). Peran dipisah per tenant mengikuti `tenant_resolver`; Superadmin terakhir dan akun yang sedang dipakai tidak bisa dihapus atau dinonaktifkan.
+
+Saat menambah pengguna ada pilihan **Email langsung terverifikasi**. Menu baris **Atur ulang kata sandi** menetapkan kata sandi baru untuk orang lain: sesi yang dicatat kit (dan sesi driver `database`) diakhiri, dan kejadiannya masuk Log Audit tanpa kata sandinya. Kata sandi sendiri diganti dari halaman Keamanan; kata sandi Superadmin hanya bisa diatur ulang oleh Superadmin.
 
 ## 2. Beri izin (wajib)
 
@@ -328,9 +331,9 @@ const extras = useAccountFields();
 
 Kartu terpisah `<UsernameCard />` tetap tersedia.
 
-## 4d. Sembunyikan Superadmin (opsional)
+## 4d. Sembunyikan Superadmin
 
-Untuk akun developer atau akun di belakang layar: `LIR_HIDE_SUPERADMIN=true` (config `hide_superadmin`).
+Aktif secara bawaan (config `hide_superadmin`): akun developer atau akun di belakang layar tidak terlihat oleh yang lain. Setel `LIR_HIDE_SUPERADMIN=false` bila Superadmin boleh terlihat semua orang.
 Bagi yang **bukan** Superadmin:
 
 - pengguna Superadmin tidak muncul di daftar, pencarian, filter, dan angka ringkasan; alamat langsungnya menjawab 404, termasuk riwayat loginnya;
@@ -452,7 +455,7 @@ Pemilih bahasa muncul sendiri di menu akun (`AppShell`) dan di halaman masuk (`A
 
 ## 6f. Desain aplikasi
 
-Tiap proyek bisa punya tampilannya sendiri. Admin (ability `lir-kit.manage`) mengaturnya di **Pengaturan > Desain** (`<DesignSettingsCard />` dari `@/lir-kit/design-settings-card`;
+Tiap proyek bisa punya tampilannya sendiri. Yang memegang ability di config `design_ability` (bawaan: sama dengan `lir-kit.manage`; setel `'lir-kit.design'` agar hanya Superadmin) mengaturnya di **Pengaturan > Sistem > Desain** (`<DesignSettingsCard />` dari `@/lir-kit/design-settings-card`;
 starter: `pages/settings/design.tsx`). Perubahan langsung terlihat sebelum disimpan. **Tema siap pakai** (Korporat, Modern, Segar, Elegan, Berani) mengisi semua pengaturan sekali klik.
 
 | Kunci config `design.*` | Pilihan |
@@ -484,6 +487,14 @@ Nilainya disimpan di `config/lir-kit.php` (`design.color`); `LIR_THEME_COLOR` di
 Syaratnya prop `site` dibagikan (`LirKit::site()`, lihat 6c) dan halaman memakai `AppShell` atau `AuthSplitLayout`. Untuk bingkai buatan sendiri, panggil `useDesign()` dari `@/lir-kit/design`
 (mengembalikan desain yang berlaku; huruf, warna, dan sudut diterapkan otomatis). Warna utama juga dipakai pada garis atas email kit. Untuk kode warna sendiri, warna teks tombol dipilih otomatis,
 tetapi periksa sendiri warna yang sangat terang di mode terang.
+## 6g. Kesiapan sistem
+
+**Pengaturan > Sistem > Integrasi** (`<SystemHealthCard />` dari `@/lir-kit/system-health-card`; starter: `pages/settings/integrations.tsx`) dan `php artisan lir-kit:doctor` memeriksa hal yang sama: `APP_ENV`, mode debug, HTTPS, cookie sesi aman, database dan migrasi, penyimpanan berkas, antrean dan workernya, penjadwal, serta keutuhan log audit. Perintahnya berstatus gagal bila ada pemeriksaan yang gagal, jadi bisa dipakai di skrip deploy.
+
+- Yang boleh melihat: config `health_ability` (bawaan `null` = `lir-kit.manage`; setel `'lir-kit.health'` agar hanya Superadmin dan peran yang diberi hak **Melihat kesiapan sistem**).
+- Penjadwal dikenali dari detak yang dijadwalkan kit tiap menit, jadi cron `schedule:run` (atau `schedule:work`) harus berjalan. Worker antrean dikenali dari detaknya sendiri. Keduanya disimpan di cache: pakai driver cache yang dibagi antar proses (bukan `array`).
+- Integrasi milik aplikasi (SAP, penyedia AI, dan lainnya) ditambahkan sebagai kartu sendiri di halaman starter itu.
+
 ## 7. Sesuaikan tampilan ke aplikasi Anda: `adapters.ts`
 
 `resources/js/lir-kit/adapters.ts` adalah **satu-satunya** file kit yang sebaiknya Anda ubah: isi `t()` dengan sistem terjemahan Anda,
@@ -508,7 +519,9 @@ Semua ada di `@/lir-kit/...` setelah `vendor:publish --tag=lir-kit-js`, mengikut
 | `PreviewCard`, `PreviewBadge` | `preview` | menandai pratinjau | `title`, `description` |
 | `SaveBar` | `save-bar` | bilah simpan mengambang | `dirty`, `preview`, tombol sebagai isi |
 | `FormCard`, `FormGrid` | `layouts/form-card` | kartu formulir | `title`, `onSubmit`, `busy` |
+| `HelpLabel`, `HelpTip` | `help-label` | label isian dengan bantuan di ikon "?" (tooltip saat diklik); `HelpTip` ikonnya saja | `help` pada `HelpLabel`, isi pada `HelpTip` |
 | `FormDrawer` | `form-drawer` | formulir di panel samping | `open`, `title`, `onSubmit` |
+| `SystemHealthCard` | `system-health-card` | kesiapan server (bagian 6g) | `defaultOpen` |
 | `ImagePicker` | `image-picker` | pilih dan lihat gambar | `current`, `onFile`, `maxKb`, `stacked` |
 
 **Asisten AI (Laravel Boost):** paket menyertakan panduan tampilan (bingkai halaman, posisi tombol, daftar, formulir, dashboard) supaya layar buatan Claude Code sama gayanya dengan kit. Jalankan `php artisan boost:install` lalu pilih `susantokun/lir-kit`, atau tambahkan `"packages": ["susantokun/lir-kit"]` di `boost.json`. Panduan mengarahkan, bukan menjamin: tetap periksa hasilnya.
