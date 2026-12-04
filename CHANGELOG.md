@@ -3,6 +3,15 @@
 Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis dengan bagian
 **Backend**, **Frontend** (apakah perlu `vendor:publish --tag=lir-kit-js --force`), dan **Upgrade** (langkah khusus).
 
+## [0.16.1] - 2026-12-04: peran awal dan bahasa pada install baru
+
+### Backend
+- `lir-kit:install --fresh`: selain Superadmin, data demo kini membuat peran **Admin** (kelola pengaturan dan pengguna) dan **Anggota** (tanpa hak), seperti playground. Hanya saat `APP_ENV=local` dan tanpa `--no-demo`.
+- Perbaikan `--fresh`: langkah lanjutan masih membaca `APP_LOCALE=en` dari `.env` lama, sehingga teks yang disimpan saat pemasangan (mis. keterangan peran Superadmin) berbahasa Inggris.
+
+### Upgrade
+- Tidak ada langkah khusus; aplikasi yang sudah terpasang tidak berubah. Peran dan keterangannya bisa diatur di Akses > Peran & Hak Akses.
+
 ## [0.16.0] - 2026-12-04: kesiapan sistem, atur ulang sandi, Superadmin tersembunyi
 
 ### Backend
