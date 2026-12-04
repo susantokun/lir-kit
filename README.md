@@ -46,7 +46,7 @@ php artisan lir-kit:install --fresh
 
 Hasilnya mengikuti playground: masuk dengan email atau username, kata sandi atau kode email, foto profil, dan huruf Geist. Pendaftaran umum tertutup: halaman masuk meminta menghubungi administrator.
 
-Lalu `composer run dev` dan buka `/login`. Saat `APP_ENV=local` ada akun demo `demo@lir-kit.test` / `password` (Superadmin) yang tampil di halaman masuk, serta peran awal **Admin** dan **Anggota** beserta pengguna contohnya (`ani`, `budi`, `citra`, `nonaktif`; kata sandi sama). **Hapus semua akun `@lir-kit.test` sebelum aplikasi dipakai sungguhan**; `--no-demo` bila tidak mau.
+Lalu `composer run dev` dan buka `/login`. Saat `APP_ENV=local` ada akun demo `superadmin@example.com` / `password` (Superadmin) yang tampil di halaman masuk, serta peran awal **Admin** dan **Anggota** beserta akun contoh `admin@`, `member@`, dan `nonaktif@example.com` (kata sandi sama). **Hapus semua akun `@example.com` itu sebelum aplikasi dipakai sungguhan**; `--no-demo` bila tidak mau.
 Rincian dan batasannya ada di [panduan penerapan](docs/PENERAPAN.md) bagian D. Proyek yang sudah berjalan **jangan** memakai `--fresh`.
 
 ## 1. Pasang

@@ -3,6 +3,14 @@
 Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis dengan bagian
 **Backend**, **Frontend** (apakah perlu `vendor:publish --tag=lir-kit-js --force`), dan **Upgrade** (langkah khusus).
 
+## [0.16.3] - 2026-12-04: akun contoh memakai example.com
+
+### Backend
+- `lir-kit:install --fresh`: akun contoh kini `superadmin@example.com` (SuperAdmin), `admin@example.com` (Administrator, peran Admin), `member@example.com` (Member, peran Anggota), dan `nonaktif@example.com`. Username mengikuti bagian sebelum `@`; kata sandi tidak berubah. Menggantikan `demo@` dan `*@lir-kit.test`.
+
+### Upgrade
+- Aplikasi yang sudah terpasang tidak berubah. Untuk memakai akun baru: hapus akun contoh lama (`@lir-kit.test`), salin `stubs/fresh/database/seeders/DemoSeeder.php` dari paket ke `database/seeders/`, lalu `php artisan db:seed --class=DemoSeeder`.
+
 ## [0.16.2] - 2026-12-04: pengguna contoh pada install baru
 
 ### Backend
