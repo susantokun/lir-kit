@@ -22,6 +22,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
 import { ApiError, api, notify, t } from './adapters';
+import { HelpLabel } from './help-label';
 
 type Payload = {
   enabled: boolean;
@@ -177,7 +178,7 @@ export function SsoSettingsCard() {
     options: { placeholder?: string; hint?: string; max?: number } = {},
   ) => (
     <Field data-invalid={!!error(key)}>
-      <FieldLabel htmlFor={`sso-${key}`}>{label}</FieldLabel>
+      <HelpLabel htmlFor={`sso-${key}`} help={options.hint}>{label}</HelpLabel>
       <Input
         id={`sso-${key}`}
         autoComplete="off"
@@ -188,7 +189,6 @@ export function SsoSettingsCard() {
         aria-invalid={!!error(key)}
         onChange={(e) => set(key, e.target.value)}
       />
-      {options.hint && <FieldDescription>{options.hint}</FieldDescription>}
       {error(key) && <FieldError>{error(key)}</FieldError>}
     </Field>
   );
@@ -252,7 +252,7 @@ export function SsoSettingsCard() {
           </Field>
 
           <Field>
-            <FieldLabel htmlFor="sso-callback">{t('Alamat callback')}</FieldLabel>
+            <HelpLabel htmlFor="sso-callback" help={t('Daftarkan alamat ini sebagai "redirect URI" di penyedia, sama persis.')}>{t('Alamat callback')}</HelpLabel>
             <div className="flex gap-2">
               <Input
                 id="sso-callback"
@@ -270,9 +270,6 @@ export function SsoSettingsCard() {
                 <CopyIcon />
               </Button>
             </div>
-            <FieldDescription>
-              {t('Daftarkan alamat ini sebagai "redirect URI" di penyedia, sama persis.')}
-            </FieldDescription>
           </Field>
 
           {text('issuer', t('Alamat penyedia (issuer)'), {
@@ -281,7 +278,7 @@ export function SsoSettingsCard() {
           <div className="grid items-start gap-4 @md:grid-cols-2">
             {text('client_id', 'Client ID')}
             <Field data-invalid={!!error('client_secret')}>
-              <FieldLabel htmlFor="sso-secret">Client Secret</FieldLabel>
+              <HelpLabel htmlFor="sso-secret" help={t('Disimpan terenkripsi dan tidak pernah dikirim kembali ke peramban.')}>Client Secret</HelpLabel>
               <Input
                 id="sso-secret"
                 type="password"
@@ -292,9 +289,6 @@ export function SsoSettingsCard() {
                 aria-invalid={!!error('client_secret')}
                 onChange={(e) => set('client_secret', e.target.value)}
               />
-              <FieldDescription>
-                {t('Disimpan terenkripsi dan tidak pernah dikirim kembali ke peramban.')}
-              </FieldDescription>
               {error('client_secret') && <FieldError>{error('client_secret')}</FieldError>}
             </Field>
           </div>

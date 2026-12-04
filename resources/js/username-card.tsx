@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
+import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { ApiError, api, notify, t } from './adapters';
 import { FormCard } from './layouts/form-card';
+import { HelpLabel } from './help-label';
 
 type Payload = { enabled: boolean; username: string | null };
 
@@ -54,7 +55,7 @@ export function UsernameCard() {
       onSubmit={save}
     >
       <Field data-invalid={!!error}>
-        <FieldLabel htmlFor="p-username">{t('Username')}</FieldLabel>
+        <HelpLabel htmlFor="p-username" help={t('3-40 karakter: huruf kecil, angka, titik, strip, atau garis bawah.')}>{t('Username')}</HelpLabel>
         <Input
           id="p-username"
           autoComplete="username"
@@ -64,9 +65,6 @@ export function UsernameCard() {
           aria-invalid={!!error}
           onChange={(e) => setUsername(e.target.value.toLowerCase())}
         />
-        <FieldDescription>
-          {t('3-40 karakter: huruf kecil, angka, titik, strip, atau garis bawah.')}
-        </FieldDescription>
         {error && <FieldError>{error}</FieldError>}
       </Field>
     </FormCard>

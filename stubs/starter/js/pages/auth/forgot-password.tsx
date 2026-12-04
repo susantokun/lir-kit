@@ -3,7 +3,6 @@ import { ArrowLeftIcon, MailCheckIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Field,
-  FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
@@ -17,6 +16,7 @@ import {
   enter,
 } from '@/lir-kit/layouts/auth-split-layout';
 import { authBrand } from '@/config/brand';
+import { HelpLabel } from '@/lir-kit/help-label';
 
 /** Asks for the account's email and sends the reset link (Fortify: POST /forgot-password). */
 export default function ForgotPassword() {
@@ -57,7 +57,7 @@ export default function ForgotPassword() {
       >
         <FieldGroup>
           <Field data-invalid={!!form.errors.email}>
-            <FieldLabel htmlFor="email">{t('Email')}</FieldLabel>
+            <HelpLabel htmlFor="email" help={t('Email dikirim lewat server surat aplikasi.')}>{t('Email')}</HelpLabel>
             <Input
               id="email"
               type="email"
@@ -69,9 +69,6 @@ export default function ForgotPassword() {
               onChange={(e) => form.setData('email', e.target.value)}
             />
             {form.errors.email && <FieldError>{form.errors.email}</FieldError>}
-            <FieldDescription>
-              {t('Email dikirim lewat server surat aplikasi.')}
-            </FieldDescription>
           </Field>
           <Button
             type="submit"

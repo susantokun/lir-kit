@@ -9,7 +9,6 @@ import {
 } from '@/components/ui/card';
 import {
   Field,
-  FieldDescription,
   FieldGroup,
   FieldLabel,
 } from '@/components/ui/field';
@@ -19,6 +18,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { ApiError, api, notify, t } from './adapters';
 import { NoticeDialog } from './shell/notice-dialog';
+import { HelpLabel } from './help-label';
 
 type Template = {
   custom: { subject: string; body: string };
@@ -125,7 +125,7 @@ export function LoginCodeEmailCard() {
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="code-mail-body">{t('Isi email')}</FieldLabel>
+              <HelpLabel htmlFor="code-mail-body" help={t('Kotak berisi kode ditampilkan otomatis di bawah isi. Pisahkan paragraf dengan baris kosong.')}>{t('Isi email')}</HelpLabel>
               <Textarea
                 id="code-mail-body"
                 ref={bodyRef}
@@ -134,10 +134,6 @@ export function LoginCodeEmailCard() {
                 value={body}
                 onChange={(e) => setBody(e.target.value)}
               />
-              {/* One plain sentence: some projects show this as a tooltip, which lays out mixed content badly. */}
-              <FieldDescription>
-                {t('Kotak berisi kode ditampilkan otomatis di bawah isi. Pisahkan paragraf dengan baris kosong.')}
-              </FieldDescription>
               <div className="flex flex-col gap-2 rounded-lg border bg-muted/30 p-3">
                 <p className="text-xs text-muted-foreground">
                   {t('Isian otomatis. Klik untuk menyisipkannya di posisi kursor pada isi email.')}

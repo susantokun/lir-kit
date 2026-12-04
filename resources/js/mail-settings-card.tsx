@@ -10,7 +10,6 @@ import {
 } from '@/components/ui/card';
 import {
   Field,
-  FieldDescription,
   FieldGroup,
   FieldLabel,
 } from '@/components/ui/field';
@@ -20,6 +19,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
 import { ApiError, api, notify, t } from './adapters';
 import { SearchSelect } from './search-select';
+import { HelpLabel } from './help-label';
 
 type Mail = {
   enabled: boolean;
@@ -163,9 +163,9 @@ export function MailSettingsCard() {
                 />
               </Field>
               <Field>
-                <FieldLabel htmlFor="mail-password">
+                <HelpLabel htmlFor="mail-password" help={t('Kosongkan untuk memakai kata sandi yang sudah tersimpan.')}>
                   {t('Kata sandi SMTP')}
-                </FieldLabel>
+                </HelpLabel>
                 <Input
                   id="mail-password"
                   type="password"
@@ -174,11 +174,6 @@ export function MailSettingsCard() {
                   value={form.password}
                   onChange={(e) => set('password', e.target.value)}
                 />
-                <FieldDescription>
-                  {t(
-                    'Kosongkan untuk memakai kata sandi yang sudah tersimpan.',
-                  )}
-                </FieldDescription>
               </Field>
               <Field>
                 <FieldLabel htmlFor="mail-from">
@@ -203,7 +198,7 @@ export function MailSettingsCard() {
                 />
               </Field>
               <Field className="2xl:col-span-2">
-                <FieldLabel htmlFor="mail-cc">{t('CC email')}</FieldLabel>
+                <HelpLabel htmlFor="mail-cc" help={t('Menerima salinan email aplikasi, paling banyak 10 alamat, dipisah koma. Kode masuk, undangan, atur ulang kata sandi, dan verifikasi email tidak pernah disalin.')}>{t('CC email')}</HelpLabel>
                 <Input
                   id="mail-cc"
                   autoComplete="off"
@@ -211,11 +206,6 @@ export function MailSettingsCard() {
                   value={form.cc ?? ''}
                   onChange={(e) => set('cc', e.target.value)}
                 />
-                <p className="text-xs text-muted-foreground">
-                  {t(
-                    'Menerima salinan email aplikasi, paling banyak 10 alamat, dipisah koma. Kode masuk, undangan, atur ulang kata sandi, dan verifikasi email tidak pernah disalin.',
-                  )}
-                </p>
               </Field>
             </div>
 
@@ -227,9 +217,9 @@ export function MailSettingsCard() {
             </div>
 
             <div className="flex flex-col gap-2 border-t pt-4">
-              <FieldLabel htmlFor="mail-test">
+              <HelpLabel htmlFor="mail-test" help={t('Yang terkirim adalah contoh email kode masuk dengan template terbaru. Simpan dulu agar memakai pengaturan terbaru.')}>
                 {t('Kirim email uji')}
-              </FieldLabel>
+              </HelpLabel>
               <div className="flex flex-wrap gap-2">
                 <Input
                   id="mail-test"
@@ -248,11 +238,6 @@ export function MailSettingsCard() {
                   {t('Kirim uji')}
                 </Button>
               </div>
-              <FieldDescription>
-                {t(
-                  'Yang terkirim adalah contoh email kode masuk dengan template terbaru. Simpan dulu agar memakai pengaturan terbaru.',
-                )}
-              </FieldDescription>
               {result && (
                 <Alert variant={result.ok ? 'default' : 'destructive'}>
                   <AlertDescription>{result.pesan}</AlertDescription>

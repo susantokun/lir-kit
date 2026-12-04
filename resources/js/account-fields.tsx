@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
+import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { ApiError, api, notify, t } from './adapters';
+import { HelpLabel } from './help-label';
 
 type Payload = {
   enabled: boolean;
@@ -97,7 +98,7 @@ export function AccountFields({ fields }: { fields: ReturnType<typeof useAccount
     <>
       {fields.usernameEnabled && (
         <Field data-invalid={!!errors.username}>
-          <FieldLabel htmlFor="p-username">{t('Username')}</FieldLabel>
+          <HelpLabel htmlFor="p-username" help={t('3-40 karakter: huruf kecil, angka, titik, strip, atau garis bawah.')}>{t('Username')}</HelpLabel>
           <Input
             id="p-username"
             autoComplete="username"
@@ -107,9 +108,6 @@ export function AccountFields({ fields }: { fields: ReturnType<typeof useAccount
             aria-invalid={!!errors.username}
             onChange={(e) => setValues({ ...values, username: e.target.value.toLowerCase() })}
           />
-          <FieldDescription>
-            {t('3-40 karakter: huruf kecil, angka, titik, strip, atau garis bawah.')}
-          </FieldDescription>
           {errors.username && <FieldError>{errors.username[0]}</FieldError>}
         </Field>
       )}

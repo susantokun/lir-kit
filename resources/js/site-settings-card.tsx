@@ -11,7 +11,6 @@ import {
 } from '@/components/ui/card';
 import {
   Field,
-  FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
@@ -23,6 +22,7 @@ import { ApiError, KIT_API, notify, t } from './adapters';
 import { ImagePicker } from './image-picker';
 import { PreviewCard } from './preview';
 import { SaveBar } from './save-bar';
+import { HelpLabel } from './help-label';
 
 type Site = {
   name: string;
@@ -269,7 +269,7 @@ export function SiteSettingsCard() {
             <CardContent>
               <FieldGroup className="grid gap-5 @2xl:grid-cols-2">
                 <Field data-invalid={!!error('name')}>
-                  <FieldLabel htmlFor="site-name">{t('Nama situs')}</FieldLabel>
+                  <HelpLabel htmlFor="site-name" help={t('Kosongkan untuk memakai nama aplikasi ({name}).', { name: saved.default_name, })}>{t('Nama situs')}</HelpLabel>
                   <Input
                     id="site-name"
                     maxLength={60}
@@ -278,11 +278,6 @@ export function SiteSettingsCard() {
                     aria-invalid={!!error('name')}
                     onChange={(e) => setForm({ ...form, name: e.target.value })}
                   />
-                  <FieldDescription>
-                    {t('Kosongkan untuk memakai nama aplikasi ({name}).', {
-                      name: saved.default_name,
-                    })}
-                  </FieldDescription>
                   {error('name') && <FieldError>{error('name')}</FieldError>}
                 </Field>
                 <Field data-invalid={!!error('contact_email')}>

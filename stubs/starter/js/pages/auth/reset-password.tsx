@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Field,
-  FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
@@ -23,6 +22,7 @@ import {
   enter,
 } from '@/lir-kit/layouts/auth-split-layout';
 import { authBrand } from '@/config/brand';
+import { HelpLabel } from '@/lir-kit/help-label';
 
 /** The page the emailed link opens: sets a new password (Fortify: POST /reset-password). */
 export default function ResetPassword({
@@ -65,7 +65,7 @@ export default function ResetPassword({
             <FieldError>{form.errors.token ?? form.errors.email}</FieldError>
           )}
           <Field data-invalid={!!form.errors.password}>
-            <FieldLabel htmlFor="password">{t('Kata sandi baru')}</FieldLabel>
+            <HelpLabel htmlFor="password" help={t('Gunakan kata sandi yang panjang dan tidak dipakai di layanan lain.')}>{t('Kata sandi baru')}</HelpLabel>
             <InputGroup>
               <InputGroupInput
                 id="password"
@@ -91,11 +91,6 @@ export default function ResetPassword({
             {form.errors.password && (
               <FieldError>{form.errors.password}</FieldError>
             )}
-            <FieldDescription>
-              {t(
-                'Gunakan kata sandi yang panjang dan tidak dipakai di layanan lain.',
-              )}
-            </FieldDescription>
           </Field>
           <Field>
             <FieldLabel htmlFor="password_confirmation">
