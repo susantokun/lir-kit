@@ -24,6 +24,8 @@ Route::middleware(['auth'])->group(function () {
 
     if (Tenancy::enabled()) {
         Route::inertia('settings/companies', 'settings/companies');
+        Route::inertia('settings/companies/{slug}', 'settings/company');
+        Route::inertia('settings/subscription', 'settings/subscription');
     }
 
     foreach ($pages as $feature => $routes) {

@@ -2,10 +2,12 @@
 
 use Illuminate\Support\Facades\Route;
 use Lir\Kit\Features;
+use Lir\Kit\Http\Controllers\InvitationController;
 use Lir\Kit\Http\Controllers\LocaleController;
 use Lir\Kit\Http\Controllers\OtpLoginController;
 use Lir\Kit\Http\Controllers\SiteSettingsController;
 use Lir\Kit\Http\Controllers\SsoLoginController;
+use Lir\Kit\Services\Tenancy;
 
 /*
 | Langkah masuk dengan kode email. Halaman login milik aplikasi menampilkannya (lihat LirKit::loginProps()).
@@ -45,4 +47,15 @@ if (Features::enabled(Features::SITE)) {
 if (Features::enabled(Features::LOCALE)) {
     Route::middleware(['web', 'throttle:30,1'])->put(trim((string) config('lir-kit.routes.api_prefix'), '/').'/locale', [LocaleController::class, 'update'])
         ->name('lir-kit.locale.update');
+}
+
+/*
+| Tautan undangan perusahaan. Terbuka untuk tamu: hanya pemegang tautan dari email yang bisa memakainya.
+*/
+if (Tenancy::enabled()) {
+    Route::middleware(['web', 'throttle:20,1'])->prefix('invitations')->name('lir-kit.invitation.')->group(function () {
+        Route::get('{token}', [InvitationController::class, 'show'])->name('show');
+        Route::get('{token}/login', [InvitationController::class, 'login'])->name('login');
+        Route::post('{token}', [InvitationController::class, 'accept'])->name('accept');
+    });
 }

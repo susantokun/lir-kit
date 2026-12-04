@@ -8,11 +8,14 @@ use Lir\Kit\Http\Controllers\LicenseController;
 use Lir\Kit\Http\Controllers\LoginSettingsController;
 use Lir\Kit\Http\Controllers\MailSettingsController;
 use Lir\Kit\Http\Controllers\MenuController;
+use Lir\Kit\Http\Controllers\PositionsController;
+use Lir\Kit\Http\Controllers\UserAvatarController;
 use Lir\Kit\Http\Controllers\RolesController;
 use Lir\Kit\Http\Controllers\SessionController;
 use Lir\Kit\Http\Controllers\UsernameController;
 use Lir\Kit\Http\Controllers\SiteSettingsController;
 use Lir\Kit\Http\Controllers\SsoSettingsController;
+use Lir\Kit\Http\Controllers\SubscriptionController;
 use Lir\Kit\Http\Controllers\SystemHealthController;
 use Lir\Kit\Http\Controllers\TenantsController;
 use Lir\Kit\Http\Controllers\UsersController;
@@ -51,6 +54,15 @@ Route::middleware(config('lir-kit.routes.api_middleware'))->prefix(config('lir-k
         Route::post('users/{user}/invite', [UsersController::class, 'invite'])->middleware('throttle:10,1')->name('users.invite');
         Route::post('users/{user}/reset-password', [UsersController::class, 'resetPassword'])->middleware('throttle:10,1')->name('users.reset-password');
 
+        Route::get('users/{user}/avatar', [UserAvatarController::class, 'show'])->name('users.avatar.show');
+        Route::post('users/{user}/avatar', [UserAvatarController::class, 'store'])->middleware('throttle:30,1')->name('users.avatar.store');
+        Route::delete('users/{user}/avatar', [UserAvatarController::class, 'destroy'])->name('users.avatar.destroy');
+
+        Route::get('positions', [PositionsController::class, 'index'])->name('positions.index');
+        Route::post('positions', [PositionsController::class, 'store'])->name('positions.store');
+        Route::put('positions/{position}', [PositionsController::class, 'update'])->name('positions.update');
+        Route::delete('positions/{position}', [PositionsController::class, 'destroy'])->name('positions.destroy');
+
         Route::get('roles', [RolesController::class, 'index'])->name('roles.index');
         Route::post('roles', [RolesController::class, 'store'])->name('roles.store');
         Route::put('roles/{role}', [RolesController::class, 'update'])->name('roles.update');
@@ -61,10 +73,18 @@ Route::middleware(config('lir-kit.routes.api_middleware'))->prefix(config('lir-k
         Route::get('tenants', [TenantsController::class, 'index'])->name('tenants.index');
         Route::post('tenants', [TenantsController::class, 'store'])->middleware('throttle:10,1')->name('tenants.store');
         Route::post('tenants/switch', [TenantsController::class, 'switch'])->name('tenants.switch');
+        Route::get('subscription', [SubscriptionController::class, 'show'])->name('subscription.show');
+        Route::post('subscription', [SubscriptionController::class, 'store'])->middleware('throttle:10,1')->name('subscription.store');
+        Route::get('subscription-renewals', [SubscriptionController::class, 'pending'])->name('subscription.renewals');
+        Route::post('subscription-renewals/{renewal}', [SubscriptionController::class, 'decide'])->name('subscription.decide');
+        Route::get('tenants/{tenant}', [TenantsController::class, 'show'])->name('tenants.show');
+        Route::put('tenants/{tenant}/subscription', [TenantsController::class, 'updateSubscription'])->name('tenants.subscription.update');
+        Route::post('tenants/{tenant}/invitations', [TenantsController::class, 'invite'])->middleware('throttle:30,1')->name('tenants.invitations.store');
+        Route::post('tenants/{tenant}/invitations/{invitation}', [TenantsController::class, 'resendInvitation'])->middleware('throttle:10,1')->name('tenants.invitations.resend');
+        Route::delete('tenants/{tenant}/invitations/{invitation}', [TenantsController::class, 'cancelInvitation'])->name('tenants.invitations.destroy');
         Route::put('tenants/{tenant}', [TenantsController::class, 'update'])->name('tenants.update');
         Route::delete('tenants/{tenant}', [TenantsController::class, 'destroy'])->name('tenants.destroy');
         Route::get('tenants/{tenant}/members', [TenantsController::class, 'members'])->name('tenants.members.index');
-        Route::post('tenants/{tenant}/members', [TenantsController::class, 'addMember'])->middleware('throttle:30,1')->name('tenants.members.store');
         Route::put('tenants/{tenant}/members/{user}', [TenantsController::class, 'updateMember'])->name('tenants.members.update');
         Route::delete('tenants/{tenant}/members/{user}', [TenantsController::class, 'removeMember'])->name('tenants.members.destroy');
     }

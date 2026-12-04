@@ -3,6 +3,7 @@
 namespace Lir\Kit\Support;
 
 use Illuminate\Filesystem\Filesystem;
+use Illuminate\Support\Str;
 
 /**
  * Turns a plain, new Laravel application (created without a starter kit) into an Inertia + React + shadcn (Base UI)
@@ -50,6 +51,18 @@ final class FreshSetup
         'resources/js/bootstrap.js',
         'resources/views/welcome.blade.php',
     ];
+
+    /**
+     * The kit's table names with and without their prefix, for tables a migration made before the config was written.
+     *
+     * @return array<string, string> prefixed name => plain name
+     */
+    public static function tableRenames(): array
+    {
+        $names = (require dirname(__DIR__, 2).'/config/lir-kit.php')['tables'];
+
+        return collect($names)->mapWithKeys(fn (string $name) => [$name => Str::after($name, 'lir_')])->all();
+    }
 
     /**
      * Why this application cannot be set up; empty when it looks untouched.
@@ -188,10 +201,18 @@ final class FreshSetup
             );
         }
 
+        // A new application has nothing to collide with, so its tables carry no prefix.
+        $contents = (string) preg_replace_callback(
+            "/'tables' => \[.*?\]/s",
+            fn (array $block) => str_replace("=> 'lir_", "=> '", $block[0]),
+            $contents,
+            1,
+        );
+
         // The same defaults as env() writes to .env, so a server whose .env lacks them behaves the same.
         return str_replace(
-            ["env('LIR_REGISTER_GATE', false)", "'redirect_after_login' => '/',", "'users_ability' => null,", "'roles_ability' => null,", "env('LIR_LOGIN_MODE', 'password')", "env('LIR_LOGIN_USERNAME', false)", "env('LIR_USER_PHONE', false)", "env('LIR_USER_ULID', false)", "env('LIR_TENANTS', false)"],
-            ["env('LIR_REGISTER_GATE', true)", "'redirect_after_login' => '/dashboard',", "'users_ability' => 'lir-kit.users',", "'roles_ability' => 'lir-kit.roles',", "env('LIR_LOGIN_MODE', 'both')", "env('LIR_LOGIN_USERNAME', true)", "env('LIR_USER_PHONE', true)", "env('LIR_USER_ULID', true)", "env('LIR_TENANTS', true)"],
+            ["env('LIR_REGISTER_GATE', false)", "'redirect_after_login' => '/',", "'users_ability' => null,", "'roles_ability' => null,", "env('LIR_LOGIN_MODE', 'password')", "env('LIR_LOGIN_USERNAME', false)", "env('LIR_USER_PHONE', false)", "env('LIR_USER_ULID', false)", "env('LIR_TENANTS', false)", "env('LIR_USER_PROFILE', false)"],
+            ["env('LIR_REGISTER_GATE', true)", "'redirect_after_login' => '/dashboard',", "'users_ability' => 'lir-kit.users',", "'roles_ability' => 'lir-kit.roles',", "env('LIR_LOGIN_MODE', 'both')", "env('LIR_LOGIN_USERNAME', true)", "env('LIR_USER_PHONE', true)", "env('LIR_USER_ULID', true)", "env('LIR_TENANTS', true)", "env('LIR_USER_PROFILE', true)"],
             $contents,
         );
     }
@@ -215,7 +236,7 @@ final class FreshSetup
     {
         $contents = (string) preg_replace('/^APP_LOCALE=.*?(\r?)$/m', 'APP_LOCALE=id$1', $contents);
 
-        foreach (['LIR_LOGIN_MODE' => 'both', 'LIR_LOGIN_USERNAME' => 'true', 'LIR_USER_PHONE' => 'true', 'LIR_USER_ULID' => 'true', 'LIR_TENANTS' => 'true'] as $key => $value) {
+        foreach (['LIR_LOGIN_MODE' => 'both', 'LIR_LOGIN_USERNAME' => 'true', 'LIR_USER_PHONE' => 'true', 'LIR_USER_ULID' => 'true', 'LIR_TENANTS' => 'true', 'LIR_USER_PROFILE' => 'true'] as $key => $value) {
             if (preg_match("/^{$key}=/m", $contents) !== 1) {
                 $contents = rtrim($contents)."\n{$key}={$value}\n";
             }

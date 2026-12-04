@@ -102,6 +102,11 @@ class LicenseState
         return $this->isEnforced() ? $this->license()?->maxUsers : null;
     }
 
+    public function maxCompanies(): ?int
+    {
+        return $this->isEnforced() ? $this->license()?->maxCompanies : null;
+    }
+
     /**
      * Refuses a new or re-activated user once the license's active-user quota is used up.
      *
@@ -120,7 +125,14 @@ class LicenseState
     {
         $query = $this->users->query();
 
-        return $this->users->supportsStatus() ? $query->where('status', 'active')->count() : $query->count();
+        if (! $this->users->supportsStatus()) {
+            return $query->count();
+        }
+
+        // With profiles on, a suspension ends by itself, so a suspended account keeps its seat.
+        return filter_var(config('lir-kit.profile.enabled', false), FILTER_VALIDATE_BOOL)
+            ? $query->whereNotIn('status', ['inactive', 'banned'])->count()
+            : $query->where('status', 'active')->count();
     }
 
     /**
@@ -164,6 +176,7 @@ class LicenseState
             'issued_at' => $license?->issuedAt->toIso8601String(),
             'grace_days' => $license?->graceDays,
             'max_users' => $license?->maxUsers,
+            'max_companies' => $license?->maxCompanies,
             'active_users' => $this->activeUsers(),
             'modules' => $license?->modules,
             'last_checked_at' => $state['last_checked_at'],

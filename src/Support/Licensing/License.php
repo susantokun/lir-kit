@@ -23,6 +23,7 @@ final readonly class License
         public ?int $maxUsers,
         public ?array $modules,
         public int $graceDays = 0,
+        public ?int $maxCompanies = null,
     ) {}
 
     /**
@@ -49,6 +50,7 @@ final readonly class License
             maxUsers: is_int($payload['max_users'] ?? null) ? $payload['max_users'] : null,
             modules: is_array($modules) ? array_values(array_map(strval(...), array_filter($modules, is_string(...)))) : null,
             graceDays: is_int($payload['grace_days'] ?? null) ? max(0, $payload['grace_days']) : 0,
+            maxCompanies: is_int($payload['max_companies'] ?? null) ? $payload['max_companies'] : null,
         );
     }
 

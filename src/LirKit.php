@@ -16,6 +16,7 @@ use Lir\Kit\Services\LoginMethod;
 use Lir\Kit\Services\SiteSettings;
 use Lir\Kit\Services\SsoSettings;
 use Lir\Kit\Services\SuperadminVisibility;
+use Lir\Kit\Services\Subscription;
 use Lir\Kit\Services\Tenancy;
 use Lir\Kit\Services\UsernameLogin;
 use Lir\Kit\Support\Licensing\LicenseState;
@@ -119,7 +120,7 @@ class LirKit
      * To share with every page (as the Inertia prop `tenancy`) for the company switcher; null while companies are off
      * or for a guest.
      *
-     * @return array{current: ?string, items: list<array{id: string, name: string, level: string}>}|null
+     * @return array{current: ?string, slug: ?string, can_create: bool, items: list<array{id: string, slug: string, name: string, level: string}>}|null
      */
     public static function tenancy(?Authenticatable $user): ?array
     {
@@ -128,11 +129,43 @@ class LirKit
         }
 
         $tenancy = app(Tenancy::class);
+        $items = $tenancy->of($user);
+        $current = $tenancy->current($user);
 
         return [
-            'current' => $tenancy->current($user)?->ulid,
-            'items' => $tenancy->of($user)->map(fn ($tenant) => ['id' => $tenant->ulid, 'name' => $tenant->name, 'level' => $tenant->getAttribute('level')])->values()->all(),
+            'current' => $current?->ulid,
+            'slug' => $current?->slug,
+            'can_create' => $tenancy->canCreate($user),
+            'items' => $items->map(fn ($tenant) => ['id' => $tenant->ulid, 'slug' => $tenant->slug, 'name' => $tenant->name, 'level' => $tenant->getAttribute('level')])->values()->all(),
         ];
+    }
+
+    /**
+     * The slug of the company in use, for addresses such as "/{company}/dashboard"; null without one.
+     */
+    public static function companySlug(?Authenticatable $user = null): ?string
+    {
+        return Tenancy::enabled() ? app(Tenancy::class)->current($user)?->slug : null;
+    }
+
+    /**
+     * Whether the current company's package and the installation's license allow a feature such as "SALES.invoice".
+     */
+    public static function companyAllows(string $feature): bool
+    {
+        $company = Tenancy::enabled() ? app(Tenancy::class)->current() : null;
+
+        return app(Subscription::class)->allows($company, $feature);
+    }
+
+    /**
+     * To share with every page (e.g. as the Inertia prop `subscription`) for a banner; null while companies are off.
+     *
+     * @return array{status: string, read_only: bool, expires_at: string|null, days_left: int|null}|null
+     */
+    public static function subscription(): ?array
+    {
+        return Tenancy::enabled() ? app(Subscription::class)->shared() : null;
     }
 
     /**

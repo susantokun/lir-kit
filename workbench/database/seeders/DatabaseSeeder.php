@@ -39,8 +39,9 @@ class DatabaseSeeder extends Seeder
 
         $tenancy = app(Tenancy::class);
 
-        foreach (['Perusahaan Contoh' => ['superadmin' => Tenant::OWNER, 'admin' => Tenant::ADMIN, 'member' => Tenant::MEMBER], 'Cabang Contoh' => ['superadmin' => Tenant::OWNER]] as $name => $members) {
-            $company = Tenant::query()->firstOrCreate(['name' => $name]);
+        // The default company (MAIN) and one more, so the switcher has something to switch between.
+        foreach (['MAIN' => ['superadmin' => Tenant::OWNER, 'admin' => Tenant::ADMIN, 'member' => Tenant::MEMBER], 'Cabang Contoh' => ['superadmin' => Tenant::OWNER]] as $name => $members) {
+            $company = $name === 'MAIN' ? $tenancy->main() : Tenant::query()->firstOrCreate(['name' => $name]);
 
             foreach ($members as $username => $level) {
                 $tenancy->add($company, User::query()->where('username', $username)->value('id'), $level);

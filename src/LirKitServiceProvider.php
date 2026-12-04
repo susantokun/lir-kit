@@ -147,6 +147,10 @@ class LirKitServiceProvider extends ServiceProvider
                 __DIR__.'/../stubs/fresh/database/migrations/2026_07_02_000000_add_ulid_to_users_table.php' => database_path('migrations/2026_07_02_000000_add_ulid_to_users_table.php'),
             ], 'lir-kit-ulid');
 
+            $this->publishes([
+                __DIR__.'/../stubs/fresh/database/migrations/2026_07_04_000000_add_profile_to_users_table.php' => database_path('migrations/2026_07_04_000000_add_profile_to_users_table.php'),
+            ], 'lir-kit-profile');
+
             // The starter: pages and layout that become the project's own (never overwritten without --force).
             $this->publishes([
                 __DIR__.'/../stubs/starter/js' => resource_path('js'),

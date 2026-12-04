@@ -9,7 +9,7 @@ import { TenantSwitcher, type SharedTenancy } from '@/lir-kit/shell/tenant-switc
 import type { ShellUser } from '@/lir-kit/shell/user-menu';
 import { BrandHeader } from '@/lir-kit/shell/app-sidebar';
 import { APP_NAME, APP_SUBTITLE } from '@/config/brand';
-import { buildNav } from '@/config/nav';
+import { buildNav, COMPANY_PAGES } from '@/config/nav';
 
 type Shared = {
   auth: { user: ShellUser | null };
@@ -26,19 +26,46 @@ type Shared = {
   features?: Record<string, boolean>;
   /** From LirKit::tenancy(): the companies of this person; null while companies are off. */
   tenancy?: SharedTenancy | null;
+  /** From LirKit::subscription(): the current company's subscription; null while companies are off. */
+  subscription?: { status: string; read_only: boolean; expires_at: string | null; days_left: number | null } | null;
 };
+
+/**
+ * Pages of a company get its slug in front. The Langganan page is for whoever runs the company.
+ */
+function forCompany(groups: KitNavGroup[], tenancy?: SharedTenancy | null): KitNavGroup[] {
+  const current = tenancy?.items.find((item) => item.id === tenancy.current);
+
+  if (!current) {
+    return groups;
+  }
+
+  const runs = current.level === 'owner' || current.level === 'admin';
+
+  const walk = <T extends { href: string; children?: T[] }>(entries: T[]): T[] =>
+    entries
+      .filter((entry) => runs || entry.href !== '/settings/subscription')
+      .map((entry) => ({
+        ...entry,
+        href: current.slug && COMPANY_PAGES.includes(entry.href) ? `/${current.slug}${entry.href}` : entry.href,
+        ...(entry.children ? { children: walk(entry.children) } : {}),
+      }))
+      .filter((entry) => !entry.children || entry.children.length > 0);
+
+  return groups.map((group) => ({ ...group, items: walk(group.items) })).filter((group) => group.items.length > 0);
+}
 
 /**
  * The menu as the sidebar shows it: your built-in menu, cut down to what this person may open, with the changes
  * saved in the menu editor applied.
  */
 export function useNavGroups(): KitNavGroup[] {
-  const { menuOverrides, menuPermissions, permissions: olderName, features } = usePage<Shared>().props;
+  const { menuOverrides, menuPermissions, permissions: olderName, features, tenancy } = usePage<Shared>().props;
   const permissions = menuPermissions ?? (Array.isArray(olderName) ? (olderName as string[]) : undefined);
 
   return useMemo(
-    () => applyMenu(buildNav(permissions, features), menuOverrides ?? []),
-    [menuOverrides, permissions, features],
+    () => forCompany(applyMenu(buildNav(permissions, features), menuOverrides ?? []), tenancy),
+    [menuOverrides, permissions, features, tenancy],
   );
 }
 
@@ -54,7 +81,7 @@ export default function AppLayout({
   title: string;
   children: ReactNode;
 }) {
-  const { auth, site, license, tenancy } = usePage<Shared>().props;
+  const { auth, site, license, tenancy, subscription } = usePage<Shared>().props;
   const groups = useNavGroups();
   const favicon = site?.favicon ?? null;
 
@@ -93,6 +120,16 @@ export default function AppLayout({
       ]}
     >
       <LicenseBanner license={license} />
+      {subscription && subscription.status !== 'valid' && (
+        <LicenseBanner
+          license={{
+            ...subscription,
+            message: subscription.read_only
+              ? t('Langganan perusahaan ini sudah berakhir: data hanya bisa dibaca.')
+              : t('Langganan perusahaan ini sudah lewat dan masih dalam masa tenggang.'),
+          }}
+        />
+      )}
       {children}
     </AppShell>
   );

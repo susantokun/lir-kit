@@ -152,6 +152,14 @@ it('turns usernames, phone numbers and both ways of signing in on without needin
     expect($config)->toContain("env('LIR_LOGIN_MODE', 'both')", "env('LIR_LOGIN_USERNAME', true)", "env('LIR_USER_PHONE', true)", "env('LIR_USER_ULID', true)");
 });
 
+it('gives a new application tables without a prefix, and renames the ones already made', function () {
+    $config = FreshSetup::kitConfig(file_get_contents(dirname(__DIR__).'/config/lir-kit.php'));
+
+    expect($config)->toContain("'roles' => 'roles'", "'tenants' => 'tenants'", "'role_user' => 'role_user'")
+        ->not->toContain("=> 'lir_")
+        ->and(FreshSetup::tableRenames())->toHaveKey('lir_settings', 'settings')->toHaveKey('lir_tenant_user', 'tenant_user');
+});
+
 it('adds everything for the users table in one migration', function () {
     $path = plainApp(['database/migrations/2026_02_02_000000_add_two_factor_columns_to_users_table.php' => '<?php']);
 
@@ -160,7 +168,7 @@ it('adds everything for the users table in one migration', function () {
 
     $migrations = glob("{$path}/database/migrations/*_users_table.php");
 
-    expect(array_map('basename', $migrations))->toBe(['2026_07_01_000000_add_kit_columns_to_users_table.php', '2026_07_02_000000_add_ulid_to_users_table.php', '2026_07_03_000000_tidy_users_table.php']);
+    expect(array_map('basename', $migrations))->toBe(['2026_07_01_000000_add_kit_columns_to_users_table.php', '2026_07_02_000000_add_ulid_to_users_table.php', '2026_07_03_000000_tidy_users_table.php', '2026_07_04_000000_add_profile_to_users_table.php']);
 
     $migration = require $migrations[0];
     $migration->up();

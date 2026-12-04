@@ -156,14 +156,37 @@ return [
     ],
 
     /*
+    | Profil lengkap di layar Pengguna: foto, tanggal lahir, jenis kelamin, jabatan, biodata, kata sandi, status
+    | (aktif, dinonaktifkan, ditangguhkan sampai tanggal tertentu, dilarang) beserta alasannya. Mati secara bawaan.
+    | Tiap isian muncul bila kolomnya ada:
+    |   php artisan vendor:publish --tag=lir-kit-profile && php artisan migrate
+    |   avatar_column : kolom foto (`avatar_path` juga dikenali)    disk : disk tempat foto disimpan
+    */
+    'profile' => [
+        'enabled' => env('LIR_USER_PROFILE', false),
+        'avatar_column' => 'avatar',
+        'disk' => 'local',
+    ],
+
+    /*
     | Perusahaan (multi-tenant / SaaS): satu aplikasi dipakai banyak perusahaan. Mati secara bawaan.
-    | Anggota punya tingkat Pemilik, Admin, atau Anggota. Model milik aplikasi yang datanya per perusahaan memakai
-    | trait \Lir\Kit\Concerns\BelongsToTenant (kolom tenant_id).
-    |   allow_create : true = setiap pengguna boleh membuat perusahaan; false = hanya pemegang 'ability'
+    | Hanya Superadmin yang membuat dan menghapus perusahaan. Anggota punya tingkat Pemilik, Admin, atau Anggota,
+    | dan bergabung lewat undangan email. Model milik aplikasi yang datanya per perusahaan memakai trait
+    | \Lir\Kit\Concerns\BelongsToTenant (kolom tenant_id).
+    |   allow_create : true = setiap pengguna juga boleh membuat perusahaan
+    |   join_main    : akun yang belum punya perusahaan masuk ke perusahaan utama (MAIN, alamat "main")
+    |   invite_days  : lama tautan undangan berlaku
+    |   grace_days   : hari setelah langganan perusahaan berakhir sebelum datanya hanya bisa dibaca
+    |   packages     : paket langganan, mis. ['basic' => ['name' => 'Basic', 'modules' => ['SALES']]];
+    |                  'modules' => null berarti semua modul. Diperiksa dengan LirKit::companyAllows('SALES.invoice').
     */
     'tenants' => [
         'enabled' => env('LIR_TENANTS', false),
         'allow_create' => env('LIR_TENANTS_ALLOW_CREATE', false),
+        'join_main' => true,
+        'invite_days' => 7,
+        'grace_days' => env('LIR_SUBSCRIPTION_GRACE_DAYS', 7),
+        'packages' => [],
     ],
 
     /*
@@ -248,7 +271,8 @@ return [
     'redirect_after_login' => '/',
 
     /*
-    | Nama tabel (diberi awalan agar tidak bentrok dengan tabel aplikasi).
+    | Nama tabel. Bawaannya berawalan agar tidak bentrok dengan tabel aplikasi yang sudah ada; aplikasi dari
+    | `--fresh` memakai nama tanpa awalan. Ganti hanya sebelum tabelnya dipakai.
     */
     'tables' => [
         'codes' => 'lir_login_codes',
@@ -263,6 +287,11 @@ return [
         'sso_identities' => 'lir_sso_identities',
         'user_sessions' => 'lir_user_sessions',
         'login_history' => 'lir_login_history',
+        'positions' => 'lir_positions',
+        'tenants' => 'lir_tenants',
+        'tenant_user' => 'lir_tenant_user',
+        'tenant_invitations' => 'lir_tenant_invitations',
+        'subscription_renewals' => 'lir_subscription_renewals',
     ],
 
     /*

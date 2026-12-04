@@ -1,0 +1,120 @@
+<?php
+
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
+use Lir\Kit\Models\Position;
+use Lir\Kit\Support\AccountStatus;
+use Lir\Kit\Tests\TestUser;
+
+beforeEach(function () {
+    (require __DIR__.'/../stubs/fresh/database/migrations/2026_07_04_000000_add_profile_to_users_table.php')->up();
+    config(['lir-kit.profile.enabled' => true]);
+    Gate::define('lir-kit.manage', fn () => true);
+
+    $this->admin = TestUser::query()->create(['name' => 'Admin', 'email' => 'admin@contoh.co.id']);
+    $this->other = TestUser::query()->create(['name' => 'Budi', 'email' => 'budi@contoh.co.id']);
+});
+
+function updateOther(array $data)
+{
+    return test()->actingAs(test()->admin)->putJson('/lir-kit/users/'.test()->other->id, $data + ['name' => 'Budi', 'email' => 'budi@contoh.co.id']);
+}
+
+it('adds the profile columns', function () {
+    expect(Schema::hasColumns('users', ['avatar', 'birthday', 'gender', 'position_id', 'biodata', 'status_reason', 'suspended_until']))->toBeTrue();
+});
+
+it('saves the profile and shows it again', function () {
+    $position = Position::query()->create(['name' => 'Staf']);
+
+    updateOther(['birthday' => '1990-05-17', 'gender' => 'female', 'position' => $position->ulid, 'biodata' => 'Halo', 'email_verified' => true])
+        ->assertOk()
+        ->assertJsonPath('data.birthday', '1990-05-17')
+        ->assertJsonPath('data.gender', 'female')
+        ->assertJsonPath('data.position', ['id' => $position->ulid, 'name' => 'Staf'])
+        ->assertJsonPath('data.biodata', 'Halo')
+        ->assertJsonPath('data.email_verified', true);
+
+    expect((int) $this->other->refresh()->position_id)->toBe($position->id);
+});
+
+it('leaves fields that were not sent alone', function () {
+    $this->other->forceFill(['biodata' => 'Tetap', 'email_verified_at' => now()])->save();
+
+    updateOther([])->assertOk();
+
+    expect($this->other->refresh()->biodata)->toBe('Tetap')
+        ->and($this->other->email_verified_at)->not->toBeNull();
+});
+
+it('asks for a reason when an account is switched off and clears it when it comes back', function () {
+    updateOther(['status' => 'banned'])->assertJsonValidationErrors('status_reason');
+    updateOther(['status' => 'banned', 'status_reason' => 'Melanggar aturan'])->assertOk()->assertJsonPath('data.status', 'banned');
+
+    expect(AccountStatus::allows($this->other->refresh()))->toBeFalse();
+
+    updateOther(['status' => 'active'])->assertOk()->assertJsonPath('data.status_reason', null);
+});
+
+it('asks until when an account is suspended', function () {
+    updateOther(['status' => 'suspended', 'status_reason' => 'Cuti'])->assertJsonValidationErrors('suspended_until');
+    updateOther(['status' => 'suspended', 'status_reason' => 'Cuti', 'suspended_until' => now()->addDay()->format('Y-m-d\TH:i')])->assertOk();
+
+    expect(AccountStatus::blocks('suspended', $this->other->refresh()->suspended_until))->toBeTrue()
+        ->and(AccountStatus::blocks('suspended', now()->subMinute()))->toBeFalse();
+});
+
+it('sets a password only when it is confirmed, and never your own', function () {
+    updateOther(['password' => 'rahasia-sekali-9'])->assertJsonValidationErrors('password');
+    updateOther(['password' => 'rahasia-sekali-9', 'password_confirmation' => 'rahasia-sekali-9'])->assertOk();
+
+    expect(Hash::check('rahasia-sekali-9', $this->other->refresh()->password))->toBeTrue();
+
+    $this->actingAs($this->admin)->putJson('/lir-kit/users/'.$this->admin->id, [
+        'name' => 'Admin', 'email' => 'admin@contoh.co.id', 'password' => 'rahasia-sekali-9', 'password_confirmation' => 'rahasia-sekali-9',
+    ])->assertJsonValidationErrors('user');
+});
+
+it('keeps another person photo behind the users screen', function () {
+    Storage::fake('local');
+
+    $this->actingAs($this->admin)
+        ->postJson('/lir-kit/users/'.$this->other->id.'/avatar', ['avatar' => UploadedFile::fake()->image('foto.png')])
+        ->assertOk();
+
+    $path = $this->other->refresh()->avatar;
+    Storage::disk('local')->assertExists($path);
+
+    $this->actingAs($this->admin)->get('/lir-kit/users/'.$this->other->id.'/avatar')->assertOk();
+
+    $this->actingAs($this->admin)->deleteJson('/lir-kit/users/'.$this->other->id.'/avatar')->assertOk();
+    Storage::disk('local')->assertMissing($path);
+
+    Gate::define('lir-kit.manage', fn () => false);
+    $this->actingAs($this->admin)->get('/lir-kit/users/'.$this->other->id.'/avatar')->assertForbidden();
+});
+
+it('manages job titles and frees the people who held a removed one', function () {
+    $id = $this->actingAs($this->admin)->postJson('/lir-kit/positions', ['name' => 'Manajer', 'code' => 'MGR', 'level' => 1])
+        ->assertOk()->json('data.0.id');
+
+    $this->other->forceFill(['position_id' => Position::query()->value('id')])->save();
+
+    $this->actingAs($this->admin)->deleteJson("/lir-kit/positions/{$id}")->assertOk()->assertJsonPath('data', []);
+
+    expect($this->other->refresh()->position_id)->toBeNull();
+});
+
+it('stays as before while profiles are off', function () {
+    config(['lir-kit.profile.enabled' => false]);
+
+    updateOther(['status' => 'banned'])->assertJsonValidationErrors('status');
+
+    $this->actingAs($this->admin)->getJson('/lir-kit/users')->assertOk()
+        ->assertJsonPath('supports_profile', null)
+        ->assertJsonMissingPath('data.0.birthday');
+    $this->actingAs($this->admin)->getJson('/lir-kit/positions')->assertNotFound();
+});

@@ -19,7 +19,7 @@ class DefaultLoginHooks implements LoginHooks
 {
     public function canReceiveCode(Authenticatable $user): bool
     {
-        return ! method_exists($user, 'isActive') || (bool) $user->isActive();
+        return AccountStatus::allows($user);
     }
 
     public function sessionConflict(Authenticatable $user): ?array

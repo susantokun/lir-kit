@@ -119,15 +119,23 @@ Route::middleware(['web', HandleInertiaRequests::class])->group(function () {
         ->middleware(['auth', 'throttle:6,1'])->name('verification.send');
 
     Route::middleware('auth')->group(function () {
-        Route::get('dashboard', fn () => Inertia::render('dashboard'))->name('playground.dashboard');
+        // Like a new application: with companies on, the dashboard lives under "/{company}/".
+        Route::get('dashboard', function () {
+            $company = LirKit::companySlug(request()->user());
+
+            return $company === null ? Inertia::render('dashboard') : redirect("/{$company}/dashboard");
+        })->name('playground.dashboard');
+        Route::get('{company}/dashboard', fn () => Inertia::render('dashboard'))->middleware('lir.tenant');
         Route::get('reports', fn () => Inertia::render('reports'));
         Route::get('access/users', fn () => Inertia::render('access/users'));
         Route::get('access/roles', fn () => Inertia::render('access/roles'));
         Route::get('access/audit', fn () => Inertia::render('access/audit'));
         Route::redirect('settings', '/settings/site');
-        foreach (['site', 'design', 'integrations', 'login-method', 'mail', 'menu', 'license', 'companies', 'profile', 'security', 'appearance'] as $page) {
+        foreach (['site', 'design', 'integrations', 'login-method', 'mail', 'menu', 'license', 'companies', 'subscription', 'profile', 'security', 'appearance'] as $page) {
             Route::get('settings/'.$page, fn () => Inertia::render('settings/'.$page))->name('playground.settings.'.$page);
         }
+
+        Route::get('settings/companies/{slug}', fn () => Inertia::render('settings/company'));
 
         // Fortify's account endpoints, in a few lines: profile, password and a pretend authenticator (session only).
         // The profile photo: the app's own route (the kit only gives the picker). Served back through a route, kept off the public disk.

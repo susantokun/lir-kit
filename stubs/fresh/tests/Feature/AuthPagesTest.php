@@ -35,7 +35,7 @@ class AuthPagesTest extends TestCase
     {
         $this->get('/dashboard')->assertRedirect('/login');
         $this->actingAs(User::factory()->unverified()->create())->get('/dashboard')->assertRedirect('/email/verify');
-        $this->actingAs(User::factory()->create())->get('/dashboard')->assertOk();
+        $this->followingRedirects()->actingAs(User::factory()->create())->get('/dashboard')->assertOk();
     }
 
     public function test_a_person_can_sign_in_with_their_password(): void

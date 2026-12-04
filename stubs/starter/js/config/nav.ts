@@ -1,6 +1,7 @@
 import {
   BadgeCheckIcon,
   Building2Icon,
+  CalendarClockIcon,
   FileTextIcon,
   GlobeIcon,
   HistoryIcon,
@@ -23,6 +24,12 @@ import { t } from '@/lir-kit/adapters';
 
 /** Entries that cannot be hidden in the menu editor (same list as config/lir-kit.php 'menu_locked'). */
 setLockedKeys(['/dashboard', '/settings/menu', 'folder.pengaturan', 'folder.sistem']);
+
+/**
+ * Pages that belong to a company: with companies on they live under "/{company}/...", and the layout adds the slug of
+ * the one in use. Add your own pages here and register their routes under `Route::prefix('{company}')`.
+ */
+export const COMPANY_PAGES = ['/dashboard'];
 
 /** The permission a page needs to show in the menu (the same names as your Gate abilities). Pages not listed are open to everyone signed in. */
 const REQUIRES: Record<string, string> = {
@@ -72,7 +79,7 @@ export function buildNav(
 ): KitNavGroup[] {
   // Companies are off unless the server says they are on, also in the menu editor.
   const featureOn = (href: string) =>
-    href === '/settings/companies'
+    href === '/settings/companies' || href === '/settings/subscription'
       ? features?.tenants === true
       : features === undefined || FEATURE[href] === undefined || features[FEATURE[href]] !== false;
   const allowed = (href: string) =>
@@ -130,6 +137,7 @@ export function buildNav(
                 { href: '/settings/design', label: t('Desain'), icon: PaintbrushIcon },
                 { href: '/settings/integrations', label: t('Integrasi'), icon: PlugIcon },
                 { href: '/settings/license', label: t('License'), icon: BadgeCheckIcon },
+                { href: '/settings/subscription', label: t('Langganan'), icon: CalendarClockIcon },
               ],
             },
           ],

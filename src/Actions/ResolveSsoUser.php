@@ -2,6 +2,7 @@
 
 namespace Lir\Kit\Actions;
 
+use Lir\Kit\Support\AccountStatus;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -95,7 +96,7 @@ class ResolveSsoUser
     {
         $allowed = $this->hooks instanceof SsoHooks
             ? $this->hooks->canSignInWithSso($user)
-            : (! method_exists($user, 'isActive') || (bool) $user->isActive());
+            : AccountStatus::allows($user);
 
         if (! $allowed) {
             throw $this->refused($email, 'account not allowed');

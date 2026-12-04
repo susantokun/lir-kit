@@ -7,23 +7,23 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Lir\Kit\Contracts\LoginHooks;
 use Lir\Kit\Contracts\UserDirectory;
 use Lir\Kit\Models\Tenant;
+use Lir\Kit\Models\TenantInvitation;
+use Lir\Kit\Services\Subscription;
 use Lir\Kit\Services\SuperadminVisibility;
 use Lir\Kit\Services\Tenancy;
-use Lir\Kit\Services\UserInvitation;
-use Lir\Kit\Services\UsernameLogin;
+use Lir\Kit\Services\TenantInvitations;
 use Lir\Kit\Support\Licensing\LicenseState;
 use Lir\Kit\Support\UserPublicId;
 
 /**
- * Companies and their members. Whoever holds the settings ability manages all of them; otherwise owners and admins
- * manage their own. Nobody here can change another person's account (name, email, password): only memberships.
+ * Companies and their members. Only a superadmin opens and removes companies and sets their subscription. Whoever
+ * holds the settings ability manages all of them; otherwise owners and admins manage their own. People join by
+ * accepting an invitation. Nobody here can change another person's account: only memberships.
  */
 class TenantsController extends Controller
 {
@@ -33,6 +33,7 @@ class TenantsController extends Controller
         private UserPublicId $publicIds,
         private LoginHooks $hooks,
         private SuperadminVisibility $visibility,
+        private Subscription $subscription,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -40,17 +41,34 @@ class TenantsController extends Controller
         return response()->json($this->listing($request));
     }
 
-    public function store(Request $request): JsonResponse
+    public function show(Request $request, string $tenant): JsonResponse
+    {
+        $company = $this->find($request, $tenant);
+        $this->authorizeLevel($request, $company, [Tenant::OWNER, Tenant::ADMIN]);
+
+        return response()->json($this->detail($request, $company));
+    }
+
+    public function store(Request $request, LicenseState $license): JsonResponse
     {
         abort_unless($this->tenancy->canCreate($request->user()), 403);
         $data = $request->validate(['name' => ['required', 'string', 'max:120']]);
+        $this->tenancy->main();
 
-        DB::transaction(function () use ($request, $data) {
-            $tenant = Tenant::query()->create(['name' => trim($data['name'])]);
-            $this->tenancy->add($tenant, $request->user()->getAuthIdentifier(), Tenant::OWNER);
+        $max = $license->maxCompanies();
+
+        if ($max !== null && Tenant::query()->count() >= $max) {
+            $this->fail('name', __('Batas :count perusahaan dari license sudah tercapai.', ['count' => $max]));
+        }
+
+        $company = DB::transaction(function () use ($request, $data) {
+            $company = Tenant::query()->create(['name' => trim($data['name'])]);
+            $this->tenancy->add($company, $request->user()->getAuthIdentifier(), Tenant::OWNER);
+
+            return $company;
         });
 
-        $this->hooks->audit('tambah_perusahaan', $request->user(), null, ['name' => $data['name']]);
+        $this->hooks->audit('tambah_perusahaan', $request->user(), null, ['name' => $company->name]);
 
         return response()->json($this->listing($request), 201);
     }
@@ -66,18 +84,51 @@ class TenantsController extends Controller
 
         if ($active !== $company->is_active) {
             $this->authorizeLevel($request, $company, [Tenant::OWNER]);
+
+            if ($company->isMain()) {
+                $this->fail('is_active', __('Perusahaan utama tidak bisa dinonaktifkan atau dihapus.'));
+            }
         }
 
         $company->update(['name' => trim($data['name']), 'is_active' => $active]);
         $this->hooks->audit('ubah_perusahaan', $request->user(), $before, ['name' => $company->name, 'is_active' => $active]);
 
-        return response()->json($this->listing($request));
+        return response()->json($this->detail($request, $company));
+    }
+
+    /**
+     * Package, end date and user limit: set by the superadmin, empty meaning unlimited.
+     */
+    public function updateSubscription(Request $request, string $tenant): JsonResponse
+    {
+        $company = $this->find($request, $tenant);
+        abort_unless($this->tenancy->isSuperadmin($request->user()), 403);
+        $data = $request->validate([
+            'package' => ['sometimes', 'nullable', Rule::in(array_keys($this->subscription->packages()))],
+            'expires_at' => ['sometimes', 'nullable', 'date'],
+            'max_users' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:100000'],
+        ]);
+
+        $changes = array_intersect_key($data, array_flip(['package', 'max_users']));
+
+        if (array_key_exists('expires_at', $data)) {
+            $changes['subscription_expires_at'] = $data['expires_at'] === null ? null : now()->parse($data['expires_at'])->endOfDay();
+        }
+
+        $company->update($changes);
+        $this->hooks->audit('ubah_langganan_perusahaan', $request->user(), null, ['perusahaan' => $company->name] + $data);
+
+        return response()->json($this->detail($request, $company));
     }
 
     public function destroy(Request $request, string $tenant): JsonResponse
     {
         $company = $this->find($request, $tenant);
-        $this->authorizeLevel($request, $company, [Tenant::OWNER]);
+        abort_unless($this->tenancy->isSuperadmin($request->user()), 403);
+
+        if ($company->isMain()) {
+            $this->fail('tenant', __('Perusahaan utama tidak bisa dinonaktifkan atau dihapus.'));
+        }
 
         DB::transaction(function () use ($company) {
             $this->tenancy->members()->where('tenant_id', $company->getKey())->delete();
@@ -106,61 +157,51 @@ class TenantsController extends Controller
         return response()->json(['data' => $this->memberList($request, $company)]);
     }
 
-    public function addMember(Request $request, LicenseState $license, UserInvitation $invitation, UsernameLogin $logins, string $tenant): JsonResponse
+    /**
+     * Invites an address. The answer is the same whether or not it has an account, so nothing about people outside
+     * the company shows.
+     */
+    public function invite(Request $request, TenantInvitations $invitations, string $tenant): JsonResponse
     {
         $company = $this->find($request, $tenant);
         $this->authorizeLevel($request, $company, [Tenant::OWNER, Tenant::ADMIN]);
         $data = $request->validate([
             'email' => ['required', 'email', 'max:255'],
-            'name' => ['nullable', 'string', 'max:255'],
             'level' => ['required', Rule::in(Tenant::LEVELS)],
         ]);
         $this->guardOwnership($request, $company, $data['level']);
+        $email = mb_strtolower(trim($data['email']));
 
-        $user = $this->users->query()->where('email', $data['email'])->first();
+        $user = $this->users->query()->where('email', $email)->first();
 
-        if ($user !== null && $this->visibility->hidesUser($request->user(), $user->getKey())) {
-            $this->fail('email', __('Akun ini tidak bisa ditambahkan.'));
-        }
-
-        if ($user !== null && $this->tenancy->levelOf($user->getKey(), $company) !== null) {
+        if ($user !== null && $this->tenancy->levelOf($user->getKey(), $company) !== null && ! $this->visibility->hidesUser($request->user(), $user->getKey())) {
             $this->fail('email', __('Orang ini sudah menjadi anggota.'));
         }
 
-        $isNew = $user === null;
+        $pending = TenantInvitation::query()->where('tenant_id', $company->getKey())->where('email', '!=', $email)->where('expires_at', '>', now())->count();
+        $this->subscription->guardUserLimit($company, count($this->countedMembers($company)) + $pending);
 
-        if ($isNew) {
-            if (blank($data['name'] ?? null)) {
-                $this->fail('name', __('Isi nama untuk orang yang belum punya akun.'));
-            }
+        $invitations->send($company, $email, $data['level'], $request->user());
+        $this->hooks->audit('undang_anggota_perusahaan', $request->user(), null, ['perusahaan' => $company->name, 'email' => $email, 'level' => $data['level']]);
 
-            $license->guardUserQuota();
-            $attributes = ['name' => $data['name'], 'email' => $data['email'], 'password' => Hash::make(Str::random(40))];
+        return response()->json($this->detail($request, $company), 201);
+    }
 
-            if ($this->users->supportsStatus()) {
-                $attributes['status'] = 'active';
-            }
+    public function resendInvitation(Request $request, TenantInvitations $invitations, string $tenant, string $invitation): JsonResponse
+    {
+        [$company, $pending] = $this->invitation($request, $tenant, $invitation);
+        $invitations->send($company, $pending->email, $pending->level, $request->user());
 
-            if ($logins->enabled()) {
-                $attributes[$logins->column()] = $logins->suggest($data['email']);
-            }
+        return response()->json($this->detail($request, $company));
+    }
 
-            if ($this->publicIds->enabled()) {
-                $attributes[$this->publicIds->column()] = $this->publicIds->generate();
-            }
+    public function cancelInvitation(Request $request, string $tenant, string $invitation): JsonResponse
+    {
+        [$company, $pending] = $this->invitation($request, $tenant, $invitation);
+        $pending->delete();
+        $this->hooks->audit('batalkan_undangan_perusahaan', $request->user(), ['perusahaan' => $company->name, 'email' => $pending->email], null);
 
-            $user = $this->users->create($attributes);
-        }
-
-        $this->tenancy->add($company, $user->getKey(), $data['level']);
-
-        if ($isNew) {
-            $invitation->send($user, $request->user());
-        }
-
-        $this->hooks->audit('tambah_anggota_perusahaan', $request->user(), null, ['perusahaan' => $company->name, 'email' => $data['email'], 'level' => $data['level']]);
-
-        return response()->json(['data' => $this->memberList($request, $company)], 201);
+        return response()->json($this->detail($request, $company));
     }
 
     public function updateMember(Request $request, string $tenant, string $user): JsonResponse
@@ -196,6 +237,11 @@ class TenantsController extends Controller
             $this->guardLastOwner($company);
         }
 
+        // Everyone without a company is put back in the default one, so leaving it as the only one changes nothing.
+        if ($company->isMain() && $this->tenancy->members()->where('user_id', $key)->count() === 1 && config('lir-kit.tenants.join_main', true)) {
+            $this->fail('user', __('Ini satu-satunya perusahaan orang ini. Nonaktifkan akunnya di Pengguna bila tidak boleh masuk.'));
+        }
+
         $this->tenancy->remove($company, $key);
         $this->hooks->audit('hapus_anggota_perusahaan', $request->user(), ['perusahaan' => $company->name, 'level' => $current], null);
 
@@ -209,9 +255,14 @@ class TenantsController extends Controller
     {
         $company = Tenant::query()->where('ulid', $ulid)->first() ?? abort(404);
 
-        abort_unless($this->tenancy->managesAll($request->user()) || $this->tenancy->levelOf($request->user()->getAuthIdentifier(), $company) !== null, 404);
+        abort_unless($this->managesAll($request) || $this->tenancy->levelOf($request->user()->getAuthIdentifier(), $company) !== null, 404);
 
         return $company;
+    }
+
+    private function managesAll(Request $request): bool
+    {
+        return $this->tenancy->managesAll($request->user()) || $this->tenancy->isSuperadmin($request->user());
     }
 
     /**
@@ -221,7 +272,7 @@ class TenantsController extends Controller
      */
     private function authorizeLevel(Request $request, Tenant $company, array $levels): void
     {
-        if ($this->tenancy->managesAll($request->user())) {
+        if ($this->managesAll($request)) {
             return;
         }
 
@@ -248,6 +299,19 @@ class TenantsController extends Controller
     }
 
     /**
+     * @return array{0: Tenant, 1: TenantInvitation}
+     */
+    private function invitation(Request $request, string $tenant, string $invitation): array
+    {
+        $company = $this->find($request, $tenant);
+        $this->authorizeLevel($request, $company, [Tenant::OWNER, Tenant::ADMIN]);
+        $pending = TenantInvitation::query()->where('tenant_id', $company->getKey())->where('ulid', $invitation)->firstOrFail();
+        $this->guardOwnership($request, $company, $pending->level);
+
+        return [$company, $pending];
+    }
+
+    /**
      * @return array{0: string, 1: string} the member's primary key and level
      */
     private function member(Request $request, Tenant $company, string $publicId): array
@@ -256,6 +320,17 @@ class TenantsController extends Controller
         abort_if($this->visibility->hidesUser($request->user(), $key), 404);
 
         return [$key, $this->tenancy->levelOf($key, $company) ?? abort(404)];
+    }
+
+    /**
+     * Members that take a seat of the company's user limit: all but superadmins, the publisher's own accounts.
+     *
+     * @return list<string>
+     */
+    private function countedMembers(Tenant $company): array
+    {
+        return $this->tenancy->members()->where('tenant_id', $company->getKey())->pluck('user_id')
+            ->reject(fn ($id) => $this->visibility->holdsSuperadmin($id))->values()->all();
     }
 
     /**
@@ -283,27 +358,79 @@ class TenantsController extends Controller
     }
 
     /**
+     * Everything the page of one company shows.
+     *
+     * @return array<string, mixed>
+     */
+    private function detail(Request $request, Tenant $company): array
+    {
+        $superadmin = $this->tenancy->isSuperadmin($request->user());
+
+        return [
+            'company' => $this->summary($request, $company),
+            'members' => $this->memberList($request, $company),
+            'invitations' => TenantInvitation::query()->where('tenant_id', $company->getKey())->orderBy('email')->get()
+                ->map(fn (TenantInvitation $i) => [
+                    'id' => $i->ulid,
+                    'email' => $i->email,
+                    'level' => $i->level,
+                    'expires_at' => $i->expires_at->toIso8601String(),
+                    'expired' => $i->isExpired(),
+                ])->all(),
+            'subscription' => [
+                'package' => $company->package,
+                'expires_at' => $company->subscription_expires_at?->toDateString(),
+                'max_users' => $company->max_users,
+                'status' => $this->subscription->status($company),
+                'days_left' => $this->subscription->daysLeft($company),
+            ],
+            // The choices are only for whoever may change them.
+            'packages' => $superadmin
+                ? collect($this->subscription->packages())->map(fn (array $p, string $code) => ['code' => $code, 'name' => $p['name']])->values()->all()
+                : [],
+            'can_subscribe' => $superadmin,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function summary(Request $request, Tenant $company, ?int $members = null, ?string $level = null): array
+    {
+        $superadmin = $this->tenancy->isSuperadmin($request->user());
+        $all = $this->managesAll($request);
+        $level ??= $this->tenancy->levelOf($request->user()->getAuthIdentifier(), $company);
+
+        return [
+            'id' => $company->ulid,
+            'name' => $company->name,
+            'slug' => $company->slug,
+            'is_active' => $company->is_active,
+            'is_main' => $company->isMain(),
+            'level' => $level,
+            'members_count' => $members ?? $this->tenancy->members()->where('tenant_id', $company->getKey())->count(),
+            'can_manage' => $all || in_array($level, [Tenant::OWNER, Tenant::ADMIN], true),
+            'can_own' => $all || $level === Tenant::OWNER,
+            'can_delete' => $superadmin && ! $company->isMain(),
+        ];
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function listing(Request $request): array
     {
         $user = $request->user();
-        $all = $this->tenancy->managesAll($user);
+        $current = $this->tenancy->current($user);
+        $all = $this->managesAll($request);
         $levels = $this->tenancy->members()->where('user_id', (string) $user->getAuthIdentifier())->pluck('level', 'tenant_id');
         $counts = $this->tenancy->members()->selectRaw('tenant_id, count(*) as total')->groupBy('tenant_id')->pluck('total', 'tenant_id');
 
         return [
             'data' => Tenant::query()->when(! $all, fn ($query) => $query->whereIn('id', $levels->keys()))->orderBy('name')->get()
-                ->map(fn (Tenant $company) => [
-                    'id' => $company->ulid,
-                    'name' => $company->name,
-                    'is_active' => $company->is_active,
-                    'level' => $levels[$company->id] ?? null,
-                    'members_count' => (int) ($counts[$company->id] ?? 0),
-                    'can_manage' => $all || in_array($levels[$company->id] ?? null, [Tenant::OWNER, Tenant::ADMIN], true),
-                    'can_own' => $all || ($levels[$company->id] ?? null) === Tenant::OWNER,
-                ])->values()->all(),
-            'current' => $this->tenancy->current($user)?->ulid,
+                ->map(fn (Tenant $company) => $this->summary($request, $company, (int) ($counts[$company->id] ?? 0), $levels[$company->id] ?? null))
+                ->values()->all(),
+            'current' => $current?->ulid,
             'can_create' => $this->tenancy->canCreate($user),
         ];
     }

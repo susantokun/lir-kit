@@ -4,6 +4,8 @@ namespace Lir\Kit\Console;
 
 use Illuminate\Console\Command;
 use Illuminate\Filesystem\Filesystem;
+use Illuminate\Support\Facades\Schema;
+use Throwable;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Process;
 use Lir\Kit\Features;
@@ -48,7 +50,7 @@ class InstallCommand extends Command
         '*' => [
             'pages/auth/login.tsx', 'pages/auth/forgot-password.tsx', 'pages/auth/reset-password.tsx',
             'pages/auth/two-factor-challenge.tsx', 'pages/auth/verify-email.tsx', 'pages/auth/confirm-password.tsx',
-            'pages/settings/companies.tsx', 'pages/settings/profile.tsx', 'pages/settings/security.tsx', 'pages/settings/appearance.tsx',
+            'pages/settings/companies.tsx', 'pages/settings/company.tsx', 'pages/settings/subscription.tsx', 'pages/settings/profile.tsx', 'pages/settings/security.tsx', 'pages/settings/appearance.tsx',
             'layouts/app-layout.tsx', 'layouts/settings-page.tsx', 'config/brand.ts', 'config/nav.ts', 'config/account.ts',
         ],
         Features::OTP => ['pages/settings/login-method.tsx'],
@@ -185,6 +187,7 @@ class InstallCommand extends Command
         }
 
         $files->put(config_path('lir-kit.php'), FreshSetup::kitConfig($files->get(config_path('lir-kit.php')), str_contains(",{$only},", ',access,')));
+        $this->renameKitTables();
         $nav = resource_path('js/config/nav.ts');
         $files->put($nav, FreshSetup::navigation($files->get($nav)));
         // Last, because it loads routes/lir-kit-pages.php that the step above publishes.
@@ -212,6 +215,22 @@ class InstallCommand extends Command
         ]));
 
         return self::SUCCESS;
+    }
+
+    /**
+     * A new application usually migrated once before the config said "no prefix": give those tables their plain names.
+     */
+    private function renameKitTables(): void
+    {
+        try {
+            foreach (FreshSetup::tableRenames() as $old => $new) {
+                if (Schema::hasTable($old) && ! Schema::hasTable($new)) {
+                    Schema::rename($old, $new);
+                }
+            }
+        } catch (Throwable $e) {
+            $this->components->warn("Nama tabel kit belum diganti ({$e->getMessage()}). Jalankan: php artisan migrate:fresh");
+        }
     }
 
     private function writeFreshFiles(Filesystem $files, string $base): bool

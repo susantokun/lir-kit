@@ -1,5 +1,6 @@
 import {
   BadgeCheckIcon,
+  BriefcaseIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
   HistoryIcon,
@@ -64,6 +65,19 @@ import { TONES } from '../tones';
 import { NoticeDialog } from '../shell/notice-dialog';
 import { UserAvatar } from '../shell/user-menu';
 import { cn } from '@/lib/utils';
+import { PositionsDrawer } from './positions-drawer';
+import {
+  AvatarField,
+  EMPTY_PROFILE,
+  ProfileFields,
+  StatusFields,
+  profileBody,
+  statusName,
+  type PositionRef,
+  type ProfileSupport,
+  type ProfileValues,
+  type UserStatus,
+} from './user-profile-fields';
 
 type RoleRef = { id: number | string; key: string; name: string };
 type UserRow = {
@@ -76,8 +90,17 @@ type UserRow = {
   phone?: string | null;
   last_login_at?: string | null;
   online?: boolean;
-  status: 'active' | 'inactive' | null;
+  status: UserStatus | null;
   roles: RoleRef[];
+  /** Sent only when the application keeps fuller profiles. */
+  email_verified?: boolean;
+  avatar?: string | null;
+  birthday?: string | null;
+  gender?: string | null;
+  position?: { id: string; name: string } | null;
+  biodata?: string | null;
+  status_reason?: string | null;
+  suspended_until?: string | null;
 };
 type Listing = {
   data: UserRow[];
@@ -88,6 +111,9 @@ type Listing = {
   supports_phone?: boolean;
   supports_activity?: boolean;
   supports_verification?: boolean;
+  supports_profile?: ProfileSupport | null;
+  statuses?: UserStatus[];
+  positions?: PositionRef[];
   stats: { total: number; active: number | null; inactive: number | null };
 };
 /** Which part of a person the dialog changes: everything (adding), the profile, or the roles. */
@@ -99,11 +125,12 @@ type Form = {
   email: string;
   username: string;
   phone: string;
-  status: 'active' | 'inactive';
+  status: UserStatus;
   roles: (number | string)[];
   send_invitation: boolean;
   email_verified: boolean;
-};
+  avatar: string | null;
+} & ProfileValues;
 
 /** Soft colours for the initials, picked by name so a person keeps theirs. */
 const AVATAR_TINTS = [
@@ -157,6 +184,8 @@ const EMPTY: Form = {
   roles: [],
   send_invitation: true,
   email_verified: true,
+  avatar: null,
+  ...EMPTY_PROFILE,
 };
 
 /**
@@ -167,7 +196,8 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
   const [search, setSearch] = useState('');
   const [debounced, setDebounced] = useState('');
   const [role, setRole] = useState('');
-  const [status, setStatusFilter] = useState<'' | 'active' | 'inactive'>('');
+  const [status, setStatusFilter] = useState<'' | UserStatus>('');
+  const [positionsOpen, setPositionsOpen] = useState(false);
   const [page, setPage] = useState(1);
   const [listing, setListing] = useState<Listing | null>(null);
   const [loading, setLoading] = useState(true);
@@ -241,7 +271,16 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
             status: user.status ?? 'active',
             roles: user.roles.map((r) => r.id),
             send_invitation: false,
-            email_verified: false,
+            email_verified: user.email_verified ?? false,
+            avatar: user.avatar ?? null,
+            password: '',
+            password_confirmation: '',
+            birthday: user.birthday ?? '',
+            gender: user.gender ?? '',
+            position: user.position?.id ?? '',
+            biodata: user.biodata ?? '',
+            status_reason: user.status_reason ?? '',
+            suspended_until: user.suspended_until ?? '',
           }
         : { ...EMPTY },
     );
@@ -255,6 +294,8 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
     setSaving(true);
     setErrors({});
 
+    const support = form.part === 'roles' ? null : listing?.supports_profile;
+
     try {
       const body = {
         name: form.name,
@@ -264,14 +305,13 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
         ...(listing?.supports_username && form.username ? { username: form.username } : {}),
         // Sent even when empty, so a number can be removed.
         ...(listing?.supports_phone ? { phone: form.phone.trim() || null } : {}),
-        ...(form.id
-          ? listing?.supports_status
-            ? { status: form.status }
-            : {}
-          : {
-              send_invitation: form.send_invitation,
-              ...(listing?.supports_verification ? { email_verified: form.email_verified } : {}),
-            }),
+        // With fuller profiles, changing only the roles leaves the status (and its reason) alone.
+        ...(listing?.supports_status && (listing.supports_profile ? form.part !== 'roles' : !!form.id)
+          ? { status: form.status }
+          : {}),
+        ...(form.id ? {} : { send_invitation: form.send_invitation }),
+        ...(listing?.supports_verification && (!form.id || support) ? { email_verified: form.email_verified } : {}),
+        ...(support ? profileBody(form, support, form.status) : {}),
       };
       await api(form.id ? `/users/${form.id}` : '/users', {
         method: form.id ? 'PUT' : 'POST',
@@ -387,9 +427,21 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
     }
   };
 
+  /** Switching someone off asks for a reason when one is kept, so it goes through the form. */
+  const deactivate = (user: UserRow) => {
+    if (!listing?.supports_profile?.status_reason) {
+      setDeactivating(user);
+
+      return;
+    }
+
+    edit(user, 'profile');
+    setForm((current) => current && { ...current, status: 'inactive', status_reason: '' });
+  };
+
   const filtered = search !== '' || role !== '' || status !== '';
 
-  const showOnly = (value: '' | 'active' | 'inactive') => {
+  const showOnly = (value: '' | UserStatus) => {
     setStatusFilter(value);
     setPage(1);
   };
@@ -442,6 +494,12 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
       )}
 
       <PageActions>
+        {listing?.supports_profile?.position && (
+          <Button variant="outline" onClick={() => setPositionsOpen(true)}>
+            <BriefcaseIcon data-icon="inline-start" />
+            {t('Jabatan')}
+          </Button>
+        )}
         <Button onClick={() => edit(null)}>
           <PlusIcon data-icon="inline-start" />
           {t('Tambah pengguna')}
@@ -478,11 +536,14 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
                 ariaLabel={t('Filter status')}
                 className="w-full sm:w-40"
                 value={status}
-                onChange={(v) => showOnly(v as '' | 'active' | 'inactive')}
+                onChange={(v) => showOnly(v as '' | UserStatus)}
                 options={[
                   { value: '', label: t('Semua status') },
                   { value: 'active', label: t('Aktif') },
                   { value: 'inactive', label: t('Nonaktif') },
+                  ...(listing.statuses ?? [])
+                    .filter((s) => s === 'suspended' || s === 'banned')
+                    .map((s) => ({ value: s, label: statusName(s) })),
                 ]}
               />
             )}
@@ -548,6 +609,7 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
                           {user.username && (
                             <span className="truncate text-xs text-muted-foreground">
                               @{user.username}
+                              {user.position && ` · ${user.position.name}`}
                             </span>
                           )}
                           <span className="truncate text-xs text-muted-foreground md:hidden">
@@ -584,10 +646,15 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
                       <TableCell>
                         <Badge
                           variant="outline"
-                          className={user.status === 'inactive' ? TONES.warning : TONES.success}
+                          className={user.status && user.status !== 'active' ? TONES.warning : TONES.success}
+                          title={user.status_reason ?? undefined}
                         >
                           <span className="size-1.5 rounded-full bg-current" />
-                          {user.status === 'inactive' ? t('Nonaktif') : t('Aktif')}
+                          {user.status === 'suspended' || user.status === 'banned'
+                            ? statusName(user.status)
+                            : user.status === 'inactive'
+                              ? t('Nonaktif')
+                              : t('Aktif')}
                         </Badge>
                       </TableCell>
                     )}
@@ -631,7 +698,7 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
                                 </DropdownMenuItem>
                                 <DropdownMenuSeparator />
                                 {listing.supports_status &&
-                                  (user.status === 'inactive' ? (
+                                  (user.status && user.status !== 'active' ? (
                                     <DropdownMenuItem onClick={() => setReactivating(user)}>
                                       <UserCheckIcon className="text-muted-foreground" />
                                       {t('Aktifkan kembali')}
@@ -639,7 +706,7 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
                                   ) : (
                                     <DropdownMenuItem
                                       variant="destructive"
-                                      onClick={() => setDeactivating(user)}
+                                      onClick={() => deactivate(user)}
                                     >
                                       <UserRoundXIcon />
                                       {t('Nonaktifkan')}
@@ -730,10 +797,25 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
         submitLabel={form?.id ? t('Simpan') : t('Tambah')}
         busy={saving}
         onSubmit={save}
+        wide={!!listing?.supports_profile}
       >
         {form && (
           <>
             {error('user') && <FieldError>{error('user')}</FieldError>}
+            {form.part !== 'roles' && form.id && listing?.supports_profile?.avatar && (
+              <AvatarField
+                userId={form.id}
+                name={form.name}
+                avatar={form.avatar}
+                onChanged={() =>
+                  void api<Listing>(`/users?page=${page}`).then((next) => {
+                    const avatar = next.data.find((u) => u.id === form.id)?.avatar ?? null;
+                    setForm((current) => current && { ...current, avatar });
+                    void load();
+                  })
+                }
+              />
+            )}
             {form.part !== 'roles' && (
               <div className="grid items-start gap-4 sm:grid-cols-2">
                 <Field data-invalid={!!error('name')}>
@@ -792,9 +874,34 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
                     {error('phone') && <FieldError>{error('phone')}</FieldError>}
                   </Field>
                 )}
+                {listing?.supports_profile && (
+                  <>
+                    <ProfileFields
+                      values={form}
+                      support={listing.supports_profile}
+                      positions={listing.positions ?? []}
+                      editing={!!form.id}
+                      isSelf={form.id === currentUserId}
+                      errors={errors}
+                      onChange={(values) => setForm({ ...form, ...values })}
+                    />
+                    {listing.supports_status && (
+                      <StatusFields
+                        status={form.status}
+                        statuses={listing.statuses ?? []}
+                        onStatus={(status) => setForm({ ...form, status })}
+                        values={form}
+                        support={listing.supports_profile}
+                        errors={errors}
+                        disabled={form.id === currentUserId}
+                        onChange={(values) => setForm({ ...form, ...values })}
+                      />
+                    )}
+                  </>
+                )}
               </div>
             )}
-            {form.part !== 'profile' && (
+            {(form.part !== 'profile' || !!listing?.supports_profile) && (
             <Field data-invalid={!!error('roles')}>
               <FieldLabel>{t('Peran')}</FieldLabel>
               <div className="flex flex-col gap-2 rounded-lg border p-3">
@@ -818,7 +925,7 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
               {error('roles') && <FieldError>{error('roles')}</FieldError>}
             </Field>
             )}
-            {!form.id && listing?.supports_verification && (
+            {form.part !== 'roles' && listing?.supports_verification && (!form.id || listing.supports_profile) && (
               <div className="flex items-center gap-1">
                 <label className="flex items-center gap-2 text-sm">
                   <Checkbox
@@ -826,7 +933,7 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
                     onCheckedChange={(on) => setForm({ ...form, email_verified: !!on })}
                   />
                   <BadgeCheckIcon className="size-4 text-muted-foreground" />
-                  {t('Email langsung terverifikasi')}
+                  {form.id ? t('Email terverifikasi') : t('Email langsung terverifikasi')}
                 </label>
                 <HelpTip>
                   {t('Hilangkan centang bila orangnya harus membuktikan sendiri bahwa email itu miliknya.')}
@@ -846,6 +953,8 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
           </>
         )}
       </FormDrawer>
+
+      <PositionsDrawer open={positionsOpen} onClose={() => setPositionsOpen(false)} onChanged={() => void load()} />
 
       <FormDialog
         open={resetting !== null}

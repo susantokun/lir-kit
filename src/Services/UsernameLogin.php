@@ -2,6 +2,7 @@
 
 namespace Lir\Kit\Services;
 
+use Lir\Kit\Support\AccountStatus;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Hash;
@@ -134,7 +135,7 @@ class UsernameLogin
         $hash = (string) ($user?->getAttribute('password') ?: $this->decoy());
         $matches = Hash::check($password, $hash);
 
-        if ($user === null || ! $matches || (method_exists($user, 'isActive') && ! $user->isActive())) {
+        if ($user === null || ! $matches || ! AccountStatus::allows($user)) {
             return null;
         }
 

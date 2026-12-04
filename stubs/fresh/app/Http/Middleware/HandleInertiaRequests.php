@@ -30,6 +30,7 @@ class HandleInertiaRequests extends Middleware
             'menuPermissions' => fn () => LirKit::permissions($user),
             'features' => fn () => LirKit::features(),
             'tenancy' => fn () => LirKit::tenancy($user),
+            'subscription' => fn () => $user ? LirKit::subscription() : null,
             'site' => fn () => LirKit::site(),
             'license' => fn () => LirKit::license(),
             'lirLocale' => fn () => LirKit::locale(),

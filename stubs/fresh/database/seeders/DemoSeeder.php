@@ -38,7 +38,7 @@ class DemoSeeder extends Seeder
     }
 
     /**
-     * One sample company with the demo accounts in it, when companies are on.
+     * The default company (MAIN) with the demo accounts in it, when companies are on.
      */
     private function company(): void
     {
@@ -47,7 +47,7 @@ class DemoSeeder extends Seeder
         }
 
         $tenancy = app(Tenancy::class);
-        $company = Tenant::query()->firstOrCreate(['name' => 'Perusahaan Contoh']);
+        $company = $tenancy->main();
 
         foreach ([self::EMAIL => Tenant::OWNER, 'admin@example.com' => Tenant::ADMIN, 'member@example.com' => Tenant::MEMBER] as $email => $level) {
             $user = User::query()->where('email', $email)->first();

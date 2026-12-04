@@ -20,14 +20,19 @@ use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use Lir\Kit\Contracts\LoginHooks;
 use Lir\Kit\Contracts\UserDirectory;
+use Lir\Kit\Models\Position;
 use Lir\Kit\Models\Role;
+use Lir\Kit\Models\Tenant;
 use Lir\Kit\Services\Access;
 use Lir\Kit\Services\SessionTracker;
+use Lir\Kit\Services\Subscription;
 use Lir\Kit\Services\SuperadminVisibility;
 use Lir\Kit\Services\Tenancy;
 use Lir\Kit\Services\UserInvitation;
 use Lir\Kit\Services\UsernameLogin;
 use Lir\Kit\Services\UserPhone;
+use Lir\Kit\Services\UserProfile;
+use Lir\Kit\Support\AccountStatus;
 use Lir\Kit\Support\Licensing\LicenseState;
 use Lir\Kit\Support\RolePublicId;
 use Lir\Kit\Support\UserPublicId;
@@ -52,6 +57,7 @@ class UsersController extends Controller
         private SessionTracker $sessions,
         private UserPublicId $publicIds,
         private RolePublicId $rolePublicIds,
+        private UserProfile $profile,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -81,7 +87,7 @@ class UsersController extends Controller
             $query->whereIn($query->getModel()->getKeyName(), $holders);
         }
 
-        if ($this->users->supportsStatus() && in_array($request->query('status'), ['active', 'inactive'], true)) {
+        if ($this->users->supportsStatus() && in_array($request->query('status'), $this->profile->statuses(), true)) {
             $query->where('status', $request->query('status'));
         }
 
@@ -97,6 +103,11 @@ class UsersController extends Controller
             'supports_status' => $this->users->supportsStatus(),
             'supports_verification' => $this->supportsVerification(),
             'stats' => $this->stats(),
+            'supports_profile' => $this->profile->enabled() ? $this->profile->supports() : null,
+            'statuses' => $this->users->supportsStatus() ? $this->profile->statuses() : [],
+            'positions' => $this->profile->has('position_id')
+                ? Position::query()->orderBy('name')->get()->map(fn (Position $p) => ['id' => $p->ulid, 'name' => $p->name, 'is_active' => $p->is_active])->all()
+                : [],
         ]);
     }
 
@@ -117,7 +128,8 @@ class UsersController extends Controller
         return [
             'total' => $total,
             'active' => $this->visible()->where('status', 'active')->count(),
-            'inactive' => $this->visible()->where('status', 'inactive')->count(),
+            // Everything that is not active: switched off, suspended or banned.
+            'inactive' => $this->visible()->whereIn('status', array_values(array_diff($this->profile->statuses(), [AccountStatus::ACTIVE])))->count(),
         ];
     }
 
@@ -133,15 +145,18 @@ class UsersController extends Controller
             'roles.*' => [$this->rolePublicIds->enabled() ? 'string' : 'integer'],
             'send_invitation' => ['boolean'],
             'email_verified' => ['boolean'],
-        ] + $this->usernameRules() + $this->phoneRules(), $this->fieldMessages());
+        ] + $this->usernameRules() + $this->phoneRules() + $this->accountRules($request), $this->fieldMessages());
         $roleIds = $this->validRoleIds($data['roles'] ?? []);
         $this->license->guardUserQuota();
+        $company = $this->companyFor($request);
 
-        $attributes = ['name' => $data['name'], 'email' => $data['email'], 'password' => Hash::make(Str::random(40))];
+        $attributes = ['name' => $data['name'], 'email' => $data['email'], 'password' => Hash::make($data['password'] ?? Str::random(40))];
 
         if ($this->users->supportsStatus()) {
-            $attributes['status'] = 'active';
+            $attributes['status'] = $data['status'] ?? 'active';
         }
+
+        $attributes += $this->profile->attributes($data);
 
         if ($this->logins->enabled()) {
             $attributes[$this->logins->column()] = $data['username'] ?? $this->logins->suggest($data['email']);
@@ -161,9 +176,13 @@ class UsersController extends Controller
             $attributes['email_verified_at'] = now();
         }
 
-        $user = DB::transaction(function () use ($attributes, $roleIds) {
+        $user = DB::transaction(function () use ($attributes, $roleIds, $company) {
             $user = $this->users->create($attributes);
             $this->access->syncRoles($user->getKey(), $roleIds);
+
+            if ($company !== null) {
+                app(Tenancy::class)->add($company, $user->getKey(), Tenant::MEMBER);
+            }
 
             return $user;
         });
@@ -191,22 +210,28 @@ class UsersController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique($this->users->table(), 'email')->ignore($user->getKey(), $user->getKeyName())],
-            'status' => ['nullable', Rule::in(['active', 'inactive'])],
             'roles' => ['array'],
             'roles.*' => [$this->rolePublicIds->enabled() ? 'string' : 'integer'],
-        ] + $this->usernameRules($user) + $this->phoneRules(), $this->fieldMessages());
+            'email_verified' => ['sometimes', 'boolean'],
+        ] + $this->usernameRules($user) + $this->phoneRules() + $this->accountRules($request, $user), $this->fieldMessages());
         $roleIds = $this->keepingHiddenRoles($user, $this->validRoleIds($data['roles'] ?? []));
         $isSelf = (string) $user->getKey() === (string) $request->user()?->getAuthIdentifier();
 
-        if ($isSelf && ($data['status'] ?? 'active') === 'inactive') {
+        $leaving = ($data['status'] ?? 'active') !== 'active';
+
+        if ($isSelf && $leaving) {
             $this->fail(__('Anda tidak bisa menonaktifkan akun Anda sendiri.'));
         }
 
-        if ($this->users->supportsStatus() && ($data['status'] ?? null) === 'active' && $user->getAttribute('status') === 'inactive') {
+        if (filled($data['password'] ?? null)) {
+            $this->guardPassword($request, $user, $isSelf);
+        }
+
+        if ($this->users->supportsStatus() && ($data['status'] ?? null) === 'active' && ! in_array($user->getAttribute('status'), [null, 'active'], true)) {
             $this->license->guardUserQuota();
         }
 
-        $this->guardLastSuperadmin($user, $roleIds, ($data['status'] ?? 'active') === 'inactive');
+        $this->guardLastSuperadmin($user, $roleIds, $leaving);
 
         $before = ['name' => $user->getAttribute('name'), 'email' => $user->getAttribute('email'), 'roles' => $this->access->rolesOf($user->getKey())->pluck('id')->all()];
 
@@ -225,10 +250,25 @@ class UsersController extends Controller
             $attributes['status'] = $data['status'];
         }
 
+        $attributes += $this->profile->attributes($data);
+
+        if (array_key_exists('email_verified', $data) && $this->supportsVerification()) {
+            $attributes['email_verified_at'] = $data['email_verified'] ? ($user->getAttribute('email_verified_at') ?? now()) : null;
+        }
+
+        if (filled($data['password'] ?? null)) {
+            $attributes += $this->passwordAttributes($user, $data['password']);
+        }
+
         DB::transaction(function () use ($user, $attributes, $roleIds) {
             $this->users->update($user, $attributes);
             $this->access->syncRoles($user->getKey(), $roleIds);
         });
+
+        // Someone who may no longer sign in, or whose password was replaced, is signed out everywhere.
+        if (($this->profile->enabled() && $leaving) || filled($data['password'] ?? null)) {
+            $this->sessions->endAll($user->getKey());
+        }
 
         $this->hooks->audit('ubah_pengguna', $request->user(), $before, ['name' => $data['name'], 'email' => $data['email'], 'status' => $data['status'] ?? null, 'roles' => $roleIds]);
 
@@ -248,6 +288,7 @@ class UsersController extends Controller
 
         DB::transaction(function () use ($user) {
             $this->access->syncRoles($user->getKey(), []);
+            $this->profile->forgetAvatar($user);
 
             if (Tenancy::enabled()) {
                 app(Tenancy::class)->forgetUser($user->getKey());
@@ -283,27 +324,75 @@ class UsersController extends Controller
         Gate::authorize(Access::usersAbility());
         $user = $this->find($id);
 
-        if ((string) $user->getKey() === (string) $request->user()?->getAuthIdentifier()) {
+        $this->guardPassword($request, $user, (string) $user->getKey() === (string) $request->user()?->getAuthIdentifier());
+
+        $data = $request->validate(['password' => ['required', 'string', Password::defaults()]]);
+
+        $this->users->update($user, $this->passwordAttributes($user, $data['password']));
+        $this->sessions->endAll($user->getKey());
+        $this->hooks->audit('reset_kata_sandi_pengguna', $request->user(), null, ['email' => $user->getAttribute('email')]);
+
+        return response()->json(['ok' => true]);
+    }
+
+    /**
+     * A person added here joins the company the administrator is working in, within its user limit.
+     */
+    private function companyFor(Request $request): ?Tenant
+    {
+        if (! Tenancy::enabled()) {
+            return null;
+        }
+
+        $tenancy = app(Tenancy::class);
+        $company = $tenancy->current($request->user()) ?? $tenancy->main();
+        $members = $tenancy->members()->where('tenant_id', $company->getKey())->pluck('user_id')
+            ->reject(fn ($id) => $this->visibility->holdsSuperadmin($id))->count();
+        app(Subscription::class)->guardUserLimit($company, $members);
+
+        return $company;
+    }
+
+    private function guardPassword(Request $request, Model $user, bool $isSelf): void
+    {
+        if ($isSelf) {
             $this->fail(__('Gunakan halaman Profil untuk mengubah kata sandi Anda sendiri.'));
         }
 
         if ($this->visibility->holdsSuperadmin($user->getKey()) && ! $this->visibility->isSuperadmin($request->user())) {
             $this->fail(__('Hanya Superadmin yang bisa mengatur ulang kata sandi Superadmin.'));
         }
+    }
 
-        $data = $request->validate(['password' => ['required', 'string', Password::defaults()]]);
-        $attributes = ['password' => Hash::make($data['password'])];
+    /**
+     * @return array<string, string>
+     */
+    private function passwordAttributes(Model $user, string $password): array
+    {
+        $attributes = ['password' => Hash::make($password)];
 
         // A new "remember me" token, so a remembered browser cannot walk back in.
         if ($user instanceof Authenticatable && array_key_exists($user->getRememberTokenName(), $user->getAttributes())) {
             $attributes[$user->getRememberTokenName()] = Str::random(60);
         }
 
-        $this->users->update($user, $attributes);
-        $this->sessions->endAll($user->getKey());
-        $this->hooks->audit('reset_kata_sandi_pengguna', $request->user(), null, ['email' => $user->getAttribute('email')]);
+        return $attributes;
+    }
 
-        return response()->json(['ok' => true]);
+    /**
+     * Rules of the status, the optional password and the profile fields.
+     *
+     * @return array<string, list<mixed>>
+     */
+    private function accountRules(Request $request, ?Model $user = null): array
+    {
+        $rules = ['status' => ['nullable', Rule::in($this->profile->statuses())]] + $this->profile->rules($request->all(), $user);
+
+        if ($this->profile->enabled()) {
+            $rules['password'] = ['sometimes', 'nullable', 'string', 'confirmed', Password::defaults()];
+        }
+
+        return $rules;
     }
 
     private function supportsVerification(): bool
@@ -437,6 +526,7 @@ class UsersController extends Controller
         $withStatus = $this->users->supportsStatus();
         $suggestions = $withUsername ? $this->suggestions($users) : [];
         $activity = $this->sessions->activity($ids) ?? [];
+        $positions = $this->profile->has('position_id') ? Position::query()->get()->keyBy('id')->all() : [];
 
         return $users->map(fn (Model $user) => [
             'id' => $this->publicIds->of($user),
@@ -451,7 +541,25 @@ class UsersController extends Controller
             'roles' => collect($pivot->get((string) $user->getKey(), []))
                 ->map(fn ($row) => $roles->get($row->role_id))->filter()
                 ->map(fn (Role $r) => $this->roleSummary($r))->values()->all(),
-        ])->values()->all();
+        ] + $this->profileOf($user, $positions))->values()->all();
+    }
+
+    /**
+     * @param  array<int|string, Position>  $positions
+     * @return array<string, mixed>
+     */
+    private function profileOf(Model $user, array $positions): array
+    {
+        if (! $this->profile->enabled()) {
+            return [];
+        }
+
+        $path = $this->profile->avatarPath($user);
+
+        return [
+            'email_verified' => $user->getAttribute('email_verified_at') !== null,
+            'avatar' => $path === null ? null : route('lir-kit.users.avatar.show', $this->publicIds->of($user), false).'?v='.md5($path),
+        ] + $this->profile->present($user, $positions);
     }
 
     /**

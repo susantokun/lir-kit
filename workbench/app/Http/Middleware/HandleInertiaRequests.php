@@ -33,6 +33,7 @@ class HandleInertiaRequests extends Middleware
             // Which parts of the kit are on (config 'lir-kit.features'); the menu leaves out the pages of the ones that are off.
             'features' => fn () => LirKit::features(),
             'tenancy' => fn () => LirKit::tenancy($request->user()),
+            'subscription' => fn () => $request->user() ? LirKit::subscription() : null,
             'status' => fn () => $request->session()->get('status'),
             // The saved sidebar arrangement, shared with every page (see README, "Pakai editor menu").
             'twoFactor' => fn () => ['enabled' => (bool) $request->session()->get('demo_2fa') && $request->session()->get('demo_2fa_confirmed'), 'pending' => (bool) $request->session()->get('demo_2fa') && ! $request->session()->get('demo_2fa_confirmed')],

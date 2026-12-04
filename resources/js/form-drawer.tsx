@@ -24,6 +24,7 @@ export function FormDrawer({
   onSubmit,
   submitLabel = t('Simpan'),
   busy = false,
+  wide = false,
 }: {
   open: boolean;
   onClose: () => void;
@@ -33,6 +34,8 @@ export function FormDrawer({
   onSubmit: () => void | Promise<unknown>;
   submitLabel?: string;
   busy?: boolean;
+  /** Room for two columns of fields. */
+  wide?: boolean;
 }) {
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -41,7 +44,7 @@ export function FormDrawer({
 
   return (
     <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
-      <SheetContent className="w-full data-[side=right]:sm:max-w-lg">
+      <SheetContent className={wide ? 'w-full data-[side=right]:sm:max-w-2xl' : 'w-full data-[side=right]:sm:max-w-lg'}>
         <form noValidate onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
           <SheetHeader className="border-b pr-12">
             <SheetTitle>{title}</SheetTitle>
