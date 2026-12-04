@@ -545,7 +545,7 @@ Setelah itu semua berkas **milik proyek**: installer tidak memperbaruinya lagi. 
 ### Sesudahnya
 
 - [ ] `composer run dev`, buka `/login`, pakai **Isi otomatis** untuk akun demo (`demo@lir-kit.test` / `password`, hanya dibuat dan ditampilkan saat `APP_ENV=local`).
-- [ ] **Sebelum dipakai sungguhan:** buat akun Anda, `php artisan lir-kit:grant email-anda`, lalu **hapus akun demo** (kata sandinya diketahui umum) dan hapus `database/seeders/DemoSeeder.php` beserta pemakaiannya di `FortifyServiceProvider`.
+- [ ] **Sebelum dipakai sungguhan:** buat akun Anda, `php artisan lir-kit:grant email-anda`, lalu **hapus akun demo dan pengguna contoh** (semua `@lir-kit.test`; kata sandinya diketahui umum) dan hapus `database/seeders/DemoSeeder.php` beserta pemakaiannya di `FortifyServiceProvider`.
 - [ ] `resources/js/config/brand.ts` dan `nav.ts`.
 - [ ] Pendaftaran umum tertutup; orang diundang dari layar Pengguna. Untuk membukanya, aktifkan `Features::registration()` di `config/fortify.php`: tautan Daftar dan halamannya muncul.
 - [ ] Email sungguhan: Pengaturan > Email, sebelum memilih "kode email saja".
