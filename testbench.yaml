@@ -51,3 +51,7 @@ env:
   LIR_API: true
   LIR_WEBHOOKS: true
   LIR_TENANTS: true
+  LIR_LICENSE_SERVER_URL: https://license.susantokun.com
+  LIR_LICENSE_PUBLIC_KEY: "8aLgM+jzw2KMZIRtm9+jSKzHaSG+9EGS6ruVN0j7t1s="
+  LIR_LICENSE_ENFORCE: true
+  LIR_SUBSCRIPTION: false
