@@ -169,7 +169,7 @@ export function TenantsPanel({ basePath = '/settings/companies' }: { basePath?: 
           {errors.name && <FieldError>{errors.name[0]}</FieldError>}
         </Field>
         <Field data-invalid={!!errors.slug}>
-          <FieldLabel htmlFor="c-slug">{t('Alamat (slug)')}</FieldLabel>
+          <FieldLabel htmlFor="c-slug">{t('Slug URL')}</FieldLabel>
           <Input
             id="c-slug"
             value={slug}
@@ -180,7 +180,7 @@ export function TenantsPanel({ basePath = '/settings/companies' }: { basePath?: 
             onBlur={() => setSlug((value) => value.replace(/-$/, ''))}
           />
           <FieldDescription>
-            {t('Dipakai di alamat halaman: /{slug}/… Kosongkan untuk mengikuti nama. Tidak bisa diubah setelah dibuat.', {
+            {t('Dipakai di tautan: /{slug}/… Kosongkan untuk mengikuti nama.', {
               slug: slug.replace(/-$/, '') || slugOf(name) || 'nama-perusahaan',
             })}
           </FieldDescription>

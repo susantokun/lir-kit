@@ -201,9 +201,9 @@
     "Port email yang dipakai: 25, 465, 587, atau 2525.": "Allowed mail ports: 25, 465, 587, or 2525.",
     "Server email harus beralamat publik.": "The mail server must have a public address.",
     "Tanpa akses pengaturan.": "No access to settings.",
-    "Alamat ini tidak bisa dipakai.": "This address cannot be used.",
-    "Alamat hanya boleh huruf kecil, angka, dan tanda hubung.": "The address may only hold lowercase letters, digits and hyphens.",
-    "Alamat ini sudah dipakai perusahaan lain.": "Another company already uses this address.",
+    "Slug ini tidak bisa dipakai.": "This slug cannot be used.",
+    "Slug hanya boleh huruf kecil, angka, dan tanda hubung.": "The slug may only hold lowercase letters, digits and hyphens.",
+    "Slug ini sudah dipakai perusahaan lain.": "Another company already uses this slug.",
     "Pemilik": "Owner",
     "Admin": "Admin",
     "Anggota": "Member",
@@ -215,5 +215,5 @@
     "Sebagai": "As",
     "Berlaku sampai": "Valid until",
     "Butuh bantuan?": "Need help?",
-    "Alamat perusahaan utama tidak bisa diubah.": "The default company's address cannot be changed."
+    "Slug perusahaan utama tidak bisa diubah.": "The default company's slug cannot be changed."
 }

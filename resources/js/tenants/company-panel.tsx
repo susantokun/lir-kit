@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ApiError, api, notify, t } from '../adapters';
 import { CollapsibleCard } from '../collapsible-card';
+import { PageActions } from '../layouts/page-actions';
 import { SearchSelect } from '../search-select';
 import { NoticeDialog } from '../shell/notice-dialog';
 import { CompanyIdentity, type Identity } from './company-identity';
@@ -164,7 +165,7 @@ export function CompanyPanel({ slug, basePath = '/settings/companies' }: { slug:
         <div className="flex min-w-0 flex-col gap-4">
           <CollapsibleCard
             title={company.name}
-            description={t('Nama, alamat, dan status.')}
+            description={t('Nama, slug URL, dan status.')}
           >
             <form
               className="flex flex-col gap-3"
@@ -193,7 +194,7 @@ export function CompanyPanel({ slug, basePath = '/settings/companies' }: { slug:
                 {errors.name && <FieldError>{errors.name[0]}</FieldError>}
               </Field>
               <Field data-invalid={!!errors.slug}>
-                <FieldLabel htmlFor="company-slug">{t('Alamat (slug)')}</FieldLabel>
+                <FieldLabel htmlFor="company-slug">{t('Slug URL')}</FieldLabel>
                 <Input
                   id="company-slug"
                   value={address}
@@ -204,8 +205,8 @@ export function CompanyPanel({ slug, basePath = '/settings/companies' }: { slug:
                 />
                 <FieldDescription>
                   {company.is_main
-                    ? t('Alamat perusahaan utama tidak bisa diubah.')
-                    : t('Alamat halaman: /{slug}/… Mengubahnya memutus tautan lama.', { slug: address || company.slug })}
+                    ? t('Slug perusahaan utama tidak bisa diubah.')
+                    : t('Dipakai di tautan: /{slug}/… Mengubahnya memutus tautan lama.', { slug: address || company.slug })}
                 </FieldDescription>
                 {errors.slug && <FieldError>{errors.slug[0]}</FieldError>}
               </Field>
@@ -371,12 +372,12 @@ export function CompanyPanel({ slug, basePath = '/settings/companies' }: { slug:
       </div>
 
       {company.can_delete && (
-        <div>
+        <PageActions>
           <Button variant="destructive" onClick={() => setRemoving(true)}>
             <Trash2Icon data-icon="inline-start" />
             {t('Hapus perusahaan')}
           </Button>
-        </div>
+        </PageActions>
       )}
 
       <NoticeDialog

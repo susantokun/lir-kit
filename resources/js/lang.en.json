@@ -712,7 +712,6 @@
     "Perusahaan ini tidak ada atau Anda tidak boleh mengelolanya.": "This company does not exist or you may not manage it.",
     "Anggota dikeluarkan.": "Member removed.",
     "Semua perusahaan": "All companies",
-    "Alamat halaman:": "Page address:",
     "Orang bergabung setelah menerima undangan lewat email.": "People join after accepting an emailed invitation.",
     "Tingkat diubah.": "Level changed.",
     "Keluarkan": "Remove",
@@ -765,14 +764,14 @@
     "Dipakai untuk tombol, sorotan menu, dan email undangan {company}.": "Used for buttons, menu highlights, and the invitation emails of {company}.",
     "Atur warna, huruf, dan tata letak.": "Set the color, font, and layout.",
     "Server SMTP dan alamat pengirim milik {company}, untuk email yang dikirim dari halamannya. Kode masuk dan undangan tetap lewat server aplikasi. Bila dimatikan, server aplikasi yang dipakai.": "The SMTP server and sender address of {company}, for email sent from its pages. Sign-in codes and invitations still go through the application's server. Switched off, the application's server is used.",
-    "Alamat (slug)": "Address (slug)",
-    "Dipakai di alamat halaman: /{slug}/… Kosongkan untuk mengikuti nama. Tidak bisa diubah setelah dibuat.": "Used in page addresses: /{slug}/… Leave empty to follow the name. It cannot be changed later.",
+    "Slug URL": "URL slug",
+    "Dipakai di tautan: /{slug}/… Kosongkan untuk mengikuti nama.": "Used in links: /{slug}/… Leave empty to follow the name.",
     "Identitas": "Identity",
     "Identitas disimpan.": "Identity saved.",
     "Tampil di halaman perusahaan ini. Tanpa favicon, dipakai favicon aplikasi.": "Shown on this company's pages. Without a favicon the application's is used.",
     "Simpan identitas": "Save identity",
-    "Alamat perusahaan utama tidak bisa diubah.": "The default company's address cannot be changed.",
-    "Alamat halaman: /{slug}/… Mengubahnya memutus tautan lama.": "Page address: /{slug}/… Changing it breaks old links.",
+    "Slug perusahaan utama tidak bisa diubah.": "The default company's slug cannot be changed.",
+    "Dipakai di tautan: /{slug}/… Mengubahnya memutus tautan lama.": "Used in links: /{slug}/… Changing it breaks old links.",
     "Logo dan favicon perusahaan utama mengikuti Pengaturan > Situs.": "The default company's logo and favicon follow Settings > Site.",
-    "Nama, alamat, dan status.": "Name, address and status."
+    "Nama, slug URL, dan status.": "Name, URL slug and status."
 }

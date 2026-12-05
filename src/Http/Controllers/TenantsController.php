@@ -108,7 +108,7 @@ class TenantsController extends Controller
             $this->authorizeLevel($request, $company, [Tenant::OWNER]);
 
             if ($company->isMain()) {
-                $this->fail('slug', __('Alamat perusahaan utama tidak bisa diubah.'));
+                $this->fail('slug', __('Slug perusahaan utama tidak bisa diubah.'));
             }
         }
         $active = (bool) ($data['is_active'] ?? $company->is_active);
@@ -330,7 +330,7 @@ class TenantsController extends Controller
     {
         return ['string', 'max:100', 'regex:'.Tenant::SLUG_PATTERN, Rule::unique($any->getTable(), 'slug')->ignore($own?->getKey()), function (string $attribute, mixed $value, Closure $fail) use ($own) {
             if ($value !== $own?->slug && Tenant::isReserved((string) $value)) {
-                $fail(__('Alamat ini tidak bisa dipakai.'));
+                $fail(__('Slug ini tidak bisa dipakai.'));
             }
         }];
     }
@@ -341,8 +341,8 @@ class TenantsController extends Controller
     private function slugMessages(): array
     {
         return [
-            'slug.regex' => __('Alamat hanya boleh huruf kecil, angka, dan tanda hubung.'),
-            'slug.unique' => __('Alamat ini sudah dipakai perusahaan lain.'),
+            'slug.regex' => __('Slug hanya boleh huruf kecil, angka, dan tanda hubung.'),
+            'slug.unique' => __('Slug ini sudah dipakai perusahaan lain.'),
         ];
     }
 
