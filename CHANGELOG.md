@@ -3,6 +3,29 @@
 Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis dengan bagian
 **Backend**, **Frontend** (apakah perlu `vendor:publish --tag=lir-kit-js --force`), dan **Upgrade** (langkah khusus).
 
+## [0.24.0] - 2026-12-05: tanda wajib, kalender shadcn, tabel perusahaan
+
+### Backend
+- Rute baru `POST /lir-kit/users/{user}/reset-link`: mengirim tautan reset kata sandi bawaan Laravel ke email pengguna. Kata sandi dan sesinya tidak berubah sampai tautan dipakai. Batasnya sama dengan mengatur ulang kata sandi (bukan akun sendiri; Superadmin hanya oleh Superadmin), dicatat di log audit sebagai `kirim_tautan_kata_sandi`. Daftar pengguna menambah `supports_reset_link`.
+- `GET /lir-kit/tenants` menambah `owners`, `contact_email`, `logo`, `created_at`, dan `subscription` pada perusahaan yang boleh Anda kelola.
+- `calendar` masuk daftar komponen shadcn wajib (`lir-kit:install` memeriksa dan memasangnya).
+
+### Frontend
+- **Perlu** `npx shadcn@latest add calendar` (membawa `react-day-picker`), lalu `vendor:publish --tag=lir-kit-js --force` (dan pulihkan `adapters.ts`). Tanpa komponen itu build gagal.
+- Isian wajib bertanda **\*** merah di samping labelnya, sebelum ikon bantuan. Berlaku untuk semua `Field` yang berisi kontrol `required` atau `aria-required`, termasuk milik aplikasi Anda (berkas baru `form.css`, diimpor `AppShell` dan `AuthSplitLayout`).
+- Pesan error isian lebih kecil dan lebih rapat ke isiannya.
+- Semua isian tanggal memakai **Calendar shadcn**: komponen baru `date-picker.tsx` (`DatePicker`, `DateTimePicker`) dan `dates.ts`. `DateRangePicker` memakai kalender yang sama; propsnya tidak berubah.
+- Klik gambar unggahan (foto profil, logo, favicon) untuk memperbesarnya (komponen baru `image-zoom.tsx`).
+- Daftar Perusahaan menjadi **tabel** dengan pencarian: logo, nama, slug, email kontak, pemilik, jumlah anggota, tingkat Anda, langganan, status, dan tanggal dibuat.
+- Menu aksi pengguna: **Kirim email reset kata sandi** (muncul bila aplikasi punya rute `password.reset`).
+- Catatan "Data milik perusahaan ini…" di halaman Perusahaan dihapus.
+- `SearchSelect` menerima `required`; `OtpCodeInput` menerima `aria-required`.
+
+### Upgrade
+- `composer update susantokun/lir-kit` (naikkan ke `^0.24`), pasang `calendar`, lalu terbitkan ulang JS.
+- Email reset kata sandi memakai teks bawaan Laravel; terjemahkan lewat `lang/id.json` aplikasi bila perlu.
+- Proyek yang sudah ada: tambahkan `aria-required` pada isian di halaman masuk milik proyek agar tanda wajibnya muncul (lihat `pages/auth/*` di starter, opsional). Tampilan undangan yang sudah diterbitkan perlu diterbitkan ulang.
+
 ## [0.23.0] - 2026-12-05: data diri lengkap di halaman Profil
 
 ### Backend

@@ -39,11 +39,13 @@ Di kode kit, teks sumber ditulis Bahasa Indonesia (`__()` dan `t()`); terjemahan
 ## Syarat
 
 PHP 8.3+, Laravel 12/13, Inertia (React), Tailwind v4 + komponen shadcn/ui (gaya base-nova, Base UI) di `@/components/ui`:
-`alert`, `avatar`, `badge`, `breadcrumb`, `button`, `card`, `collapsible`, `dialog`, `dropdown-menu`, `field`, `input`, `input-group`, `kbd`, `table`, `checkbox`,
+`alert`, `avatar`, `badge`, `breadcrumb`, `button`, `calendar`, `card`, `collapsible`, `dialog`, `dropdown-menu`, `field`, `input`, `input-group`, `kbd`, `table`, `checkbox`,
 `popover`, `radio-group`, `scroll-area`, `separator`, `sheet`, `sidebar`, `skeleton`, `spinner`, `switch`, `textarea`, `tooltip`.
 Tambah yang belum ada dengan `npx shadcn@latest add <nama>` (`sidebar` ikut membawa `@/hooks/use-mobile`). Ikon memakai `lucide-react`.
 Paket **`@base-ui/react`** juga wajib (shadcn tidak selalu memasangnya). **shadcn berbasis Radix tidak didukung**, termasuk bawaan starter kit React Laravel:
 ikuti [panduan penerapan](docs/PENERAPAN.md) bagian A, yang sudah diuji pada starter itu. Untuk starter dengan **teams** (SaaS), ikuti bagian C.
+
+**Isian formulir.** Beri `required` atau `aria-required` pada kontrol di dalam `<Field>`: tanda `*` merah muncul di labelnya (untuk `SearchSelect` dan `DatePicker` pakai prop `required`). Tanggal memakai `DatePicker` / `DateTimePicker` (`@/lir-kit/date-picker`, nilai `yyyy-mm-dd`), dan pratinjau gambar bisa dibungkus `ImageZoom` (`@/lir-kit/image-zoom`) agar bisa diperbesar.
 
 ## 0. Proyek baru dari nol
 
