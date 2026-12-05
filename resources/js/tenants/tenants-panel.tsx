@@ -4,21 +4,13 @@ import { useCallback, useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ApiError, api, notify, t } from '../adapters';
 import { EmptyState } from '../empty-state';
 import { FormDrawer } from '../form-drawer';
 import { PageActions } from '../layouts/page-actions';
+import { NewCompanyFields } from './new-company-fields';
 import { type Listing, type Renewal, errorText, levelLabel, termLabel } from './shared';
-
-/** What the server makes of a name; it adds a number when the address is taken. */
-const slugOf = (name: string) =>
-  name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
 
 /**
  * The Perusahaan screen: the companies a person belongs to (all of them for whoever manages the application), each
@@ -136,56 +128,36 @@ export function TenantsPanel({ basePath = '/settings/companies' }: { basePath?: 
         <EmptyState icon={Building2Icon} title={t('Belum ada perusahaan')} hint={t('Anda belum menjadi anggota perusahaan mana pun.')} />
       )}
 
-      <div className="grid gap-3 md:grid-cols-2">
-        {listing?.data.map((company) => (
-          <Card key={company.id}>
-            <CardContent className="flex items-start justify-between gap-3">
-              <div className="grid min-w-0 gap-1">
-                <span className="flex flex-wrap items-center gap-2 font-medium">
-                  <span className="truncate">{company.name}</span>
-                  {company.id === listing.current && <Badge>{t('Aktif dipakai')}</Badge>}
-                  {!company.is_active && <Badge variant="outline">{t('Nonaktif')}</Badge>}
-                </span>
-                <span className="text-xs text-muted-foreground">
-                  /{company.slug} · {company.level ? `${levelLabel(company.level)} · ` : ''}
-                  {t('{n} anggota', { n: company.members_count })}
-                </span>
-              </div>
-              {company.can_manage && (
-                <Button variant="outline" size="sm" onClick={() => router.visit(`${basePath}/${company.slug}`)}>
-                  <Settings2Icon data-icon="inline-start" />
-                  {t('Kelola')}
-                </Button>
-              )}
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+      {!!listing?.data.length && (
+        <Card className="py-0">
+          <ul className="divide-y">
+            {listing.data.map((company) => (
+              <li key={company.id} className="flex items-center justify-between gap-3 px-5 py-3">
+                <div className="grid min-w-0 gap-0.5">
+                  <span className="flex flex-wrap items-center gap-2 font-medium">
+                    <span className="truncate">{company.name}</span>
+                    {company.id === listing.current && <Badge>{t('Aktif dipakai')}</Badge>}
+                    {!company.is_active && <Badge variant="outline">{t('Nonaktif')}</Badge>}
+                  </span>
+                  <span className="truncate text-xs text-muted-foreground">
+                    /{company.slug} · {company.level ? `${levelLabel(company.level)} · ` : ''}
+                    {t('{n} anggota', { n: company.members_count })}
+                  </span>
+                </div>
+                {company.can_manage && (
+                  <Button variant="outline" size="sm" onClick={() => router.visit(`${basePath}/${company.slug}`)}>
+                    <Settings2Icon data-icon="inline-start" />
+                    {t('Kelola')}
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
 
       <FormDrawer open={adding} onClose={() => setAdding(false)} title={t('Tambah perusahaan')} busy={busy} onSubmit={create}>
-        <Field data-invalid={!!errors.name}>
-          <FieldLabel htmlFor="c-name">{t('Nama perusahaan')}</FieldLabel>
-          <Input id="c-name" value={name} aria-invalid={!!errors.name} onChange={(e) => setName(e.target.value)} />
-          {errors.name && <FieldError>{errors.name[0]}</FieldError>}
-        </Field>
-        <Field data-invalid={!!errors.slug}>
-          <FieldLabel htmlFor="c-slug">{t('Slug URL')}</FieldLabel>
-          <Input
-            id="c-slug"
-            value={slug}
-            maxLength={100}
-            placeholder={slugOf(name)}
-            aria-invalid={!!errors.slug}
-            onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-/, ''))}
-            onBlur={() => setSlug((value) => value.replace(/-$/, ''))}
-          />
-          <FieldDescription>
-            {t('Dipakai di tautan: /{slug}/… Kosongkan untuk mengikuti nama.', {
-              slug: slug.replace(/-$/, '') || slugOf(name) || 'nama-perusahaan',
-            })}
-          </FieldDescription>
-          {errors.slug && <FieldError>{errors.slug[0]}</FieldError>}
-        </Field>
+        <NewCompanyFields name={name} slug={slug} errors={errors} onName={setName} onSlug={setSlug} />
       </FormDrawer>
     </div>
   );

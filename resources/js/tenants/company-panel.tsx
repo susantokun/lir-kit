@@ -1,5 +1,5 @@
-import { router } from '@inertiajs/react';
-import { ArrowLeftIcon, SendIcon, Trash2Icon, XIcon } from 'lucide-react';
+import { router, usePage } from '@inertiajs/react';
+import { ArrowLeftIcon, SendIcon, Trash2Icon, UsersIcon, XIcon } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -13,6 +13,7 @@ import { PageActions } from '../layouts/page-actions';
 import { SearchSelect } from '../search-select';
 import { NoticeDialog } from '../shell/notice-dialog';
 import { CompanyIdentity, type Identity } from './company-identity';
+import { PromoteMember } from './promote-member';
 import { LEVELS, type Company, type Level, type Listing, type SubscriptionStatus, errorText, levelLabel } from './shared';
 
 type Member = { id: string; name: string; email: string; level: Level; is_self: boolean };
@@ -31,10 +32,20 @@ type Detail = {
 type Errors = Record<string, string[]>;
 
 /**
- * The page of one company, found by its slug: name, members and their levels, invitations still waiting and, for a
- * superadmin, the subscription and removing the company.
+ * The page of one company, found by its slug: name, its owners and admins, invitations still waiting and, for a
+ * superadmin, the subscription and removing the company. Ordinary members are managed on the users screen
+ * (`usersPath`, null to leave out the way there).
  */
-export function CompanyPanel({ slug, basePath = '/settings/companies' }: { slug: string; basePath?: string }) {
+export function CompanyPanel({
+  slug,
+  basePath = '/settings/companies',
+  usersPath = '/access/users',
+}: {
+  slug: string;
+  basePath?: string;
+  usersPath?: string | null;
+}) {
+  const accessOn = usePage<{ features?: Record<string, boolean> }>().props.features?.access !== false;
   const [detail, setDetail] = useState<Detail | null>(null);
   const [missing, setMissing] = useState(false);
   const [name, setName] = useState('');
@@ -129,6 +140,16 @@ export function CompanyPanel({ slug, basePath = '/settings/companies' }: { slug:
   const invite = async () => {
     if (await send(`/tenants/${company.id}/invitations`, 'POST', { email, level }, t('Undangan dikirim ke {email}.', { email }))) {
       setEmail('');
+    }
+  };
+
+  /** The users screen lists the company in use, so this one becomes it first. */
+  const openUsers = async (path: string) => {
+    try {
+      await api('/tenants/switch', { method: 'POST', body: { tenant: company.id } });
+      router.visit(path);
+    } catch (e) {
+      notify(errorText(e), true);
     }
   };
 
@@ -285,8 +306,8 @@ export function CompanyPanel({ slug, basePath = '/settings/companies' }: { slug:
 
         <div className="min-w-0">
           <CollapsibleCard
-            title={t('Anggota')}
-            description={t('Orang bergabung setelah menerima undangan lewat email.')}
+            title={t('Pemilik & Admin')}
+            description={t('{n} anggota di perusahaan ini.', { n: company.members_count })}
           >
             <div className="flex flex-col gap-4">
               <ul className="flex flex-col gap-3">
@@ -347,7 +368,27 @@ export function CompanyPanel({ slug, basePath = '/settings/companies' }: { slug:
                 </div>
               )}
 
-              <form className="grid items-end gap-3 border-t pt-3 sm:grid-cols-[1fr_10rem_auto]" onSubmit={submit(() => void invite())}>
+              {usersPath && accessOn && (
+                <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
+                  <span>{t('Anggota biasa diatur di layar Pengguna.')}</span>
+                  <Button type="button" variant="outline" size="sm" onClick={() => void openUsers(usersPath)}>
+                    <UsersIcon data-icon="inline-start" />
+                    {t('Buka Pengguna')}
+                  </Button>
+                </div>
+              )}
+
+              <PromoteMember
+                key={company.id}
+                companyId={company.id}
+                levels={levels}
+                busy={busy}
+                onPromote={(member, to) => send(`/tenants/${company.id}/members/${member.id}`, 'PUT', { level: to }, t('Tingkat diubah.'))}
+              />
+
+              <p className="-mb-2 border-t pt-3 text-sm text-muted-foreground">{t('Orang bergabung setelah menerima undangan lewat email.')}</p>
+
+              <form className="grid items-end gap-3 sm:grid-cols-[1fr_10rem_auto]" onSubmit={submit(() => void invite())}>
                 <Field data-invalid={!!errors.email}>
                   <FieldLabel htmlFor="invite-email">{t('Email yang diundang')}</FieldLabel>
                   <Input id="invite-email" type="email" value={email} aria-invalid={!!errors.email} onChange={(e) => setEmail(e.target.value)} />

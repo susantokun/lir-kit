@@ -101,7 +101,7 @@ it('makes nobody a member before they accept, and answers alike for known and un
     $known = $this->actingAs($this->admin)->postJson($url, ['email' => 'Stranger@contoh.co.id', 'level' => 'member'])->assertCreated();
     $unknown = $this->actingAs($this->admin)->postJson($url, ['email' => 'baru@contoh.co.id', 'level' => 'member'])->assertCreated();
 
-    expect($known->json('members'))->toHaveCount(3)
+    expect($known->json('members'))->toHaveCount(2)
         ->and($unknown->json('invitations.*.email'))->toBe(['baru@contoh.co.id', 'stranger@contoh.co.id'])
         ->and(json_encode($unknown->json()))->not->toContain('Stranger')
         ->and(TestUser::query()->where('email', 'baru@contoh.co.id')->exists())->toBeFalse();
@@ -340,4 +340,21 @@ it('starts in the main company until another one is chosen', function () {
     app(Tenancy::class)->add($main, $this->stranger->id, 'member');
 
     expect(app(Tenancy::class)->current($this->stranger)->slug)->toBe(Tenant::MAIN);
+});
+
+it('shows only the owners and admins on the page of a company, and finds the rest by name or email', function () {
+    $url = "/lir-kit/tenants/{$this->alpha->ulid}";
+    $detail = $this->actingAs($this->owner)->getJson($url)->assertOk();
+
+    expect(array_column($detail->json('members'), 'level'))->each->toBeIn(['owner', 'admin'])
+        ->and($detail->json('company.members_count'))->toBe(3);
+
+    $found = $this->actingAs($this->owner)->getJson("{$url}/members?search=memb")->assertOk()->json('data');
+
+    expect(array_column($found, 'email'))->toBe([$this->member->email]);
+
+    // Owners and admins are on the page already, and a wildcard is only a character.
+    $this->actingAs($this->owner)->getJson("{$url}/members?search=admin")->assertOk()->assertJsonCount(0, 'data');
+    $this->actingAs($this->owner)->getJson("{$url}/members?search=%25%25")->assertOk()->assertJsonCount(0, 'data');
+    $this->actingAs($this->owner)->getJson("{$url}/members?search=a")->assertUnprocessable();
 });

@@ -773,5 +773,14 @@
     "Slug perusahaan utama tidak bisa diubah.": "The default company's slug cannot be changed.",
     "Dipakai di tautan: /{slug}/… Mengubahnya memutus tautan lama.": "Used in links: /{slug}/… Changing it breaks old links.",
     "Logo dan favicon perusahaan utama mengikuti Pengaturan > Situs.": "The default company's logo and favicon follow Settings > Site.",
-    "Nama, slug URL, dan status.": "Name, URL slug and status."
+    "Nama, slug URL, dan status.": "Name, URL slug and status.",
+    "Pengaturan {name}": "{name} settings",
+    "Pemilik & Admin": "Owners & admins",
+    "{n} anggota di perusahaan ini.": "{n} members in this company.",
+    "Anggota biasa diatur di layar Pengguna.": "Ordinary members are managed on the Users screen.",
+    "Buka Pengguna": "Open Users",
+    "Jadikan Pemilik atau Admin": "Make someone an owner or admin",
+    "Cari nama atau email anggota…": "Search a member by name or email…",
+    "Tidak ada anggota biasa yang cocok.": "No ordinary member matches.",
+    "Jadikan {level}": "Make {level}"
 }

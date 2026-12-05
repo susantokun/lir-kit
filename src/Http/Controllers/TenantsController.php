@@ -208,12 +208,19 @@ class TenantsController extends Controller
         return response()->json(['ok' => true]);
     }
 
+    /**
+     * Everyone in the company; with `search`, up to ten ordinary members whose name or email holds it, for whoever
+     * is choosing a new owner or admin.
+     */
     public function members(Request $request, string $tenant): JsonResponse
     {
         $company = $this->find($request, $tenant);
         $this->authorizeLevel($request, $company, [Tenant::OWNER, Tenant::ADMIN]);
+        $search = $request->validate(['search' => ['nullable', 'string', 'min:2', 'max:100']])['search'] ?? null;
 
-        return response()->json(['data' => $this->memberList($request, $company)]);
+        return response()->json(['data' => $search === null
+            ? $this->memberList($request, $company, Tenant::LEVELS)
+            : $this->memberList($request, $company, [Tenant::MEMBER], $search, 10)]);
     }
 
     /**
@@ -434,11 +441,15 @@ class TenantsController extends Controller
     }
 
     /**
+     * The people of a company at the asked levels; without them, its owners and admins, who stay few however many
+     * people the company has.
+     *
+     * @param  list<string>  $only
      * @return list<array<string, mixed>>
      */
-    private function memberList(Request $request, Tenant $company): array
+    private function memberList(Request $request, Tenant $company, array $only = [Tenant::OWNER, Tenant::ADMIN], ?string $search = null, ?int $limit = null): array
     {
-        $levels = $this->tenancy->members()->where('tenant_id', $company->getKey())->pluck('level', 'user_id')
+        $levels = $this->tenancy->members()->where('tenant_id', $company->getKey())->whereIn('level', $only)->pluck('level', 'user_id')
             ->except($this->visibility->hiddenUserIds($request->user()));
 
         if ($levels->isEmpty()) {
@@ -447,7 +458,13 @@ class TenantsController extends Controller
 
         $query = $this->users->query();
 
-        return $query->whereIn($query->getModel()->getKeyName(), $levels->keys()->all())->orderBy('name')->get()
+        if ($search !== null) {
+            $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search).'%';
+            $query->where(fn ($match) => $match->where('name', 'like', $like)->orWhere('email', 'like', $like));
+        }
+
+        return $query->whereIn($query->getModel()->getKeyName(), $levels->keys()->all())->orderBy('name')
+            ->when($limit !== null, fn ($page) => $page->limit($limit))->get()
             ->map(fn (Model $user) => [
                 'id' => $this->publicIds->of($user),
                 'name' => $user->getAttribute('name'),
