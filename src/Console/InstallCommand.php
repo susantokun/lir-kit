@@ -279,6 +279,10 @@ class InstallCommand extends Command
         $files->put("{$base}/package.json", FreshSetup::packageJson($files->get("{$base}/package.json")));
         $files->put(config_path('fortify.php'), FreshSetup::fortifyConfig($files->get(config_path('fortify.php'))));
 
+        if ($files->exists(config_path('app.php'))) {
+            $files->put(config_path('app.php'), FreshSetup::appConfig($files->get(config_path('app.php'))));
+        }
+
         foreach (["{$base}/.env", "{$base}/.env.example"] as $env) {
             if ($files->exists($env)) {
                 $files->put($env, FreshSetup::env($files->get($env)));
@@ -292,7 +296,7 @@ class InstallCommand extends Command
     {
         $this->components->info($command);
         // This process still carries the .env it started with, which --fresh rewrites; the next steps must read the file.
-        $result = Process::path(base_path())->env(['APP_LOCALE' => false])->forever()->run($command, fn (string $type, string $output) => $this->output->write($output));
+        $result = Process::path(base_path())->env(['APP_LOCALE' => false, 'APP_NAME' => false, 'APP_TIMEZONE' => false])->forever()->run($command, fn (string $type, string $output) => $this->output->write($output));
 
         if ($result->successful()) {
             return true;

@@ -248,3 +248,11 @@ it('waits while the Laravel installer is still creating the project', function (
 
     Illuminate\Support\Facades\Process::assertNothingRan();
 });
+
+it('names a new application and puts it on Jakarta time, keeping what somebody chose', function () {
+    expect(FreshSetup::env("APP_NAME=Laravel\nAPP_LOCALE=en\n"))->toContain("APP_NAME=LIR-KIT\n", 'APP_TIMEZONE=Asia/Jakarta')
+        ->and(FreshSetup::env("APP_NAME=Toko\nAPP_TIMEZONE=UTC\n"))->toContain("APP_NAME=Toko\n", "APP_TIMEZONE=UTC\n")
+        ->not->toContain('Asia/Jakarta')
+        ->and(FreshSetup::appConfig("'name' => env('APP_NAME', 'Laravel'),\n'timezone' => 'UTC',\n"))
+        ->toBe("'name' => env('APP_NAME', 'LIR-KIT'),\n'timezone' => env('APP_TIMEZONE', 'Asia/Jakarta'),\n");
+});

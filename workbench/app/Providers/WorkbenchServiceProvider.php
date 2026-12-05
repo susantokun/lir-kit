@@ -12,6 +12,10 @@ class WorkbenchServiceProvider extends ServiceProvider
             return;
         }
 
+        // The testbench skeleton hardcodes UTC.
+        config(['app.timezone' => 'Asia/Jakarta']);
+        date_default_timezone_set('Asia/Jakarta');
+
         // Vite writes its hot file and build here; the Vite helper reads them from the same place.
         $this->app->usePublicPath(dirname(__DIR__, 3).'/workbench/public');
     }

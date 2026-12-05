@@ -230,13 +230,27 @@ final class FreshSetup
     }
 
     /**
-     * Indonesian, sign-in by password or emailed code, and usernames, phone numbers, user ulids and companies on.
+     * The kit's name and Jakarta time where config/app.php still carries Laravel's own defaults.
+     */
+    public static function appConfig(string $contents): string
+    {
+        return str_replace(
+            ["env('APP_NAME', 'Laravel')", "'timezone' => 'UTC',"],
+            ["env('APP_NAME', 'LIR-KIT')", "'timezone' => env('APP_TIMEZONE', 'Asia/Jakarta'),"],
+            $contents,
+        );
+    }
+
+    /**
+     * The kit's name, Jakarta time, Indonesian, sign-in by password or emailed code, and usernames, phone numbers,
+     * user ulids and companies on. A name or timezone somebody chose stays.
      */
     public static function env(string $contents): string
     {
         $contents = (string) preg_replace('/^APP_LOCALE=.*?(\r?)$/m', 'APP_LOCALE=id$1', $contents);
+        $contents = (string) preg_replace('/^APP_NAME="?Laravel"?(\r?)$/m', 'APP_NAME=LIR-KIT$1', $contents);
 
-        foreach (['LIR_LOGIN_MODE' => 'both', 'LIR_LOGIN_USERNAME' => 'true', 'LIR_USER_PHONE' => 'true', 'LIR_USER_ULID' => 'true', 'LIR_TENANTS' => 'true', 'LIR_USER_PROFILE' => 'true'] as $key => $value) {
+        foreach (['APP_TIMEZONE' => 'Asia/Jakarta', 'LIR_LOGIN_MODE' => 'both', 'LIR_LOGIN_USERNAME' => 'true', 'LIR_USER_PHONE' => 'true', 'LIR_USER_ULID' => 'true', 'LIR_TENANTS' => 'true', 'LIR_USER_PROFILE' => 'true'] as $key => $value) {
             if (preg_match("/^{$key}=/m", $contents) !== 1) {
                 $contents = rtrim($contents)."\n{$key}={$value}\n";
             }
