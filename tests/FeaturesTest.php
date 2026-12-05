@@ -58,6 +58,12 @@ it('shares the state with the pages', function () {
     expect(LirKit::features())->toBe(Features::all());
 });
 
+it('names the API and webhooks to the pages only while each is switched on', function () {
+    config(['lir-kit.api.enabled' => true, 'lir-kit.webhooks.enabled' => false]);
+
+    expect(LirKit::features())->toMatchArray(['api' => true])->not->toHaveKey('webhooks');
+});
+
 it('replaces the features block of an existing config', function () {
     $contents = file_get_contents(__DIR__.'/../config/lir-kit.php');
     $features = ['otp' => true, 'mail' => true, 'menu' => false, 'access' => false, 'audit' => true, 'site' => false, 'license' => false];

@@ -53,9 +53,9 @@ const fail = (e: unknown) => {
   notify(err.errors ? Object.values(err.errors).flat().join(' ') : err.message, true);
 };
 
-/** Whether the server says this part is on (shared prop `features`; both are off unless switched on). */
+/** Whether the server says this part is on (shared prop `features`): both are off unless switched on, and only appear then. */
 function useFeature(name: 'api' | 'webhooks'): boolean {
-  return usePage<{ features?: Record<string, boolean> }>().props.features?.[name] !== false;
+  return usePage<{ features?: Record<string, boolean> }>().props.features?.[name] === true;
 }
 
 /**
