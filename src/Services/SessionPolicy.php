@@ -100,7 +100,7 @@ class SessionPolicy
     private function choices(): array
     {
         try {
-            return (array) Cache::rememberForever('lir-kit:setting:'.self::KEY, fn () => Setting::query()->whereKey(self::KEY)->value('value') ?? []);
+            return Setting::read(self::KEY);
         } catch (Throwable) {
             return [];
         }

@@ -541,6 +541,25 @@ function Row({
 }
 
 /**
+ * What was saved for entries this editor does not show (base left them out for this person), kept as it was: saving
+ * replaces the whole menu, and must not undo what someone else arranged there.
+ */
+function withUnshown(rows: MenuOverride[], saved: MenuOverride[]): MenuOverride[] {
+  const shown = new Set(rows.map((row) => row.key));
+
+  return [
+    ...rows,
+    ...saved.filter(
+      (o) =>
+        !shown.has(o.key) &&
+        // Own entries are only missing when the built-in folder or section holding them is not shown.
+        (!o.key.startsWith('custom.') ||
+          (!!o.parent_key && !o.parent_key.startsWith('custom.') && !shown.has(o.parent_key))),
+    ),
+  ];
+}
+
+/**
  * The sidebar editor. Pass your built-in menu (what your own nav code builds with every entry visible) as `base`,
  * and `onSaved` to refresh the menu the sidebar shows (e.g. router.reload({ only: ['menuOverrides'] })).
  */
@@ -831,7 +850,7 @@ export function MenuEditor({
     try {
       const saved = await api<{ items: MenuOverride[] }>('/menu', {
         method: 'PUT',
-        body: { items: overridesFromTree(tree) },
+        body: { items: withUnshown(overridesFromTree(tree), overrides ?? []) },
       });
       setOverrides(saved.items);
       onSaved?.();

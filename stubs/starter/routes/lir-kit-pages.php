@@ -3,7 +3,10 @@
 use Illuminate\Support\Facades\Route;
 use Lir\Kit\Features;
 use Lir\Kit\LirKit;
+use Lir\Kit\Services\ApiTokens;
+use Lir\Kit\Services\Subscription;
 use Lir\Kit\Services\Tenancy;
+use Lir\Kit\Services\Webhooks;
 
 /*
 | Rute halaman starter lir-kit. Tambahkan di routes/web.php:  require __DIR__.'/lir-kit-pages.php';
@@ -25,16 +28,24 @@ $pages = [
 
 $routes = [];
 
+// REST API dan webhook mati secara bawaan: halamannya hanya ada bila salah satunya dinyalakan.
+if (ApiTokens::enabled() || Webhooks::enabled()) {
+    $pages['api'] = ['settings/api' => 'settings/api'];
+}
+
 if (Tenancy::enabled()) {
     $routes = [
         'settings/companies' => 'settings/companies',
         'settings/companies/{slug}' => 'settings/company',
-        'settings/subscription' => 'settings/subscription',
     ];
+
+    if (Subscription::enabled()) {
+        $routes['settings/subscription'] = 'settings/subscription';
+    }
 }
 
 foreach ($pages as $feature => $enabled) {
-    if (Features::enabled($feature)) {
+    if ($feature === 'api' || Features::enabled($feature)) {
         $routes += $enabled;
     }
 }

@@ -51,7 +51,7 @@ class InstallCommand extends Command
         '*' => [
             'pages/auth/login.tsx', 'pages/auth/forgot-password.tsx', 'pages/auth/reset-password.tsx',
             'pages/auth/two-factor-challenge.tsx', 'pages/auth/verify-email.tsx', 'pages/auth/confirm-password.tsx',
-            'pages/settings/companies.tsx', 'pages/settings/company.tsx', 'pages/settings/subscription.tsx', 'pages/settings/profile.tsx', 'pages/settings/security.tsx', 'pages/settings/appearance.tsx',
+            'pages/settings/companies.tsx', 'pages/settings/company.tsx', 'pages/settings/subscription.tsx', 'pages/settings/api.tsx', 'pages/settings/profile.tsx', 'pages/settings/security.tsx', 'pages/settings/appearance.tsx',
             'layouts/app-layout.tsx', 'layouts/settings-page.tsx', 'config/brand.ts', 'config/nav.ts', 'config/account.ts',
         ],
         Features::OTP => ['pages/settings/login-method.tsx'],
@@ -157,6 +157,8 @@ class InstallCommand extends Command
         }
 
         $this->components->warn('Berkas inti aplikasi akan ditulis ulang. Commit dulu supaya perubahannya bisa ditinjau.');
+        // Said at the start, while there is still time: the install takes minutes.
+        $this->components->warn(FreshSetup::databaseHint($base));
 
         if ($this->input->isInteractive() && ! confirm('Lanjutkan?', default: true)) {
             return self::FAILURE;
@@ -219,6 +221,7 @@ class InstallCommand extends Command
 
         $this->components->info('Aplikasi siap. Langkah berikutnya:');
         $this->components->bulletList(array_filter([
+            FreshSetup::databaseHint($base),
             'composer run dev, lalu buka /login.',
             $demo ? 'Akun demo (hanya lokal): superadmin@example.com / password. Hapus semua akun @example.com sebelum aplikasi dipakai sungguhan.' : 'Buat akun pertama, lalu: php artisan lir-kit:grant email-anda',
             'Pendaftaran umum tertutup; buka dengan Features::registration() di config/fortify.php.',

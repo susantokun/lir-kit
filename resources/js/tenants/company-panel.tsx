@@ -278,7 +278,7 @@ export function CompanyPanel({
                 <p className="text-sm text-muted-foreground">{t('Perusahaan ini nonaktif: tidak bisa dipakai sampai diaktifkan lagi.')}</p>
               )}
               {company.can_own && !company.is_main && (
-                <label className="flex items-center gap-2 text-sm">
+                <label className="flex items-center gap-2 text-sm select-none">
                   <Checkbox checked={active} onCheckedChange={(v) => setActive(v === true)} />
                   {t('Aktif')}
                 </label>

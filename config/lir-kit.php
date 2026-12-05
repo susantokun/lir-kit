@@ -188,6 +188,8 @@ return [
     |   allow_create : true = setiap pengguna juga boleh membuat perusahaan
     |   join_main    : akun yang belum punya perusahaan masuk ke perusahaan utama (MAIN, alamat "main")
     |   invite_days  : lama tautan undangan berlaku
+    |   subscription : false = perusahaan tanpa langganan (mis. dipasang di server pelanggan): tanpa menu dan halaman
+    |                  Langganan; tanggal berakhir, batas user, dan paket tidak diberlakukan
     |   grace_days   : hari setelah langganan perusahaan berakhir sebelum datanya hanya bisa dibaca
     |   packages     : paket langganan, mis. ['basic' => ['name' => 'Basic', 'modules' => ['SALES']]];
     |                  'modules' => null berarti semua modul. Diperiksa dengan LirKit::companyAllows('SALES.invoice').
@@ -195,6 +197,7 @@ return [
     'tenants' => [
         'enabled' => env('LIR_TENANTS', false),
         'allow_create' => env('LIR_TENANTS_ALLOW_CREATE', false),
+        'subscription' => env('LIR_SUBSCRIPTION', true),
         // Pengguna, peran, menu, email pengirim, dan log audit milik tiap perusahaan. false = satu untuk
         // seluruh aplikasi (perilaku 0.18).
         'isolate' => env('LIR_TENANTS_ISOLATE', true),
@@ -238,6 +241,38 @@ return [
 
     // Ability untuk layar Log Audit (lihat, ekspor, verifikasi integritas). Null = memakai 'ability'.
     'audit_ability' => null,
+
+    // Ability untuk Pengaturan > Email. Null = memakai 'ability'.
+    'mail_ability' => null,
+
+    // Ability untuk Pengaturan > API & Webhook. Null = memakai 'ability'.
+    'api_ability' => null,
+
+    /*
+    | REST API untuk aplikasi luar (mati secara bawaan). Token dibuat di Pengaturan > API & Webhook; rute Anda dijaga
+    | middleware 'lir.api:nama.hak' (tanpa session dan CSRF, mis. di routes/api.php).
+    |   prefix     : awalan alamat bawaan kit (me, users)
+    |   rate_limit : permintaan per menit untuk tiap token
+    */
+    'api' => [
+        'enabled' => env('LIR_API', false),
+        'prefix' => env('LIR_API_PREFIX', 'lir-api/v1'),
+        'rate_limit' => env('LIR_API_RATE_LIMIT', 60),
+    ],
+
+    /*
+    | Webhook keluar (mati secara bawaan): aplikasi memberi tahu alamat lain saat sesuatu terjadi.
+    |   events        : kejadian milik aplikasi Anda, ['invoice.paid' => 'Tagihan lunas'], dikirim dengan
+    |                   LirKit::webhook('invoice.paid', [...])
+    |   queue         : nama antrean pengirim; null = antrean bawaan. Pakai antrean sungguhan di server.
+    |   allow_private : boleh ke alamat jaringan lokal atau http (hanya untuk development)
+    */
+    'webhooks' => [
+        'enabled' => env('LIR_WEBHOOKS', false),
+        'events' => [],
+        'queue' => env('LIR_WEBHOOKS_QUEUE'),
+        'allow_private' => env('LIR_WEBHOOKS_ALLOW_PRIVATE', false),
+    ],
 
     /*
     | Hak akses milik aplikasi Anda, ditampilkan di editor peran: ['Nama kelompok' => ['ability.kunci' => 'Label']].
@@ -312,6 +347,9 @@ return [
         'tenant_user' => 'lir_tenant_user',
         'tenant_invitations' => 'lir_tenant_invitations',
         'subscription_renewals' => 'lir_subscription_renewals',
+        'api_tokens' => 'lir_api_tokens',
+        'webhooks' => 'lir_webhooks',
+        'webhook_deliveries' => 'lir_webhook_deliveries',
     ],
 
     /*

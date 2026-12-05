@@ -531,7 +531,7 @@ class TenantsController extends Controller
             'packages' => $superadmin
                 ? collect($this->subscription->packages())->map(fn (array $p, string $code) => ['code' => $code, 'name' => $p['name']])->values()->all()
                 : [],
-            'can_subscribe' => $superadmin,
+            'can_subscribe' => $superadmin && Subscription::enabled(),
             'identity' => $this->keepsIdentity($company) ? $this->site->own($company) : null,
             // The default company looks like the application, which is set elsewhere.
             'identity_from_site' => $company->isMain() && Features::enabled(Features::SITE) && Tenancy::isolates(),
@@ -605,11 +605,12 @@ class TenantsController extends Controller
             'contact_email' => $identity['contact_email'] ?? null,
             'logo' => $identity['logo'] ?? null,
             'created_at' => $company->created_at?->toDateString(),
+        ] + (Subscription::enabled() ? [
             'subscription' => [
                 'expires_at' => $company->subscription_expires_at?->toDateString(),
                 'status' => $this->subscription->status($company),
             ],
-        ];
+        ] : []);
     }
 
     /**

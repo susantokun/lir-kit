@@ -12,7 +12,7 @@ import { TenantSwitcher, type SharedTenancy } from '@/lir-kit/shell/tenant-switc
 import type { ShellUser } from '@/lir-kit/shell/user-menu';
 import { BrandHeader } from '@/lir-kit/shell/app-sidebar';
 import { APP_NAME, APP_SUBTITLE } from '@/config/brand';
-import { ACCOUNT_PAGES, buildNav, COMPANY_PAGES, PLATFORM_PAGES } from '@/config/nav';
+import { ACCOUNT_PAGES, APP_IN_MAIN, buildNav, COMPANY_PAGES, PLATFORM_PAGES } from '@/config/nav';
 
 type Shared = {
   auth: { user: ShellUser | null };
@@ -38,9 +38,6 @@ type Shared = {
     grace_ends_at?: string | null;
   } | null;
 };
-
-/** In the default company these pages set up the whole application, so only the superadmin gets them there. */
-const APP_IN_MAIN = ['/settings/mail', '/settings/design'];
 
 /**
  * With companies on, the pages of a company (and the Akses and Pengaturan pages) get its slug in front. The Langganan

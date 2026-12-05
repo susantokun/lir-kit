@@ -28,6 +28,14 @@ class TestCase extends Orchestra
     /** Companies on for a test file; routes are registered at boot, so set it in beforeAll() like $features. */
     public static bool $tenants = false;
 
+    /** Company subscriptions (only matter with companies on); routes are registered at boot too. */
+    public static bool $subscription = true;
+
+    /** API tokens and webhooks (off by default); their routes are registered at boot too. */
+    public static bool $api = false;
+
+    public static bool $webhooks = false;
+
     /** Kit roles as Gate abilities (config 'lir-kit.register_gate'), registered at boot like the routes. */
     public static bool $gate = false;
 
@@ -49,6 +57,9 @@ class TestCase extends Orchestra
         $app['config']->set('app.name', 'Contoh App');
 
         $app['config']->set('lir-kit.tenants.enabled', static::$tenants);
+        $app['config']->set('lir-kit.tenants.subscription', static::$subscription);
+        $app['config']->set('lir-kit.api.enabled', static::$api);
+        $app['config']->set('lir-kit.webhooks.enabled', static::$webhooks);
         $app['config']->set('lir-kit.register_gate', static::$gate);
 
         if (static::$features !== null) {

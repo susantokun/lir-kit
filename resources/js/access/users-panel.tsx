@@ -939,7 +939,7 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
               <FieldLabel>{t('Peran')}</FieldLabel>
               <div className="flex flex-col gap-2 rounded-lg border p-3">
                 {listing?.roles.map((r) => (
-                  <label key={r.id} className="flex items-center gap-2 text-sm">
+                  <label key={r.id} className="flex items-center gap-2 text-sm select-none">
                     <Checkbox
                       checked={form.roles.includes(r.id)}
                       onCheckedChange={(on) =>
@@ -960,7 +960,7 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
             )}
             {form.part !== 'roles' && listing?.supports_verification && (!form.id || listing.supports_profile) && (
               <div className="flex items-center gap-1">
-                <label className="flex items-center gap-2 text-sm">
+                <label className="flex items-center gap-2 text-sm select-none">
                   <Checkbox
                     checked={form.email_verified}
                     onCheckedChange={(on) => setForm({ ...form, email_verified: !!on })}
@@ -974,7 +974,7 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
               </div>
             )}
             {!form.id && (
-              <label className="flex items-center gap-2 text-sm">
+              <label className="flex items-center gap-2 text-sm select-none">
                 <Checkbox
                   checked={form.send_invitation}
                   onCheckedChange={(on) => setForm({ ...form, send_invitation: !!on })}

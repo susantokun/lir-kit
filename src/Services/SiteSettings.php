@@ -50,7 +50,7 @@ class SiteSettings
     public function stored(?Tenant $company = null): array
     {
         $key = $this->key($company);
-        $stored = (array) Cache::rememberForever('lir-kit:setting:'.$key, fn () => Setting::query()->whereKey($key)->value('value') ?? []);
+        $stored = Setting::read($key);
 
         return [
             'name' => $this->text($stored['name'] ?? null),

@@ -147,7 +147,7 @@ class DesignSettings
 
         if (Features::enabled(Features::DESIGN)) {
             try {
-                $stored = (array) Cache::rememberForever('lir-kit:setting:'.$key, fn () => Setting::query()->whereKey($key)->value('value') ?? []);
+                $stored = Setting::read($key);
             } catch (Throwable) {
                 // The settings table does not exist yet (fresh install); pages and emails must keep working.
             }

@@ -16,6 +16,9 @@ use Lir\Kit\Support\Licensing\LicenseState;
  * How long a company may use the application, and what it gets. A company without an end date is not limited. After
  * the end date there are a few days of grace, then the company is read-only; other companies are not affected.
  * This is separate from the license of the whole installation (LicenseState).
+ *
+ * With subscriptions off (config 'lir-kit.tenants.subscription') companies work without end dates, user limits or
+ * packages: whatever is still stored about them holds nothing back, and only the license limits the installation.
  */
 class Subscription
 {
@@ -32,6 +35,11 @@ class Subscription
 
     public function __construct(private Tenancy $tenancy, private LicenseState $license) {}
 
+    public static function enabled(): bool
+    {
+        return Tenancy::enabled() && filter_var(config('lir-kit.tenants.subscription', true), FILTER_VALIDATE_BOOL);
+    }
+
     public function graceDays(): int
     {
         return max(0, (int) config('lir-kit.tenants.grace_days', 7));
@@ -41,7 +49,7 @@ class Subscription
     {
         $expires = $company?->subscription_expires_at;
 
-        if ($expires === null || $expires->isFuture()) {
+        if (! self::enabled() || $expires === null || $expires->isFuture()) {
             return self::VALID;
         }
 
@@ -58,7 +66,7 @@ class Subscription
      */
     public function daysLeft(Tenant $company): ?int
     {
-        return $company->subscription_expires_at === null
+        return ! self::enabled() || $company->subscription_expires_at === null
             ? null
             : (int) now()->startOfDay()->diffInDays($company->subscription_expires_at->copy()->startOfDay(), false);
     }
@@ -92,7 +100,7 @@ class Subscription
             return false;
         }
 
-        if ($company?->package === null) {
+        if (! self::enabled() || $company?->package === null) {
             return true;
         }
 
@@ -111,7 +119,7 @@ class Subscription
      */
     public function guardUserLimit(Tenant $company, int $alreadyCounted): void
     {
-        if ($company->max_users !== null && $alreadyCounted >= $company->max_users) {
+        if (self::enabled() && $company->max_users !== null && $alreadyCounted >= $company->max_users) {
             throw ValidationException::withMessages(['email' => __('Batas :count user perusahaan ini sudah tercapai.', ['count' => $company->max_users])]);
         }
     }
@@ -257,13 +265,13 @@ class Subscription
     }
 
     /**
-     * What every page needs about the current company's subscription.
+     * What every page needs about the current company's subscription; null with subscriptions off.
      *
      * @return array{status: string, read_only: bool, expires_at: string|null, days_left: int|null}|null
      */
     public function shared(): ?array
     {
-        $company = $this->tenancy->current();
+        $company = self::enabled() ? $this->tenancy->current() : null;
 
         return $company === null ? null : [
             'status' => $this->status($company),

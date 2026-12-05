@@ -171,6 +171,10 @@ class Notifier
 
     private function remindSubscriptions(): void
     {
+        if (! Subscription::enabled()) {
+            return;
+        }
+
         $subscription = app(Subscription::class);
         $steps = collect((array) config('lir-kit.notifications.remind_days', [14, 7, 1]))->map(fn ($day) => (int) $day)->sort()->values();
 

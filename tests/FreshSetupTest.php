@@ -142,14 +142,20 @@ it('names the abilities the starter menu asks for, so the Users and Roles pages 
 it('keeps the design to superadmins only when kit roles are in use', function () {
     $config = file_get_contents(dirname(__DIR__).'/config/lir-kit.php');
 
-    expect(FreshSetup::kitConfig($config))->toContain("'design_ability' => 'lir-kit.design',")
+    expect(FreshSetup::kitConfig($config))->toContain("'design_ability' => 'lir-kit.design',", "'menu_ability' => 'lir-kit.menu',", "'audit_ability' => 'lir-kit.audit',", "'mail_ability' => 'lir-kit.mail',", "'api_ability' => 'lir-kit.api',", "require __DIR__.'/permissions.php'")
         ->and(FreshSetup::kitConfig($config, false))->toContain("'design_ability' => null,");
 });
 
-it('turns usernames, phone numbers and both ways of signing in on without needing .env', function () {
+it('signs in by password and turns usernames and phone numbers on without needing .env', function () {
     $config = FreshSetup::kitConfig(file_get_contents(dirname(__DIR__).'/config/lir-kit.php'));
 
-    expect($config)->toContain("env('LIR_LOGIN_MODE', 'both')", "env('LIR_LOGIN_USERNAME', true)", "env('LIR_USER_PHONE', true)", "env('LIR_USER_ULID', true)");
+    expect($config)->toContain("env('LIR_LOGIN_MODE', 'password')", "env('LIR_LOGIN_USERNAME', true)", "env('LIR_USER_PHONE', true)", "env('LIR_USER_ULID', true)");
+});
+
+it('licenses a new application from the start, with companies on and no subscriptions', function () {
+    $config = FreshSetup::kitConfig(file_get_contents(dirname(__DIR__).'/config/lir-kit.php'));
+
+    expect($config)->toContain("env('LIR_TENANTS', true)", "env('LIR_SUBSCRIPTION', false)", "env('LIR_LICENSE_SERVER_URL', 'https://license.susantokun.com')", "env('LIR_LICENSE_PUBLIC_KEY', '".FreshSetup::LICENSE_PUBLIC_KEY."')", "env('LIR_LICENSE_ENFORCE', true)");
 });
 
 it('gives a new application tables without a prefix, and renames the ones already made', function () {
@@ -224,9 +230,13 @@ it('takes the demo report page out of the starter menu', function () {
 it('sets up a new application like the playground, once', function () {
     $env = FreshSetup::env("APP_NAME=A\nAPP_LOCALE=en\n");
 
-    expect($env)->toContain("APP_LOCALE=id\n", "LIR_LOGIN_MODE=both\n", "LIR_TENANTS=true\n")
+    expect($env)->toContain("APP_LOCALE=id\n", "LIR_LOGIN_MODE=password\n", "LIR_TENANTS=true\n", "LIR_SUBSCRIPTION=false\n", "LIR_API=false\n", "LIR_WEBHOOKS=false\n", "LIR_LICENSE_SERVER_URL=https://license.susantokun.com\n", 'LIR_LICENSE_PUBLIC_KEY="'.FreshSetup::LICENSE_PUBLIC_KEY.'"', "LIR_LICENSE_ENFORCE=true\n")
         ->not->toContain('LIR_LOGIN_USERNAME', 'LIR_USER_PHONE', 'LIR_USER_ULID')
         ->and(FreshSetup::env($env))->toBe($env);
+});
+
+it('names the MySQL database to create, the way the Laravel installer names it', function () {
+    expect(FreshSetup::databaseHint('/var/www/Lir-Test'))->toContain('CREATE DATABASE lir_test', 'php artisan db:seed');
 });
 
 it('stops before running anything on an application that is not plain', function () {

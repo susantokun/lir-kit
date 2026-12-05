@@ -26,6 +26,16 @@ const ACTIONS: Record<string, () => string> = {
   ekspor_audit: () => t('Ekspor log audit'),
   verifikasi_integritas: () => t('Verifikasi integritas log audit'),
   integritas_rusak: () => t('Integritas log audit bermasalah'),
+  buat_token_api: () => t('Buat token API'),
+  lihat_token_api: () => t('Lihat token API'),
+  ubah_token_api: () => t('Ubah token API'),
+  buat_ulang_token_api: () => t('Buat ulang token API'),
+  cabut_token_api: () => t('Cabut token API'),
+  tambah_webhook: () => t('Tambah webhook'),
+  ubah_webhook: () => t('Ubah webhook'),
+  hapus_webhook: () => t('Hapus webhook'),
+  lihat_rahasia_webhook: () => t('Lihat rahasia webhook'),
+  buat_ulang_rahasia_webhook: () => t('Buat ulang rahasia webhook'),
 };
 
 const ENTITIES: Record<string, () => string> = {

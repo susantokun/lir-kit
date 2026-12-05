@@ -1,0 +1,8 @@
+{
+    "(and :count more error)": "(dan :count kesalahan lain)",
+    "(and :count more errors)": "(dan :count kesalahan lain)",
+    "The provided password was incorrect.": "Kata sandi salah.",
+    "The provided password does not match your current password.": "Kata sandi tidak sama dengan kata sandi saat ini.",
+    "The provided two factor authentication code was invalid.": "Kode verifikasi dua langkah salah.",
+    "The provided two factor recovery code was invalid.": "Kode pemulihan dua langkah salah."
+}

@@ -3,6 +3,10 @@
 use Lir\Kit\Http\Controllers\NotificationController;
 use Illuminate\Support\Facades\Route;
 use Lir\Kit\Features;
+use Lir\Kit\Http\Controllers\WebhooksController;
+use Lir\Kit\Services\Webhooks;
+use Lir\Kit\Http\Controllers\ApiTokensController;
+use Lir\Kit\Services\ApiTokens;
 use Lir\Kit\Http\Controllers\AuditLogController;
 use Lir\Kit\Http\Controllers\DesignSettingsController;
 use Lir\Kit\Http\Controllers\LicenseController;
@@ -19,6 +23,7 @@ use Lir\Kit\Http\Controllers\SubscriptionController;
 use Lir\Kit\Http\Controllers\SystemHealthController;
 use Lir\Kit\Http\Controllers\TenantsController;
 use Lir\Kit\Http\Controllers\UsersController;
+use Lir\Kit\Services\Subscription;
 use Lir\Kit\Services\Tenancy;
 
 /*
@@ -69,15 +74,19 @@ Route::middleware(config('lir-kit.routes.api_middleware'))->prefix(config('lir-k
         Route::get('tenants', [TenantsController::class, 'index'])->name('tenants.index');
         Route::post('tenants', [TenantsController::class, 'store'])->middleware('throttle:10,1')->name('tenants.store');
         Route::post('tenants/switch', [TenantsController::class, 'switch'])->name('tenants.switch');
-        Route::get('subscription', [SubscriptionController::class, 'show'])->name('subscription.show');
-        Route::post('subscription', [SubscriptionController::class, 'store'])->middleware('throttle:10,1')->name('subscription.store');
-        Route::get('subscription-renewals/{renewal}/proof', [SubscriptionController::class, 'proof'])->name('subscription.proof');
-        Route::get('subscription/history', [SubscriptionController::class, 'history'])->name('subscription.history');
-        Route::get('tenants/{tenant}/renewals', [SubscriptionController::class, 'historyOfCompany'])->name('tenants.renewals');
-        Route::get('subscription-renewals', [SubscriptionController::class, 'pending'])->name('subscription.renewals');
-        Route::post('subscription-renewals/{renewal}', [SubscriptionController::class, 'decide'])->name('subscription.decide');
+
+        if (Subscription::enabled()) {
+            Route::get('subscription', [SubscriptionController::class, 'show'])->name('subscription.show');
+            Route::post('subscription', [SubscriptionController::class, 'store'])->middleware('throttle:10,1')->name('subscription.store');
+            Route::get('subscription-renewals/{renewal}/proof', [SubscriptionController::class, 'proof'])->name('subscription.proof');
+            Route::get('subscription/history', [SubscriptionController::class, 'history'])->name('subscription.history');
+            Route::get('tenants/{tenant}/renewals', [SubscriptionController::class, 'historyOfCompany'])->name('tenants.renewals');
+            Route::get('subscription-renewals', [SubscriptionController::class, 'pending'])->name('subscription.renewals');
+            Route::post('subscription-renewals/{renewal}', [SubscriptionController::class, 'decide'])->name('subscription.decide');
+            Route::put('tenants/{tenant}/subscription', [TenantsController::class, 'updateSubscription'])->name('tenants.subscription.update');
+        }
+
         Route::get('tenants/{tenant}', [TenantsController::class, 'show'])->name('tenants.show');
-        Route::put('tenants/{tenant}/subscription', [TenantsController::class, 'updateSubscription'])->name('tenants.subscription.update');
         Route::post('tenants/{tenant}/invitations', [TenantsController::class, 'invite'])->middleware('throttle:30,1')->name('tenants.invitations.store');
         Route::post('tenants/{tenant}/invitations/{invitation}', [TenantsController::class, 'resendInvitation'])->middleware('throttle:10,1')->name('tenants.invitations.resend');
         Route::delete('tenants/{tenant}/invitations/{invitation}', [TenantsController::class, 'cancelInvitation'])->name('tenants.invitations.destroy');
@@ -87,6 +96,26 @@ Route::middleware(config('lir-kit.routes.api_middleware'))->prefix(config('lir-k
         Route::get('tenants/{tenant}/members', [TenantsController::class, 'members'])->name('tenants.members.index');
         Route::put('tenants/{tenant}/members/{user}', [TenantsController::class, 'updateMember'])->name('tenants.members.update');
         Route::delete('tenants/{tenant}/members/{user}', [TenantsController::class, 'removeMember'])->name('tenants.members.destroy');
+    }
+
+    if (ApiTokens::enabled()) {
+        Route::get('api-tokens', [ApiTokensController::class, 'index'])->name('api-tokens.index');
+        Route::post('api-tokens', [ApiTokensController::class, 'store'])->middleware(['throttle:10,1', 'lir.company-writable'])->name('api-tokens.store');
+        Route::get('api-tokens/{token}', [ApiTokensController::class, 'show'])->middleware('throttle:20,1')->name('api-tokens.show');
+        Route::put('api-tokens/{token}', [ApiTokensController::class, 'update'])->middleware('lir.company-writable')->name('api-tokens.update');
+        Route::post('api-tokens/{token}/regenerate', [ApiTokensController::class, 'regenerate'])->middleware(['throttle:10,1', 'lir.company-writable'])->name('api-tokens.regenerate');
+        Route::delete('api-tokens/{token}', [ApiTokensController::class, 'destroy'])->name('api-tokens.destroy');
+    }
+
+    if (Webhooks::enabled()) {
+        Route::get('webhooks', [WebhooksController::class, 'index'])->name('webhooks.index');
+        Route::post('webhooks', [WebhooksController::class, 'store'])->middleware('lir.company-writable')->name('webhooks.store');
+        Route::get('webhooks/{webhook}', [WebhooksController::class, 'show'])->middleware('throttle:20,1')->name('webhooks.show');
+        Route::put('webhooks/{webhook}', [WebhooksController::class, 'update'])->middleware('lir.company-writable')->name('webhooks.update');
+        Route::delete('webhooks/{webhook}', [WebhooksController::class, 'destroy'])->name('webhooks.destroy');
+        Route::post('webhooks/{webhook}/secret', [WebhooksController::class, 'regenerate'])->middleware(['throttle:10,1', 'lir.company-writable'])->name('webhooks.secret');
+        Route::post('webhooks/{webhook}/test', [WebhooksController::class, 'test'])->middleware(['throttle:10,1', 'lir.company-writable'])->name('webhooks.test');
+        Route::get('webhooks/{webhook}/deliveries', [WebhooksController::class, 'deliveries'])->name('webhooks.deliveries');
     }
 
     if (Features::enabled(Features::NOTIFICATIONS)) {

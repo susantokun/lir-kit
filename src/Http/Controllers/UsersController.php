@@ -33,6 +33,7 @@ use Lir\Kit\Services\SessionTracker;
 use Lir\Kit\Services\Subscription;
 use Lir\Kit\Services\SuperadminVisibility;
 use Lir\Kit\Services\Tenancy;
+use Lir\Kit\Services\Webhooks;
 use Lir\Kit\Services\UserInvitation;
 use Lir\Kit\Services\UsernameLogin;
 use Lir\Kit\Services\UserPhone;
@@ -207,6 +208,7 @@ class UsersController extends Controller
             $this->invitation->send($user, $request->user());
         }
 
+        $this->announce('user.created', $user);
         $this->hooks->audit('tambah_pengguna', $request->user(), null, ['email' => $user->getAttribute('email'), 'roles' => $roleIds] + ($verifies ? ['email_terverifikasi' => (bool) $data['email_verified']] : []));
 
         return response()->json(['data' => $this->present(collect([$user]))[0]], 201);
@@ -286,6 +288,7 @@ class UsersController extends Controller
         }
 
         $this->noticeRoles($request, $user, $before['roles'], $roleIds);
+        $this->announce('user.updated', $user);
         $this->hooks->audit('ubah_pengguna', $request->user(), $before, ['name' => $data['name'], 'email' => $data['email'], 'status' => $data['status'] ?? null, 'roles' => $roleIds]);
 
         return response()->json(['data' => $this->present(collect([$user->refresh()]))[0]]);
@@ -305,6 +308,8 @@ class UsersController extends Controller
         }
 
         $this->guardLastSuperadmin($user, [], true);
+        // Asked before the roles go: afterwards a superadmin would look like anyone else.
+        $wasSuperadmin = $this->visibility->holdsSuperadmin($user->getKey());
 
         DB::transaction(function () use ($user) {
             $this->access->syncRoles($user->getKey(), []);
@@ -318,6 +323,10 @@ class UsersController extends Controller
         });
 
         app(Notifier::class)->forgetUser($user->getKey());
+
+        if (! $wasSuperadmin) {
+            app(Webhooks::class)->dispatch('user.deleted', Webhooks::userData($user));
+        }
 
         $this->hooks->audit('hapus_pengguna', $request->user(), ['email' => $user->getAttribute('email')], null);
 
@@ -506,9 +515,20 @@ class UsersController extends Controller
         }
 
         $tenancy->remove($company, $key);
+        $this->announce('user.deleted', $user);
         $this->hooks->audit('keluarkan_pengguna', $request->user(), ['email' => $user->getAttribute('email'), 'perusahaan' => $company->name], null);
 
         return response()->json(['ok' => true, 'detached' => true]);
+    }
+
+    /**
+     * Webhooks hear about people, never about superadmins, who are not the company's.
+     */
+    private function announce(string $event, Model $user): void
+    {
+        if (Webhooks::enabled() && ! $this->visibility->holdsSuperadmin($user->getKey())) {
+            app(Webhooks::class)->dispatch($event, Webhooks::userData($user->refresh()));
+        }
     }
 
     /**

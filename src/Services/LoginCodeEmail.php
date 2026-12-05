@@ -41,7 +41,7 @@ class LoginCodeEmail
      */
     public function custom(): array
     {
-        $stored = (array) Cache::rememberForever('lir-kit:setting:'.self::KEY, fn () => Setting::query()->whereKey(self::KEY)->value('value') ?? []);
+        $stored = Setting::read(self::KEY);
 
         return ['subject' => (string) ($stored['subject'] ?? ''), 'body' => (string) ($stored['body'] ?? '')];
     }

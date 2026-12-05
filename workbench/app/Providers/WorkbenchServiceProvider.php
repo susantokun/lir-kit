@@ -31,10 +31,18 @@ class WorkbenchServiceProvider extends ServiceProvider
         config([
             'lir-kit.users_ability' => 'lir-kit.users',
             'lir-kit.roles_ability' => 'lir-kit.roles',
+            'lir-kit.menu_ability' => 'lir-kit.menu',
+            'lir-kit.audit_ability' => 'lir-kit.audit',
+            'lir-kit.mail_ability' => 'lir-kit.mail',
             'lir-kit.design_ability' => 'lir-kit.design',
             'lir-kit.health_ability' => 'lir-kit.health',
+            'lir-kit.api_ability' => 'lir-kit.api',
             'lir-kit.permissions' => ['Laporan' => ['laporan.lihat' => 'Melihat laporan', 'laporan.ekspor' => 'Mengekspor laporan']],
         ]);
+
+        // What a new application gets in its lang folder: Indonesian for the messages of Laravel and Fortify.
+        $this->app['translation.loader']->addPath(dirname(__DIR__, 3).'/stubs/fresh/lang');
+        $this->loadJsonTranslationsFrom(dirname(__DIR__, 3).'/stubs/fresh/lang');
 
         $this->loadRoutesFrom(__DIR__.'/../../routes/web.php');
     }

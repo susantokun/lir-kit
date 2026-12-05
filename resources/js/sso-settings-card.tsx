@@ -51,20 +51,35 @@ type Form = {
   require_verified_email: boolean;
 };
 
-/** Starting points for common providers. Parts in capitals are yours to replace. */
+/**
+ * Starting points for common providers. Parts in capitals are yours to replace. `match` tells from the issuer which
+ * one is in use, so the choice stays marked after those parts are filled in and after a reload.
+ */
 const PRESETS = [
-  { name: 'Google', label: 'Google', issuer: 'https://accounts.google.com' },
+  {
+    name: 'Google',
+    label: 'Google',
+    issuer: 'https://accounts.google.com',
+    match: /^https:\/\/accounts\.google\.com/i,
+  },
   {
     name: 'Microsoft',
     label: 'Microsoft',
     issuer: 'https://login.microsoftonline.com/TENANT-ID/v2.0',
+    match: /^https:\/\/login\.microsoftonline\.com\//i,
   },
   {
     name: 'Keycloak',
     label: 'SSO',
     issuer: 'https://sso.perusahaan.co.id/realms/NAMA-REALM',
+    match: /\/realms\//i,
   },
-  { name: 'Okta', label: 'Okta', issuer: 'https://NAMA.okta.com' },
+  {
+    name: 'Okta',
+    label: 'Okta',
+    issuer: 'https://NAMA.okta.com',
+    match: /^https:\/\/[^/]+\.okta\.com/i,
+  },
 ];
 
 const formOf = (data: Payload): Form => ({
@@ -237,7 +252,8 @@ export function SsoSettingsCard() {
                   key={preset.name}
                   type="button"
                   size="sm"
-                  variant="outline"
+                  variant={preset.match.test(form.issuer.trim()) ? 'default' : 'outline'}
+                  aria-pressed={preset.match.test(form.issuer.trim())}
                   onClick={() =>
                     setForm({
                       ...form,

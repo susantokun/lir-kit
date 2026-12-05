@@ -111,6 +111,9 @@ export function TenantsPanel({ basePath = '/settings/companies' }: { basePath?: 
   // Hidden accounts (a superadmin who owns the company) leave nothing to show.
   const ownersShown = !!listing?.data.some((company) => company.owners?.length);
 
+  // Absent for ordinary members, and for everyone while subscriptions are off.
+  const plansShown = !!listing?.data.some((company) => company.subscription);
+
   const subscription = ({ subscription: plan }: Company) => {
     if (!plan) return '—';
     if (!plan.expires_at) return t('Tanpa batas');
@@ -291,7 +294,7 @@ export function TenantsPanel({ basePath = '/settings/companies' }: { basePath?: 
                 {ownersShown && <TableHead className="hidden lg:table-cell">{t('Pemilik')}</TableHead>}
                 <TableHead>{t('Anggota')}</TableHead>
                 <TableHead className="hidden md:table-cell">{t('Tingkat Anda')}</TableHead>
-                <TableHead className="hidden xl:table-cell">{t('Langganan')}</TableHead>
+                {plansShown && <TableHead className="hidden xl:table-cell">{t('Langganan')}</TableHead>}
                 <TableHead>{t('Status')}</TableHead>
                 <TableHead className="hidden xl:table-cell">{t('Dibuat')}</TableHead>
                 <TableHead className="w-24">
@@ -302,7 +305,7 @@ export function TenantsPanel({ basePath = '/settings/companies' }: { basePath?: 
             <TableBody>
               {found.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={ownersShown ? 8 : 7} className="py-8 text-center text-muted-foreground">
+                  <TableCell colSpan={6 + (ownersShown ? 1 : 0) + (plansShown ? 1 : 0)} className="py-8 text-center text-muted-foreground">
                     {t('Tidak ada perusahaan yang cocok.')}
                   </TableCell>
                 </TableRow>
@@ -335,7 +338,7 @@ export function TenantsPanel({ basePath = '/settings/companies' }: { basePath?: 
                   {ownersShown && <TableCell className="hidden lg:table-cell">{company.owners?.join(', ') || '—'}</TableCell>}
                   <TableCell className="tabular-nums">{company.members_count}</TableCell>
                   <TableCell className="hidden md:table-cell">{company.level ? levelLabel(company.level) : '—'}</TableCell>
-                  <TableCell className="hidden xl:table-cell">{subscription(company)}</TableCell>
+                  {plansShown && <TableCell className="hidden xl:table-cell">{subscription(company)}</TableCell>}
                   <TableCell>
                     <Badge variant="outline" className={company.is_active ? TONES.success : TONES.warning}>
                       <span className="size-1.5 rounded-full bg-current" />

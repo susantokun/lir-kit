@@ -186,6 +186,22 @@ final class FreshSetup
         return $count === 1 ? $patched : null;
     }
 
+    /** The publisher's license portal and the public key of this product: a new application is licensed from the start. */
+    public const LICENSE_SERVER_URL = 'https://license.susantokun.com';
+
+    public const LICENSE_PUBLIC_KEY = '8aLgM+jzw2KMZIRtm9+jSKzHaSG+9EGS6ruVN0j7t1s=';
+
+    /**
+     * What to do about a MySQL database. `laravel new --database=mysql` switches .env over only after this installer
+     * has finished, then migrates at once, so the database has to exist by then. It names it after the folder.
+     */
+    public static function databaseHint(string $base): string
+    {
+        $database = str_replace('-', '_', strtolower(basename($base)));
+
+        return "Memakai MySQL? Buat dulu database `{$database}`, jangan menunggu pemasangan selesai (CREATE DATABASE {$database}). Setelah selesai isi datanya: php artisan db:seed";
+    }
+
     /**
      * Kit config: land on the dashboard, let the permissions of kit roles open the Gates (Superadmin: all), and give
      * the Pengguna and Peran screens their own abilities, which is what the starter menu asks for. With kit roles, the
@@ -195,11 +211,14 @@ final class FreshSetup
     {
         if ($access) {
             $contents = str_replace(
-                ["'design_ability' => null,", "'health_ability' => null,"],
-                ["'design_ability' => 'lir-kit.design',", "'health_ability' => 'lir-kit.health',"],
+                ["'menu_ability' => null,", "'audit_ability' => null,", "'mail_ability' => null,", "'design_ability' => null,", "'health_ability' => null,", "'api_ability' => null,"],
+                ["'menu_ability' => 'lir-kit.menu',", "'audit_ability' => 'lir-kit.audit',", "'mail_ability' => 'lir-kit.mail',", "'design_ability' => 'lir-kit.design',", "'health_ability' => 'lir-kit.health',", "'api_ability' => 'lir-kit.api',"],
                 $contents,
             );
         }
+
+        // The application's own permissions get a file of their own, which keeps this one readable.
+        $contents = str_replace("'permissions' => [],", "'permissions' => is_file(__DIR__.'/permissions.php') ? require __DIR__.'/permissions.php' : [],", $contents);
 
         // A new application has nothing to collide with, so its tables carry no prefix.
         $contents = (string) preg_replace_callback(
@@ -211,8 +230,8 @@ final class FreshSetup
 
         // The same defaults as env() writes to .env, so a server whose .env lacks them behaves the same.
         return str_replace(
-            ["env('LIR_REGISTER_GATE', false)", "'redirect_after_login' => '/',", "'users_ability' => null,", "'roles_ability' => null,", "env('LIR_LOGIN_MODE', 'password')", "env('LIR_TENANTS', false)"],
-            ["env('LIR_REGISTER_GATE', true)", "'redirect_after_login' => '/dashboard',", "'users_ability' => 'lir-kit.users',", "'roles_ability' => 'lir-kit.roles',", "env('LIR_LOGIN_MODE', 'both')", "env('LIR_TENANTS', true)"],
+            ["env('LIR_REGISTER_GATE', false)", "'redirect_after_login' => '/',", "'users_ability' => null,", "'roles_ability' => null,", "env('LIR_TENANTS', false)", "env('LIR_SUBSCRIPTION', true)", "env('LIR_LICENSE_SERVER_URL')", "env('LIR_LICENSE_PUBLIC_KEY')", "env('LIR_LICENSE_ENFORCE', false)"],
+            ["env('LIR_REGISTER_GATE', true)", "'redirect_after_login' => '/dashboard',", "'users_ability' => 'lir-kit.users',", "'roles_ability' => 'lir-kit.roles',", "env('LIR_TENANTS', true)", "env('LIR_SUBSCRIPTION', false)", "env('LIR_LICENSE_SERVER_URL', '".self::LICENSE_SERVER_URL."')", "env('LIR_LICENSE_PUBLIC_KEY', '".self::LICENSE_PUBLIC_KEY."')", "env('LIR_LICENSE_ENFORCE', true)"],
             $contents,
         );
     }
@@ -242,15 +261,28 @@ final class FreshSetup
     }
 
     /**
-     * The kit's name, Jakarta time, Indonesian, sign-in by password or emailed code, and usernames, phone numbers,
-     * user ulids and companies on. A name or timezone somebody chose stays.
+     * The kit's name, Jakarta time, Indonesian, sign-in by password, companies on without subscriptions, the API and
+     * webhooks written out as off, and the license enforced against the publisher's portal. What somebody already chose
+     * stays.
      */
     public static function env(string $contents): string
     {
         $contents = (string) preg_replace('/^APP_LOCALE=.*?(\r?)$/m', 'APP_LOCALE=id$1', $contents);
         $contents = (string) preg_replace('/^APP_NAME="?Laravel"?(\r?)$/m', 'APP_NAME=LIR-KIT$1', $contents);
 
-        foreach (['APP_TIMEZONE' => 'Asia/Jakarta', 'LIR_LOGIN_MODE' => 'both', 'LIR_TENANTS' => 'true'] as $key => $value) {
+        $defaults = [
+            'APP_TIMEZONE' => 'Asia/Jakarta',
+            'LIR_LOGIN_MODE' => 'password',
+            'LIR_TENANTS' => 'true',
+            'LIR_SUBSCRIPTION' => 'false',
+            'LIR_API' => 'false',
+            'LIR_WEBHOOKS' => 'false',
+            'LIR_LICENSE_SERVER_URL' => self::LICENSE_SERVER_URL,
+            'LIR_LICENSE_PUBLIC_KEY' => '"'.self::LICENSE_PUBLIC_KEY.'"',
+            'LIR_LICENSE_ENFORCE' => 'true',
+        ];
+
+        foreach ($defaults as $key => $value) {
             if (preg_match("/^{$key}=/m", $contents) !== 1) {
                 $contents = rtrim($contents)."\n{$key}={$value}\n";
             }

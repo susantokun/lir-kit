@@ -193,6 +193,6 @@ class MailSettings
      */
     private function stored(string $key = self::KEY): array
     {
-        return (array) Cache::rememberForever('lir-kit:setting:'.$key, fn () => Setting::query()->whereKey($key)->value('value') ?? []);
+        return Setting::read($key);
     }
 }

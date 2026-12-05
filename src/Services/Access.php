@@ -35,8 +35,10 @@ class Access
             [self::rolesAbility(), __('Kelola peran')],
             [config('lir-kit.menu_ability'), __('Kelola menu')],
             [config('lir-kit.audit_ability'), __('Melihat log audit')],
+            [config('lir-kit.mail_ability'), __('Mengatur email')],
             [config('lir-kit.design_ability'), __('Mengatur desain')],
             [config('lir-kit.health_ability'), __('Melihat kesiapan sistem')],
+            [self::integrationAbility(), __('Mengelola API & webhook')],
         ] as [$key, $label]) {
             if (is_string($key) && $key !== '') {
                 $kit[$key] ??= $label;
@@ -54,6 +56,40 @@ class Access
                 'permissions' => collect((array) $permissions)->map(fn ($text, $key) => ['key' => (string) $key, 'label' => (string) $text])->values()->all(),
             ];
         }
+
+        return $groups;
+    }
+
+    /**
+     * The groups the role editor offers: groups() without the checkboxes that would change nothing. With separate
+     * companies the readiness checks are for the superadmin alone, and once menu, audit log, sender email and design
+     * each have an ability of their own, so is everything still under the general one. keys() keeps them all, so the
+     * superadmin goes on passing them.
+     *
+     * @return list<array{label: string, permissions: list<array{key: string, label: string}>}>
+     */
+    public function assignableGroups(): array
+    {
+        $groups = $this->groups();
+
+        if (! Tenancy::isolates()) {
+            return $groups;
+        }
+
+        $idle = [config('lir-kit.health_ability')];
+
+        $needed = [config('lir-kit.menu_ability'), config('lir-kit.audit_ability'), config('lir-kit.mail_ability'), config('lir-kit.design_ability')];
+
+        // The API & Webhook page falls back to the manage ability too, once it is switched on.
+        if (ApiTokens::enabled() || Webhooks::enabled()) {
+            $needed[] = config('lir-kit.api_ability');
+        }
+
+        if (! in_array(null, $needed, true)) {
+            $idle[] = config('lir-kit.ability');
+        }
+
+        $groups[0]['permissions'] = array_values(array_filter($groups[0]['permissions'], fn (array $permission) => ! in_array($permission['key'], $idle, true)));
 
         return $groups;
     }
@@ -89,6 +125,24 @@ class Access
     public static function healthAbility(): string
     {
         return config('lir-kit.health_ability') ?? config('lir-kit.ability');
+    }
+
+    public static function mailAbility(): string
+    {
+        return config('lir-kit.mail_ability') ?? config('lir-kit.ability');
+    }
+
+    public static function apiAbility(): string
+    {
+        return config('lir-kit.api_ability') ?? config('lir-kit.ability');
+    }
+
+    /**
+     * The ability of the API & Webhook page while one of the two is switched on, otherwise null.
+     */
+    private static function integrationAbility(): ?string
+    {
+        return ApiTokens::enabled() || Webhooks::enabled() ? config('lir-kit.api_ability') : null;
     }
 
     public static function auditAbility(): string
@@ -251,7 +305,7 @@ class Access
         $level = app(Tenancy::class)->members()->where('tenant_id', (int) $scope)->where('user_id', $id)->value('level');
 
         return in_array($level, [Tenant::OWNER, Tenant::ADMIN], true)
-            ? array_values(array_filter([config('lir-kit.ability'), self::usersAbility(), self::rolesAbility(), config('lir-kit.menu_ability'), self::auditAbility(), self::designAbility()]))
+            ? array_values(array_filter([config('lir-kit.ability'), self::usersAbility(), self::rolesAbility(), config('lir-kit.menu_ability'), self::auditAbility(), self::mailAbility(), self::designAbility(), self::integrationAbility()]))
             : [];
     }
 

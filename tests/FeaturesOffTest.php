@@ -70,7 +70,7 @@ it('shares what the Gate allows when the access part is off, so the menu keeps i
     Gate::define('laporan.lihat', fn () => true);
     $other = Lir\Kit\Tests\TestUser::query()->create(['name' => 'Lain', 'email' => 'lain@contoh.co.id']);
 
-    expect(LirKit::permissions($manager))->toBe(['lir-kit.manage', 'laporan.lihat', 'lir-kit.design', 'lir-kit.health'])
+    expect(LirKit::permissions($manager))->toBe(['lir-kit.manage', 'laporan.lihat', 'lir-kit.menu', 'lir-kit.audit', 'lir-kit.mail', 'lir-kit.design', 'lir-kit.health'])
         ->and(LirKit::permissions($other))->toBe(['laporan.lihat'])
         ->and(LirKit::permissions(null))->toBe([]);
 });

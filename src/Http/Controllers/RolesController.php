@@ -25,7 +25,7 @@ class RolesController extends Controller
         Gate::authorize(Access::rolesAbility());
         $this->access->superadminRole();
 
-        return response()->json(['roles' => $this->roles(), 'groups' => $this->access->groups()]);
+        return response()->json(['roles' => $this->roles(), 'groups' => $this->access->assignableGroups()]);
     }
 
     public function store(Request $request): JsonResponse

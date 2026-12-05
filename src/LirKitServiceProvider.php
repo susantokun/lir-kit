@@ -41,6 +41,8 @@ use Lir\Kit\Support\EloquentUserDirectory;
 use Lir\Kit\Http\Middleware\EnsurePasswordLoginAllowed;
 use Lir\Kit\Services\MailSettings;
 use Lir\Kit\Services\Tenancy;
+use Lir\Kit\Services\ApiTokens;
+use Lir\Kit\Http\Middleware\AuthenticateApiToken;
 use Lir\Kit\Models\Tenant;
 use Lir\Kit\Http\Middleware\EnsureTenant;
 use Lir\Kit\Http\Middleware\EnsurePlatform;
@@ -72,6 +74,10 @@ class LirKitServiceProvider extends ServiceProvider
         $this->loadRoutesFrom(__DIR__.'/../routes/web.php');
         $this->loadRoutesFrom(__DIR__.'/../routes/api.php');
 
+        if (ApiTokens::enabled()) {
+            $this->loadRoutesFrom(__DIR__.'/../routes/public-api.php');
+        }
+
         $this->app['router']->aliasMiddleware('lir.password-allowed', EnsurePasswordLoginAllowed::class);
         $this->app['router']->aliasMiddleware('lir.license-writable', EnsureLicenseWritable::class);
         $this->app['router']->aliasMiddleware('lir.locale', ApplyLocale::class);
@@ -80,6 +86,7 @@ class LirKitServiceProvider extends ServiceProvider
         $this->app['router']->aliasMiddleware('lir.company-manager', EnsureCompanyManager::class);
         $this->app['router']->aliasMiddleware('lir.platform', EnsurePlatform::class);
         $this->app['router']->aliasMiddleware('lir.company-writable', EnsureCompanyWritable::class);
+        $this->app['router']->aliasMiddleware('lir.api', AuthenticateApiToken::class);
 
         // For the application's own pages: the person's level in the company in use.
         if (Tenancy::enabled()) {
@@ -182,6 +189,9 @@ class LirKitServiceProvider extends ServiceProvider
             $this->publishes([
                 __DIR__.'/../stubs/migrations/2026_07_04_000000_add_profile_to_users_table.php' => database_path('migrations/2026_07_04_000000_add_profile_to_users_table.php'),
             ], 'lir-kit-profile');
+
+            // Indonesian for the messages of Laravel and Fortify: the files become the application's own.
+            $this->publishes([__DIR__.'/../stubs/fresh/lang' => $this->app->langPath()], 'lir-kit-lang');
 
             // The starter: pages and layout that become the project's own (never overwritten without --force).
             $this->publishes([

@@ -18,6 +18,7 @@ import {
   ShieldCheckIcon,
   UserRoundIcon,
   UsersIcon,
+  WebhookIcon,
 } from 'lucide-react';
 import { setLockedKeys, type KitNavGroup } from '@/lir-kit/menu';
 import { t } from '@/lir-kit/adapters';
@@ -37,19 +38,23 @@ export const ACCOUNT_PAGES = ['/settings/profile', '/settings/security', '/setti
 /** Pages about the whole application: left out for whoever may not change it (companies on, not the superadmin). */
 export const PLATFORM_PAGES = ['/settings/login-method', '/settings/site', '/settings/integrations', '/settings/license'];
 
+/** In the default company these pages set up the whole application, so only the superadmin gets them there. */
+export const APP_IN_MAIN = ['/settings/mail', '/settings/design'];
+
 /** The permission a page needs to show in the menu (the same names as your Gate abilities). Pages not listed are open to everyone signed in. */
 const REQUIRES: Record<string, string> = {
   '/reports': 'laporan.lihat',
   '/access/users': 'lir-kit.users',
   '/access/roles': 'lir-kit.roles',
-  '/access/audit': 'lir-kit.manage',
+  '/access/audit': 'lir-kit.audit',
   '/settings/login-method': 'lir-kit.manage',
   '/settings/site': 'lir-kit.manage',
   '/settings/design': 'lir-kit.design',
   '/settings/integrations': 'lir-kit.health',
-  '/settings/mail': 'lir-kit.manage',
+  '/settings/mail': 'lir-kit.mail',
   '/settings/license': 'lir-kit.manage',
-  '/settings/menu': 'lir-kit.manage',
+  '/settings/menu': 'lir-kit.menu',
+  '/settings/api': 'lir-kit.api',
 };
 
 /** The part of the kit a page belongs to (config 'lir-kit.features'). A page whose part is off is left out of the menu. */
@@ -84,10 +89,16 @@ export function buildNav(
   features?: Record<string, boolean>,
 ): KitNavGroup[] {
   // Companies are off unless the server says they are on, also in the menu editor.
-  const featureOn = (href: string) =>
-    href === '/settings/companies' || href === '/settings/subscription'
-      ? features?.tenants === true
+  // So are the API and webhooks.
+  const featureOn = (href: string) => {
+    if (href === '/settings/api') {
+      return features?.api === true || features?.webhooks === true;
+    }
+
+    return href === '/settings/companies' || href === '/settings/subscription'
+      ? features?.tenants === true && (href !== '/settings/subscription' || features.subscription !== false)
       : features === undefined || FEATURE[href] === undefined || features[FEATURE[href]] !== false;
+  };
   const allowed = (href: string) =>
     featureOn(href) &&
     (permissions === undefined || REQUIRES[href] === undefined || permissions.includes(REQUIRES[href]));
@@ -134,6 +145,7 @@ export function buildNav(
             { href: '/settings/site', label: t('Situs'), icon: GlobeIcon },
             { href: '/settings/companies', label: t('Perusahaan'), icon: Building2Icon },
             { href: '/settings/mail', label: t('Email'), icon: MailIcon },
+            { href: '/settings/api', label: t('API & Webhook'), icon: WebhookIcon },
             {
               key: 'folder.sistem',
               href: '/settings/menu',

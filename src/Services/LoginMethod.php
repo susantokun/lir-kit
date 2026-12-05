@@ -29,7 +29,7 @@ class LoginMethod
      */
     public function all(): array
     {
-        $stored = Cache::rememberForever('lir-kit:setting:'.self::KEY, fn () => Setting::query()->whereKey(self::KEY)->value('value') ?? []);
+        $stored = Setting::read(self::KEY);
         $merged = array_merge(array_intersect_key((array) config('lir-kit.login'), array_flip(self::FIELDS)), (array) $stored);
 
         return [

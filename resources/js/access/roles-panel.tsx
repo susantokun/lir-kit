@@ -207,12 +207,12 @@ export function RolesPanel() {
                 </Field>
               </>
             )}
-            <div className="flex max-h-72 flex-col gap-4 overflow-y-auto rounded-lg border p-3">
+            <div className="flex max-h-[50dvh] flex-col gap-4 overflow-y-auto rounded-lg border p-3">
               {groups.map((group) => (
                 <div key={group.label} className="flex flex-col gap-2">
                   <span className="text-xs font-medium text-muted-foreground uppercase">{group.label}</span>
                   {group.permissions.map((p) => (
-                    <label key={p.key} className="flex items-center gap-2 text-sm">
+                    <label key={p.key} className="flex items-center gap-2 text-sm select-none">
                       <Checkbox
                         disabled={form.system}
                         checked={form.permissions.includes(p.key)}

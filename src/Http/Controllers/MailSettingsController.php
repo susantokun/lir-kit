@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Lir\Kit\Contracts\LoginHooks;
+use Lir\Kit\Services\Access;
 use Lir\Kit\Services\MailSettings;
 use Lir\Kit\Services\Tenancy;
 
@@ -68,7 +69,7 @@ class MailSettingsController extends Controller
 
     private function authorizeManage(): void
     {
-        Gate::authorize(config('lir-kit.ability'));
+        Gate::authorize(Access::mailAbility());
         // The application's own settings are not for a company's admins.
         if ($this->mail->isCompanyOwn()) {
             return;

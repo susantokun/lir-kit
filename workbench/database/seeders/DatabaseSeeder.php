@@ -16,7 +16,7 @@ class DatabaseSeeder extends Seeder
         $access = app(Access::class);
 
         $admin = Role::query()->firstOrCreate(['key' => 'admin'], ['name' => 'Admin', 'description' => 'Mengelola pengguna dan pengaturan.']);
-        $access->syncPermissions($admin, ['lir-kit.manage', 'lir-kit.users', 'laporan.lihat', 'laporan.ekspor']);
+        $access->syncPermissions($admin, ['lir-kit.manage', 'lir-kit.users', 'lir-kit.roles', 'lir-kit.menu', 'lir-kit.audit', 'lir-kit.mail', 'lir-kit.design', 'lir-kit.api', 'laporan.lihat', 'laporan.ekspor']);
         $member = Role::query()->firstOrCreate(['key' => 'anggota'], ['name' => 'Anggota', 'description' => 'Hanya melihat laporan.']);
         $access->syncPermissions($member, ['laporan.lihat']);
 

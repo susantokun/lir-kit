@@ -61,6 +61,9 @@ return new class extends Migration
             $table->unsignedInteger('max_users')->nullable();
             $table->string('status', 20)->default('pending');
             $table->string('note')->nullable();
+            // The proof of payment that may come with the request.
+            $table->string('proof_path')->nullable();
+            $table->string('proof_name')->nullable();
             $table->string('decision_note')->nullable();
             $table->string('requested_by', 40)->nullable();
             $table->string('decided_by', 40)->nullable();

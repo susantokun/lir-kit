@@ -20,6 +20,8 @@ use Lir\Kit\Services\SsoSettings;
 use Lir\Kit\Services\Subscription;
 use Lir\Kit\Services\SuperadminVisibility;
 use Lir\Kit\Services\Tenancy;
+use Lir\Kit\Services\Webhooks;
+use Lir\Kit\Services\ApiTokens;
 use Lir\Kit\Services\UsernameLogin;
 use Lir\Kit\Services\UserPreferences;
 use Lir\Kit\Support\Licensing\LicenseState;
@@ -115,8 +117,14 @@ class LirKit
      */
     public static function features(): array
     {
-        // `tenants` only appears while on, so a menu shows its page only then.
-        return Features::all() + (Tenancy::enabled() ? ['tenants' => true] : []);
+        // `tenants` only appears while on, and `subscription` only while off under companies, so a menu shows the pages
+        // of both exactly then.
+        // `api` and `webhooks` are off unless switched on, so they too only appear while on.
+        return Features::all()
+            + (ApiTokens::enabled() ? ['api' => true] : [])
+            + (Webhooks::enabled() ? ['webhooks' => true] : [])
+            + (Tenancy::enabled() ? ['tenants' => true] : [])
+            + (Tenancy::enabled() && ! Subscription::enabled() ? ['subscription' => false] : []);
     }
 
     /**
@@ -164,13 +172,24 @@ class LirKit
     }
 
     /**
-     * To share with every page (e.g. as the Inertia prop `subscription`) for a banner; null while companies are off.
+     * To share with every page (e.g. as the Inertia prop `subscription`) for a banner; null while companies or subscriptions are off.
      *
      * @return array{status: string, read_only: bool, expires_at: string|null, days_left: int|null, grace_ends_at: string|null}|null
      */
     public static function subscription(): ?array
     {
         return Tenancy::enabled() ? app(Subscription::class)->shared() : null;
+    }
+
+    /**
+     * Tells the webhooks listening to this event, in the company given or the one in use. Nothing happens while
+     * webhooks are off. Name your events in config 'lir-kit.webhooks.events' so they can be chosen on the screen.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public static function webhook(string $event, array $data = [], ?int $tenantId = null): void
+    {
+        app(Webhooks::class)->dispatch($event, $data, $tenantId);
     }
 
     /**
@@ -229,8 +248,8 @@ class LirKit
     }
 
     /**
-     * The starter menu asks for "lir-kit.design" and "lir-kit.health". Without an ability of their own, those pages
-     * follow 'ability'.
+     * The starter menu asks for "lir-kit.menu", ".audit", ".mail", ".design", ".health" and ".api". Without an
+     * ability of their own, those pages follow 'ability'.
      *
      * @param  list<string>  $permissions
      * @return list<string>
@@ -239,7 +258,10 @@ class LirKit
     {
         $general = in_array(config('lir-kit.ability'), $permissions, true);
 
-        foreach (['design', 'health'] as $page) {
+        // The API & Webhook page only exists while one of the two is on.
+        $pages = ['menu', 'audit', 'mail', 'design', 'health', ...(ApiTokens::enabled() || Webhooks::enabled() ? ['api'] : [])];
+
+        foreach ($pages as $page) {
             if ($general && config("lir-kit.{$page}_ability") === null) {
                 $permissions[] = "lir-kit.{$page}";
             }

@@ -10,8 +10,8 @@ use Lir\Kit\Services\Access;
 use Lir\Kit\Services\Tenancy;
 
 /**
- * A Superadmin to try the application with: superadmin@example.com / password. The password is public, so this only
- * ever runs on a local machine. Delete the account before the application is used for real.
+ * The starting roles, and on a local machine a Superadmin to try the application with: superadmin@example.com /
+ * password. The password is public, so the accounts are only ever made locally. Delete them before real use.
  */
 class DemoSeeder extends Seeder
 {
@@ -19,6 +19,11 @@ class DemoSeeder extends Seeder
 
     public function run(Access $access): void
     {
+        // The starting roles carry no password, so every installation gets them, also a customer's own server.
+        if (config('lir-kit.features.access', true)) {
+            $this->roles($access);
+        }
+
         if (! app()->isLocal()) {
             $this->command?->warn('Akun demo hanya dibuat saat APP_ENV=local.');
 
@@ -30,7 +35,6 @@ class DemoSeeder extends Seeder
 
         if (config('lir-kit.features.access', true)) {
             $access->syncRoles($demo->getKey(), [$access->superadminRole()->getKey()]);
-            $this->roles($access);
             $this->people($access);
         }
 
@@ -88,12 +92,24 @@ class DemoSeeder extends Seeder
     }
 
     /**
-     * The starting roles of the playground, next to Superadmin. One that already exists is left as it is.
+     * The starting roles next to Superadmin: Admin begins with everything an admin can be given, to be unticked on
+     * the Peran screen as needed. One that already exists is left as it is.
      */
     private function roles(Access $access): void
     {
         foreach ([
-            'admin' => ['Admin', 'Mengelola pengguna dan pengaturan.', ['lir-kit.manage', 'lir-kit.users']],
+            'admin' => ['Admin', 'Mengelola pengguna dan pengaturan.', array_values(array_unique(array_filter([
+                config('lir-kit.ability'),
+                Access::usersAbility(),
+                Access::rolesAbility(),
+                config('lir-kit.menu_ability'),
+                Access::auditAbility(),
+                Access::mailAbility(),
+                Access::designAbility(),
+                config('lir-kit.api_ability'),
+                // And whatever the application listed in config/permissions.php.
+                ...collect(config('lir-kit.permissions', []))->flatMap(fn (array $group) => array_keys($group))->all(),
+            ])))],
             'anggota' => ['Anggota', 'Tanpa akses pengaturan.', []],
         ] as $key => [$name, $description, $permissions]) {
             $role = Role::query()->firstOrCreate(['key' => $key], ['name' => $name, 'description' => $description]);
