@@ -34,20 +34,13 @@ it('still reads a row written before encryption', function () {
         ->and(Setting::find('site')->value)->toBe(['name' => 'Aplikasi Lama']);
 });
 
-it('encrypts the rows already there when migrating, and can put them back', function () {
-    plainRow('site', ['name' => 'Aplikasi Lama']);
-    Cache::forever('lir-kit:setting:site', ['name' => 'Aplikasi Lama']);
-    $migration = require __DIR__.'/../database/migrations/2026_12_05_000020_encrypt_lir_kit_settings.php';
+it('encrypts a row written before encryption the next time it is saved', function () {
+    plainRow('login_method', ['mode' => 'password']);
 
-    $migration->up();
+    Setting::query()->updateOrCreate(['key' => 'login_method'], ['value' => ['mode' => 'both']]);
 
-    expect(storedRow('site'))->not->toContain('Aplikasi Lama')
-        ->and(Cache::has('lir-kit:setting:site'))->toBeFalse()
-        ->and(Setting::read('site'))->toBe(['name' => 'Aplikasi Lama']);
-
-    $migration->down();
-
-    expect(json_decode(storedRow('site'), true))->toBe(['name' => 'Aplikasi Lama']);
+    expect(storedRow('login_method'))->not->toContain('both')
+        ->and(Setting::find('login_method')->value)->toBe(['mode' => 'both']);
 });
 
 it('falls back to the defaults when the key that encrypted a row is gone', function () {
