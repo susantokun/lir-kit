@@ -3,6 +3,15 @@
 Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis dengan bagian
 **Backend**, **Frontend** (apakah perlu `vendor:publish --tag=lir-kit-js --force`), dan **Upgrade** (langkah khusus).
 
+## [0.28.0] - 2026-12-05: nama dan logo situs di halaman masuk
+
+### Frontend
+- Halaman masuk (`AuthSplitLayout`) kini memakai **nama** dan **logo** dari Pengaturan > Situs, sama seperti menu samping. Logo yang belum diunggah diganti `logo` dari `config/brand.ts` (bila ada), lalu tanda bawaan.
+- Perlu `vendor:publish --tag=lir-kit-js --force` (lalu pulihkan `adapters.ts`).
+
+### Upgrade
+- Nama di halaman masuk kini sama dengan nama di menu samping: Nama situs di Pengaturan > Situs, atau `APP_NAME` di `.env` bila belum diisi. `APP_NAME` di `config/brand.ts` tidak lagi tampil di halaman masuk; bila keduanya berbeda, isi Nama situs.
+
 ## [0.27.0] - 2026-12-05: deskripsi situs di halaman masuk
 
 ### Frontend
