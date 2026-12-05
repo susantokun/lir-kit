@@ -144,6 +144,8 @@ it('shows the invitation with the name and color of the company', function () {
         ->assertSee('Aplikasi')
         ->assertSee($this->alpha->name)
         ->assertSee('--accent: #15803d', false)
+        ->assertSee('class="split dots"', false)
+        ->assertSee(__('Anggota'))
         ->assertSee('name="password_confirmation"', false);
 });
 

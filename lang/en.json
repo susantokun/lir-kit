@@ -203,5 +203,17 @@
     "Tanpa akses pengaturan.": "No access to settings.",
     "Alamat ini tidak bisa dipakai.": "This address cannot be used.",
     "Alamat hanya boleh huruf kecil, angka, dan tanda hubung.": "The address may only hold lowercase letters, digits and hyphens.",
-    "Alamat ini sudah dipakai perusahaan lain.": "Another company already uses this address."
+    "Alamat ini sudah dipakai perusahaan lain.": "Another company already uses this address.",
+    "Pemilik": "Owner",
+    "Admin": "Admin",
+    "Anggota": "Member",
+    "Satu langkah lagi untuk bekerja bersama.": "One more step to work together.",
+    "Tautan ini hanya berlaku untuk email yang diundang": "This link only works for the invited email address",
+    "Satu akun untuk semua perusahaan yang Anda ikuti": "One account for every company you belong to",
+    "Berpindah perusahaan kapan saja dari menu samping": "Switch companies any time from the sidebar",
+    "Undangan perusahaan": "Company invitation",
+    "Sebagai": "As",
+    "Berlaku sampai": "Valid until",
+    "Butuh bantuan?": "Need help?",
+    "Alamat perusahaan utama tidak bisa diubah.": "The default company's address cannot be changed."
 }

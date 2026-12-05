@@ -48,13 +48,19 @@ class InvitationController extends Controller
 
         $invitation = $this->open($token);
         $company = $invitation?->tenant;
-        $accent = $design->accent($company) ?? '#111827';
+        $accent = $design->accent($company) ?? '#171717';
+        $look = $design->effective();
+        $identity = $site->stored();
 
         return view('lir-kit::invitation', [
             'invitation' => $invitation,
             'token' => $token,
             'state' => $invitation === null ? null : $this->state($invitation),
-            'appName' => $site->stored()['name'] ?? (string) config('app.name'),
+            'appName' => $identity['name'] ?? (string) config('app.name'),
+            'tagline' => $identity['tagline'],
+            'contact' => $identity['contact_email'],
+            'layout' => $look['auth_layout'] ?? 'split',
+            'background' => $look['auth_background'] ?? 'dots',
             'appLogo' => $site->pictureUrl('logo'),
             'companyLogo' => $company === null || $company->isMain() ? null : $site->pictureUrl('logo', $company),
             'favicon' => ($company === null || $company->isMain() ? null : $site->pictureUrl('favicon', $company)) ?? $site->pictureUrl('favicon'),
