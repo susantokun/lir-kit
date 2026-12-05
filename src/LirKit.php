@@ -24,6 +24,7 @@ use Lir\Kit\Services\Webhooks;
 use Lir\Kit\Services\ApiTokens;
 use Lir\Kit\Services\UsernameLogin;
 use Lir\Kit\Services\UserPreferences;
+use Lir\Kit\Support\Licensing\LicenseConfig;
 use Lir\Kit\Support\Licensing\LicenseState;
 
 /**
@@ -120,7 +121,9 @@ class LirKit
         // `tenants` only appears while on, and `subscription` only while off under companies, so a menu shows the pages
         // of both exactly then.
         // `api` and `webhooks` are off unless switched on, so they too only appear while on.
-        return Features::all()
+        // `license` stays off for the pages until the license limits something (a public key and enforcement on), so the
+        // License page leaves the menu of an application that is not sold with a license.
+        return array_merge(Features::all(), ['license' => Features::enabled(Features::LICENSE) && LicenseConfig::enforced() && LicenseConfig::configured()])
             + (ApiTokens::enabled() ? ['api' => true] : [])
             + (Webhooks::enabled() ? ['webhooks' => true] : [])
             + (Tenancy::enabled() ? ['tenants' => true] : [])

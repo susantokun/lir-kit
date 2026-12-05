@@ -3,6 +3,17 @@
 Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis dengan bagian
 **Backend**, **Frontend** (apakah perlu `vendor:publish --tag=lir-kit-js --force`), dan **Upgrade** (langkah khusus).
 
+## [0.31.0] - 2026-12-05: menu License tersembunyi bila license tidak diberlakukan
+
+### Backend
+- Menu **License** kini otomatis tersembunyi selama license tidak membatasi apa pun: kunci publik kosong (`LIR_LICENSE_PUBLIC_KEY`) atau `LIR_LICENSE_ENFORCE=false`. Prop `features` mengirim `license: false` dalam keadaan itu; rute dan halamannya tetap ada bila dibuka lewat alamatnya.
+
+### Frontend
+- Tidak ada perubahan; tidak perlu `vendor:publish`. Menu memakai peta `FEATURE` di `config/nav.ts` yang sudah ada (`'/settings/license': 'license'`).
+
+### Upgrade
+- Aplikasi yang memakai license: pastikan `LIR_LICENSE_PUBLIC_KEY` terisi dan `LIR_LICENSE_ENFORCE=true` agar menu License tetap tampil. Saat pembatasan baru dinyalakan, aplikasi baca-saja sampai license diaktifkan di menu itu.
+
 ## [0.30.1] - 2026-12-05: `.env` aplikasi baru lebih rapi, license tidak diberlakukan
 
 ### Backend

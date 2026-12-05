@@ -55,8 +55,19 @@ it('resolves a chosen list to the full map and reports what it added', function 
 });
 
 it('shares the state with the pages', function () {
-    expect(LirKit::features())->toBe(Features::all());
+    expect(LirKit::features())->toBe(array_merge(Features::all(), ['license' => false]));
 });
+
+it('shows the License page only while the license limits something', function (array $license, bool $shown) {
+    config(['lir-kit.license' => $license]);
+
+    expect(LirKit::features()['license'])->toBe($shown);
+})->with([
+    'nothing set' => [['server_url' => '', 'public_key' => '', 'enforce' => false], false],
+    'key and server, not enforced' => [['server_url' => 'https://license.test', 'public_key' => 'a2V5', 'enforce' => false], false],
+    'enforced without a key' => [['server_url' => '', 'public_key' => '', 'enforce' => true], false],
+    'key and enforced' => [['server_url' => 'https://license.test', 'public_key' => 'a2V5', 'enforce' => true], true],
+]);
 
 it('names the API and webhooks to the pages only while each is switched on', function () {
     config(['lir-kit.api.enabled' => true, 'lir-kit.webhooks.enabled' => false]);

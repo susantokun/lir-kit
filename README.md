@@ -609,8 +609,10 @@ Semuanya **mati secara bawaan**; nyalakan lewat `.env`:
 ```
 LIR_LICENSE_SERVER_URL=https://license.perusahaan.id   # portal: POST /api/licenses/activate dan /validate
 LIR_LICENSE_PUBLIC_KEY=...                              # kunci publik Ed25519 (base64), bukan rahasia
-LIR_LICENSE_ENFORCE=true                                # tanpa ini license hanya ditampilkan, tidak membatasi apa pun
+LIR_LICENSE_ENFORCE=true                                # tanpa ini license tidak membatasi apa pun dan menunya tersembunyi
 ```
+
+Menu License hanya tampil bila kunci publik terisi dan `LIR_LICENSE_ENFORCE=true` (prop `features.license`); halamannya tetap bisa dibuka lewat alamatnya.
 
 Dengan `enforce`: tanpa license yang berlaku (belum aktif, habis lewat masa tenggang, dicabut) aplikasi baca-saja untuk rute yang memakai middleware `lir.license-writable`
 (tambahkan ke grup rute Anda; rute License kit dan `lir.otp.*` selalu terbuka, tambah lainnya di `license.exempt_routes`), batas user aktif dari license berlaku di layar Pengguna,
