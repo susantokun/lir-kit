@@ -136,6 +136,25 @@ it('lets the invited person join with their own account only', function () {
         ->and(TenantInvitation::query()->count())->toBe(0);
 });
 
+it('shows the invitation with the name and color of the company', function () {
+    config(['lir-kit.design.color' => 'green', 'app.name' => 'Aplikasi']);
+    $token = invite($this->alpha, 'baru@contoh.co.id');
+
+    $this->get("/invitations/{$token}")->assertOk()
+        ->assertSee('Aplikasi')
+        ->assertSee($this->alpha->name)
+        ->assertSee('--accent: #15803d', false)
+        ->assertSee('name="password_confirmation"', false);
+});
+
+it('loads the invitation as a full page when signing in lands on it', function () {
+    $token = invite($this->alpha, 'stranger@contoh.co.id');
+
+    $this->actingAs($this->stranger)->get("/invitations/{$token}", ['X-Inertia' => 'true'])
+        ->assertStatus(409)
+        ->assertHeader('X-Inertia-Location', url("/invitations/{$token}"));
+});
+
 it('makes the account of a new person when they accept', function () {
     $token = invite($this->alpha, 'baru@contoh.co.id', 'admin');
 
@@ -170,6 +189,23 @@ it('puts an account without a company in the main one', function () {
 
     $main = $companies->first();
     $this->actingAs($this->member)->deleteJson("/lir-kit/tenants/{$main->ulid}/members/{$this->member->id}")->assertUnprocessable();
+});
+
+it('opens a company at the address the superadmin chose, and refuses one that cannot be used', function () {
+    app(Access::class)->syncRoles($this->platform->id, [app(Access::class)->superadminRole()->getKey()]);
+    $this->actingAs($this->platform);
+
+    $this->postJson('/lir-kit/tenants', ['name' => 'Difo Lestari', 'slug' => ' DIFO '])->assertCreated();
+    $this->postJson('/lir-kit/tenants', ['name' => 'Tanpa Pilihan', 'slug' => ''])->assertCreated();
+
+    expect(Tenant::query()->where('name', 'Difo Lestari')->value('slug'))->toBe('difo')
+        ->and(Tenant::query()->where('name', 'Tanpa Pilihan')->value('slug'))->toBe('tanpa-pilihan');
+
+    foreach (['difo', 'main', 'settings', 'dua kata', '-awal', 'a/b'] as $slug) {
+        $this->postJson('/lir-kit/tenants', ['name' => 'Lain', 'slug' => $slug])->assertJsonValidationErrors('slug');
+    }
+
+    expect(Tenant::query()->where('name', 'Lain')->exists())->toBeFalse();
 });
 
 it('lets only a superadmin open and remove companies, and keeps the main one', function () {

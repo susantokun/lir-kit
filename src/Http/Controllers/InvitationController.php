@@ -6,6 +6,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -16,10 +17,13 @@ use Illuminate\Validation\Rules\Password;
 use Lir\Kit\Contracts\LoginHooks;
 use Lir\Kit\Contracts\UserDirectory;
 use Lir\Kit\Models\TenantInvitation;
+use Lir\Kit\Services\DesignSettings;
+use Lir\Kit\Services\SiteSettings;
 use Lir\Kit\Services\Subscription;
 use Lir\Kit\Services\Tenancy;
 use Lir\Kit\Services\UsernameLogin;
 use Lir\Kit\Support\Licensing\LicenseState;
+use Lir\Kit\Support\ThemeColor;
 use Lir\Kit\Support\UserPublicId;
 
 /**
@@ -34,14 +38,28 @@ class InvitationController extends Controller
         private LoginHooks $hooks,
     ) {}
 
-    public function show(string $token): View
+    public function show(Request $request, SiteSettings $site, DesignSettings $design, string $token): View|Response
     {
+        // Signing in ends with an Inertia visit to this plain page, which Inertia would open in a box on top of the
+        // sign-in page. Ask for a full page load instead.
+        if ($request->header('X-Inertia')) {
+            return response('', 409, ['X-Inertia-Location' => $request->fullUrl()]);
+        }
+
         $invitation = $this->open($token);
+        $company = $invitation?->tenant;
+        $accent = $design->accent($company) ?? '#111827';
 
         return view('lir-kit::invitation', [
             'invitation' => $invitation,
             'token' => $token,
             'state' => $invitation === null ? null : $this->state($invitation),
+            'appName' => $site->stored()['name'] ?? (string) config('app.name'),
+            'appLogo' => $site->pictureUrl('logo'),
+            'companyLogo' => $company === null || $company->isMain() ? null : $site->pictureUrl('logo', $company),
+            'favicon' => ($company === null || $company->isMain() ? null : $site->pictureUrl('favicon', $company)) ?? $site->pictureUrl('favicon'),
+            'accent' => $accent,
+            'accentText' => ThemeColor::textOn($accent),
         ]);
     }
 

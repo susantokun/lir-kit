@@ -154,183 +154,187 @@ export function CompanyPanel({ slug, basePath = '/settings/companies' }: { slug:
         </Button>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{company.name}</CardTitle>
-          <CardDescription>
-            {t('Alamat halaman:')} /{company.slug}/…
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form
-            className="flex flex-col gap-3"
-            onSubmit={submit(() => {
-              void send(`/tenants/${company.id}`, 'PUT', { name, is_active: active }, t('Perusahaan disimpan.')).then(
-                (ok) => ok && router.reload(),
-              );
-            })}
-          >
-            <Field data-invalid={!!errors.name}>
-              <FieldLabel htmlFor="company-name">{t('Nama perusahaan')}</FieldLabel>
-              <Input id="company-name" value={name} aria-invalid={!!errors.name} onChange={(e) => setName(e.target.value)} />
-              {errors.name && <FieldError>{errors.name[0]}</FieldError>}
-            </Field>
-            {company.can_own && !company.is_main && (
-              <label className="flex items-center gap-2 text-sm">
-                <Checkbox checked={active} onCheckedChange={(v) => setActive(v === true)} />
-                {t('Aktif')}
-              </label>
-            )}
-            <div>
-              <Button type="submit" disabled={busy}>
-                {t('Simpan')}
-              </Button>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>{t('Anggota')}</CardTitle>
-          <CardDescription>{t('Orang bergabung setelah menerima undangan lewat email.')}</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <ul className="flex flex-col gap-3">
-            {detail.members.map((member) => (
-              <li key={member.id} className="flex items-center gap-2">
-                <div className="grid min-w-0 flex-1 leading-tight">
-                  <span className="truncate text-sm font-medium">{member.name}</span>
-                  <span className="truncate text-xs text-muted-foreground">{member.email}</span>
-                </div>
-                <SearchSelect
-                  ariaLabel={t('Tingkat')}
-                  className="w-32 shrink-0"
-                  value={member.level}
-                  disabled={member.level === 'owner' && !company.can_own}
-                  options={(member.level === 'owner' ? LEVELS : levels).map((l) => ({ value: l, label: levelLabel(l) }))}
-                  onChange={(value) =>
-                    void send(`/tenants/${company.id}/members/${member.id}`, 'PUT', { level: value }, t('Tingkat diubah.'))
-                  }
-                />
-                <Button type="button" variant="ghost" size="icon" aria-label={t('Keluarkan')} onClick={() => void removeMember(member)}>
-                  <Trash2Icon />
-                </Button>
-              </li>
-            ))}
-          </ul>
-
-          {detail.invitations.length > 0 && (
-            <div className="flex flex-col gap-2 border-t pt-3">
-              <span className="text-sm font-medium">{t('Undangan tertunda')}</span>
-              {detail.invitations.map((invitation) => (
-                <div key={invitation.id} className="flex items-center gap-2 text-sm">
-                  <span className="min-w-0 flex-1 truncate">
-                    {invitation.email} · {levelLabel(invitation.level)}
-                  </span>
-                  {invitation.expired && <Badge variant="outline">{t('Kedaluwarsa')}</Badge>}
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    aria-label={t('Kirim ulang undangan')}
-                    disabled={busy}
-                    onClick={() => void send(`/tenants/${company.id}/invitations/${invitation.id}`, 'POST', undefined, t('Undangan dikirim ke {email}.', { email: invitation.email }))}
-                  >
-                    <SendIcon />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    aria-label={t('Batalkan undangan')}
-                    disabled={busy}
-                    onClick={() => void send(`/tenants/${company.id}/invitations/${invitation.id}`, 'DELETE', undefined, t('Undangan dibatalkan.'))}
-                  >
-                    <XIcon />
-                  </Button>
-                </div>
-              ))}
-            </div>
-          )}
-
-          <form className="grid items-end gap-3 border-t pt-3 sm:grid-cols-[1fr_10rem_auto]" onSubmit={submit(() => void invite())}>
-            <Field data-invalid={!!errors.email}>
-              <FieldLabel htmlFor="invite-email">{t('Email yang diundang')}</FieldLabel>
-              <Input id="invite-email" type="email" value={email} aria-invalid={!!errors.email} onChange={(e) => setEmail(e.target.value)} />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="invite-level">{t('Tingkat')}</FieldLabel>
-              <SearchSelect
-                id="invite-level"
-                value={level}
-                options={levels.map((l) => ({ value: l, label: levelLabel(l) }))}
-                onChange={(value) => setLevel(value as Level)}
-              />
-            </Field>
-            <Button type="submit" disabled={busy || email.trim() === ''}>
-              {t('Kirim undangan')}
-            </Button>
-            {errors.email && <FieldError className="sm:col-span-3">{errors.email[0]}</FieldError>}
-          </form>
-        </CardContent>
-      </Card>
-
-      {detail.can_subscribe && (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t('Langganan')}</CardTitle>
-            <CardDescription>{t('Kosong berarti tanpa batas. Hanya Superadmin yang melihat bagian ini.')}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form
-              className="flex flex-col gap-3"
-              onSubmit={submit(
-                () =>
-                  void send(
-                    `/tenants/${company.id}/subscription`,
-                    'PUT',
-                    {
-                      ...(detail.packages.length > 0 ? { package: plan.package || null } : {}),
-                      expires_at: plan.expires_at || null,
-                      max_users: plan.max_users === '' ? null : Number(plan.max_users),
-                    },
-                    t('Langganan disimpan.'),
-                  ),
-              )}
-            >
-              <div className="grid gap-3 sm:grid-cols-3">
-                {detail.packages.length > 0 && (
-                  <Field data-invalid={!!errors.package}>
-                    <FieldLabel htmlFor="plan-package">{t('Paket')}</FieldLabel>
-                    <SearchSelect
-                      id="plan-package"
-                      value={plan.package}
-                      options={[{ value: '', label: t('Semua modul') }, ...detail.packages.map((p) => ({ value: p.code, label: p.name }))]}
-                      onChange={(value) => setPlan({ ...plan, package: value })}
-                    />
-                  </Field>
+      <div className="grid items-start gap-4 xl:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>{company.name}</CardTitle>
+              <CardDescription>
+                {t('Alamat halaman:')} /{company.slug}/…
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form
+                className="flex flex-col gap-3"
+                onSubmit={submit(() => {
+                  void send(`/tenants/${company.id}`, 'PUT', { name, is_active: active }, t('Perusahaan disimpan.')).then(
+                    (ok) => ok && router.reload(),
+                  );
+                })}
+              >
+                <Field data-invalid={!!errors.name}>
+                  <FieldLabel htmlFor="company-name">{t('Nama perusahaan')}</FieldLabel>
+                  <Input id="company-name" value={name} aria-invalid={!!errors.name} onChange={(e) => setName(e.target.value)} />
+                  {errors.name && <FieldError>{errors.name[0]}</FieldError>}
+                </Field>
+                {company.can_own && !company.is_main && (
+                  <label className="flex items-center gap-2 text-sm">
+                    <Checkbox checked={active} onCheckedChange={(v) => setActive(v === true)} />
+                    {t('Aktif')}
+                  </label>
                 )}
-                <Field data-invalid={!!errors.expires_at}>
-                  <FieldLabel htmlFor="plan-expires">{t('Berlaku sampai')}</FieldLabel>
-                  <Input id="plan-expires" type="date" value={plan.expires_at} onChange={(e) => setPlan({ ...plan, expires_at: e.target.value })} />
-                  {errors.expires_at && <FieldError>{errors.expires_at[0]}</FieldError>}
-                </Field>
-                <Field data-invalid={!!errors.max_users}>
-                  <FieldLabel htmlFor="plan-users">{t('Batas user')}</FieldLabel>
-                  <Input id="plan-users" type="number" min={1} value={plan.max_users} onChange={(e) => setPlan({ ...plan, max_users: e.target.value })} />
-                  {errors.max_users && <FieldError>{errors.max_users[0]}</FieldError>}
-                </Field>
+                <div>
+                  <Button type="submit" disabled={busy}>
+                    {t('Simpan')}
+                  </Button>
+                </div>
+              </form>
+            </CardContent>
+          </Card>
+
+          {detail.can_subscribe && (
+            <Card>
+              <CardHeader>
+                <CardTitle>{t('Langganan')}</CardTitle>
+                <CardDescription>{t('Kosong berarti tanpa batas. Hanya Superadmin yang melihat bagian ini.')}</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <form
+                  className="flex flex-col gap-3"
+                  onSubmit={submit(
+                    () =>
+                      void send(
+                        `/tenants/${company.id}/subscription`,
+                        'PUT',
+                        {
+                          ...(detail.packages.length > 0 ? { package: plan.package || null } : {}),
+                          expires_at: plan.expires_at || null,
+                          max_users: plan.max_users === '' ? null : Number(plan.max_users),
+                        },
+                        t('Langganan disimpan.'),
+                      ),
+                  )}
+                >
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {detail.packages.length > 0 && (
+                      <Field data-invalid={!!errors.package}>
+                        <FieldLabel htmlFor="plan-package">{t('Paket')}</FieldLabel>
+                        <SearchSelect
+                          id="plan-package"
+                          value={plan.package}
+                          options={[{ value: '', label: t('Semua modul') }, ...detail.packages.map((p) => ({ value: p.code, label: p.name }))]}
+                          onChange={(value) => setPlan({ ...plan, package: value })}
+                        />
+                      </Field>
+                    )}
+                    <Field data-invalid={!!errors.expires_at}>
+                      <FieldLabel htmlFor="plan-expires">{t('Berlaku sampai')}</FieldLabel>
+                      <Input id="plan-expires" type="date" value={plan.expires_at} onChange={(e) => setPlan({ ...plan, expires_at: e.target.value })} />
+                      {errors.expires_at && <FieldError>{errors.expires_at[0]}</FieldError>}
+                    </Field>
+                    <Field data-invalid={!!errors.max_users}>
+                      <FieldLabel htmlFor="plan-users">{t('Batas user')}</FieldLabel>
+                      <Input id="plan-users" type="number" min={1} value={plan.max_users} onChange={(e) => setPlan({ ...plan, max_users: e.target.value })} />
+                      {errors.max_users && <FieldError>{errors.max_users[0]}</FieldError>}
+                    </Field>
+                  </div>
+                  <div>
+                    <Button type="submit" disabled={busy}>
+                      {t('Simpan langganan')}
+                    </Button>
+                  </div>
+                </form>
+              </CardContent>
+            </Card>
+          )}
+        </div>
+
+        <Card className="min-w-0">
+          <CardHeader>
+            <CardTitle>{t('Anggota')}</CardTitle>
+            <CardDescription>{t('Orang bergabung setelah menerima undangan lewat email.')}</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            <ul className="flex flex-col gap-3">
+              {detail.members.map((member) => (
+                <li key={member.id} className="flex items-center gap-2">
+                  <div className="grid min-w-0 flex-1 leading-tight">
+                    <span className="truncate text-sm font-medium">{member.name}</span>
+                    <span className="truncate text-xs text-muted-foreground">{member.email}</span>
+                  </div>
+                  <SearchSelect
+                    ariaLabel={t('Tingkat')}
+                    className="w-32 shrink-0"
+                    value={member.level}
+                    disabled={member.level === 'owner' && !company.can_own}
+                    options={(member.level === 'owner' ? LEVELS : levels).map((l) => ({ value: l, label: levelLabel(l) }))}
+                    onChange={(value) =>
+                      void send(`/tenants/${company.id}/members/${member.id}`, 'PUT', { level: value }, t('Tingkat diubah.'))
+                    }
+                  />
+                  <Button type="button" variant="ghost" size="icon" aria-label={t('Keluarkan')} onClick={() => void removeMember(member)}>
+                    <Trash2Icon />
+                  </Button>
+                </li>
+              ))}
+            </ul>
+
+            {detail.invitations.length > 0 && (
+              <div className="flex flex-col gap-2 border-t pt-3">
+                <span className="text-sm font-medium">{t('Undangan tertunda')}</span>
+                {detail.invitations.map((invitation) => (
+                  <div key={invitation.id} className="flex items-center gap-2 text-sm">
+                    <span className="min-w-0 flex-1 truncate">
+                      {invitation.email} · {levelLabel(invitation.level)}
+                    </span>
+                    {invitation.expired && <Badge variant="outline">{t('Kedaluwarsa')}</Badge>}
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label={t('Kirim ulang undangan')}
+                      disabled={busy}
+                      onClick={() => void send(`/tenants/${company.id}/invitations/${invitation.id}`, 'POST', undefined, t('Undangan dikirim ke {email}.', { email: invitation.email }))}
+                    >
+                      <SendIcon />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label={t('Batalkan undangan')}
+                      disabled={busy}
+                      onClick={() => void send(`/tenants/${company.id}/invitations/${invitation.id}`, 'DELETE', undefined, t('Undangan dibatalkan.'))}
+                    >
+                      <XIcon />
+                    </Button>
+                  </div>
+                ))}
               </div>
-              <div>
-                <Button type="submit" disabled={busy}>
-                  {t('Simpan langganan')}
-                </Button>
-              </div>
+            )}
+
+            <form className="grid items-end gap-3 border-t pt-3 sm:grid-cols-[1fr_10rem_auto]" onSubmit={submit(() => void invite())}>
+              <Field data-invalid={!!errors.email}>
+                <FieldLabel htmlFor="invite-email">{t('Email yang diundang')}</FieldLabel>
+                <Input id="invite-email" type="email" value={email} aria-invalid={!!errors.email} onChange={(e) => setEmail(e.target.value)} />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="invite-level">{t('Tingkat')}</FieldLabel>
+                <SearchSelect
+                  id="invite-level"
+                  value={level}
+                  options={levels.map((l) => ({ value: l, label: levelLabel(l) }))}
+                  onChange={(value) => setLevel(value as Level)}
+                />
+              </Field>
+              <Button type="submit" disabled={busy || email.trim() === ''}>
+                {t('Kirim undangan')}
+              </Button>
+              {errors.email && <FieldError className="sm:col-span-3">{errors.email[0]}</FieldError>}
             </form>
           </CardContent>
         </Card>
-      )}
+      </div>
 
       {company.can_delete && (
         <div>

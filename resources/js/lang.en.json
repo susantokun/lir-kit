@@ -766,5 +766,7 @@
     "Dipakai untuk tombol, sorotan menu, dan email undangan {company}.": "Used for buttons, menu highlights, and the invitation emails of {company}.",
     "Identitas: nama, logo, kontak, dan favicon.": "Identity: name, logo, contact, and favicon.",
     "Atur warna, huruf, dan tata letak.": "Set the color, font, and layout.",
-    "Server SMTP dan alamat pengirim milik {company}, untuk email yang dikirim dari halamannya. Kode masuk dan undangan tetap lewat server aplikasi. Bila dimatikan, server aplikasi yang dipakai.": "The SMTP server and sender address of {company}, for email sent from its pages. Sign-in codes and invitations still go through the application's server. Switched off, the application's server is used."
+    "Server SMTP dan alamat pengirim milik {company}, untuk email yang dikirim dari halamannya. Kode masuk dan undangan tetap lewat server aplikasi. Bila dimatikan, server aplikasi yang dipakai.": "The SMTP server and sender address of {company}, for email sent from its pages. Sign-in codes and invitations still go through the application's server. Switched off, the application's server is used.",
+    "Alamat (slug)": "Address (slug)",
+    "Dipakai di alamat halaman: /{slug}/… Kosongkan untuk mengikuti nama. Tidak bisa diubah setelah dibuat.": "Used in page addresses: /{slug}/… Leave empty to follow the name. It cannot be changed later."
 }

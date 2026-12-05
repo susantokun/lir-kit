@@ -6,6 +6,7 @@ use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
+use Lir\Kit\Features;
 use Lir\Kit\Models\Setting;
 use Lir\Kit\Models\Tenant;
 
@@ -123,6 +124,14 @@ class SiteSettings
     public function path(string $kind, ?Tenant $company = null): ?string
     {
         return in_array($kind, self::KINDS, true) ? $this->stored($company)[$kind] : null;
+    }
+
+    /**
+     * The URL of a picture saved for the application, or for a company; null when there is none.
+     */
+    public function pictureUrl(string $kind, ?Tenant $company = null): ?string
+    {
+        return Features::enabled(Features::SITE) ? $this->url($kind, $this->stored($company), $company) : null;
     }
 
     /**

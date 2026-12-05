@@ -166,9 +166,17 @@ class DesignSettings
      */
     public function mailAccent(?Tenant $company = null): string
     {
+        return $this->accent($company) ?? '#2563eb';
+    }
+
+    /**
+     * The main color of a company (without one: the company in use) as "#rrggbb"; null while nobody chose one.
+     */
+    public function accent(?Tenant $company = null): ?string
+    {
         $company ??= $this->company();
 
-        return ThemeColor::hex($this->effectiveFor($company?->isMain() ? null : $company)['color']) ?? '#2563eb';
+        return ThemeColor::hex($this->effectiveFor($company?->isMain() ? null : $company)['color']);
     }
 
     /**

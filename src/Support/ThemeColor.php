@@ -51,6 +51,16 @@ final class ThemeColor
     }
 
     /**
+     * White or near black, whichever reads better on a "#rrggbb" background.
+     */
+    public static function textOn(string $hex): string
+    {
+        [$red, $green, $blue] = sscanf($hex, '#%02x%02x%02x');
+
+        return (0.299 * $red + 0.587 * $green + 0.114 * $blue) > 160 ? '#111827' : '#ffffff';
+    }
+
+    /**
      * "#rrggbb" for a preset or a hex color; null for "default" and anything else.
      */
     public static function hex(?string $value): ?string

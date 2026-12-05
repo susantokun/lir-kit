@@ -2,11 +2,13 @@
 
 namespace Lir\Kit\Http\Controllers;
 
+use Closure;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Lir\Kit\Contracts\LoginHooks;
@@ -52,8 +54,25 @@ class TenantsController extends Controller
     public function store(Request $request, LicenseState $license): JsonResponse
     {
         abort_unless($this->tenancy->canCreate($request->user()), 403);
-        $data = $request->validate(['name' => ['required', 'string', 'max:120']]);
-        $this->tenancy->main();
+
+        if (is_string($request->input('slug'))) {
+            $request->merge(['slug' => Str::lower(trim($request->input('slug')))]);
+        }
+
+        // Made first, so its address counts as taken below.
+        $main = $this->tenancy->main();
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            // Left empty, the address follows from the name. It never changes afterwards.
+            'slug' => ['nullable', 'string', 'max:100', 'regex:'.Tenant::SLUG_PATTERN, Rule::unique($main->getTable(), 'slug'), function (string $attribute, mixed $value, Closure $fail) {
+                if (Tenant::isReserved((string) $value)) {
+                    $fail(__('Alamat ini tidak bisa dipakai.'));
+                }
+            }],
+        ], [
+            'slug.regex' => __('Alamat hanya boleh huruf kecil, angka, dan tanda hubung.'),
+            'slug.unique' => __('Alamat ini sudah dipakai perusahaan lain.'),
+        ]);
 
         $max = $license->maxCompanies();
 
@@ -62,7 +81,7 @@ class TenantsController extends Controller
         }
 
         $company = DB::transaction(function () use ($request, $data) {
-            $company = Tenant::query()->create(['name' => trim($data['name'])]);
+            $company = Tenant::query()->create(['name' => trim($data['name']), 'slug' => $data['slug'] ?? null]);
             $this->tenancy->add($company, $request->user()->getAuthIdentifier(), Tenant::OWNER);
             // Its roles are there from the start, not only once somebody opens it.
             $this->tenancy->provision($company);

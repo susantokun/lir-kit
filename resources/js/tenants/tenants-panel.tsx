@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Field, FieldError, FieldLabel } from '@/components/ui/field';
+import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ApiError, api, notify, t } from '../adapters';
@@ -12,6 +12,13 @@ import { EmptyState } from '../empty-state';
 import { FormDrawer } from '../form-drawer';
 import { PageActions } from '../layouts/page-actions';
 import { type Listing, type Renewal, errorText, levelLabel, termLabel } from './shared';
+
+/** What the server makes of a name; it adds a number when the address is taken. */
+const slugOf = (name: string) =>
+  name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
 
 /**
  * The Perusahaan screen: the companies a person belongs to (all of them for whoever manages the application), each
@@ -22,7 +29,8 @@ export function TenantsPanel({ basePath = '/settings/companies' }: { basePath?: 
   const [pending, setPending] = useState<Renewal[]>([]);
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState('');
-  const [error, setError] = useState('');
+  const [slug, setSlug] = useState('');
+  const [errors, setErrors] = useState<Record<string, string[]>>({});
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -46,15 +54,21 @@ export function TenantsPanel({ basePath = '/settings/companies' }: { basePath?: 
 
   const create = async () => {
     setBusy(true);
-    setError('');
+    setErrors({});
 
     try {
-      setListing(await api<Listing>('/tenants', { method: 'POST', body: { name } }));
+      setListing(await api<Listing>('/tenants', { method: 'POST', body: { name, slug: slug || null } }));
       notify(t('Perusahaan disimpan.'));
       setAdding(false);
       router.reload();
     } catch (e) {
-      setError(errorText(e));
+      const { errors: fields } = e as ApiError;
+
+      if (fields?.name || fields?.slug) {
+        setErrors(fields);
+      } else {
+        notify(errorText(e), true);
+      }
     } finally {
       setBusy(false);
     }
@@ -82,7 +96,8 @@ export function TenantsPanel({ basePath = '/settings/companies' }: { basePath?: 
           <Button
             onClick={() => {
               setName('');
-              setError('');
+              setSlug('');
+              setErrors({});
               setAdding(true);
             }}
           >
@@ -148,10 +163,28 @@ export function TenantsPanel({ basePath = '/settings/companies' }: { basePath?: 
       </div>
 
       <FormDrawer open={adding} onClose={() => setAdding(false)} title={t('Tambah perusahaan')} busy={busy} onSubmit={create}>
-        <Field data-invalid={!!error}>
+        <Field data-invalid={!!errors.name}>
           <FieldLabel htmlFor="c-name">{t('Nama perusahaan')}</FieldLabel>
-          <Input id="c-name" value={name} aria-invalid={!!error} onChange={(e) => setName(e.target.value)} />
-          {error && <FieldError>{error}</FieldError>}
+          <Input id="c-name" value={name} aria-invalid={!!errors.name} onChange={(e) => setName(e.target.value)} />
+          {errors.name && <FieldError>{errors.name[0]}</FieldError>}
+        </Field>
+        <Field data-invalid={!!errors.slug}>
+          <FieldLabel htmlFor="c-slug">{t('Alamat (slug)')}</FieldLabel>
+          <Input
+            id="c-slug"
+            value={slug}
+            maxLength={100}
+            placeholder={slugOf(name)}
+            aria-invalid={!!errors.slug}
+            onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-/, ''))}
+            onBlur={() => setSlug((value) => value.replace(/-$/, ''))}
+          />
+          <FieldDescription>
+            {t('Dipakai di alamat halaman: /{slug}/… Kosongkan untuk mengikuti nama. Tidak bisa diubah setelah dibuat.', {
+              slug: slug.replace(/-$/, '') || slugOf(name) || 'nama-perusahaan',
+            })}
+          </FieldDescription>
+          {errors.slug && <FieldError>{errors.slug[0]}</FieldError>}
         </Field>
       </FormDrawer>
     </div>

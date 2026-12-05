@@ -48,12 +48,20 @@ class Tenant extends Model
         });
     }
 
+    /** Lowercase letters and digits, words joined by single hyphens. */
+    public const SLUG_PATTERN = '/\A[a-z0-9]+(-[a-z0-9]+)*\z/';
+
+    public static function isReserved(string $slug): bool
+    {
+        return in_array($slug, self::RESERVED, true);
+    }
+
     public static function freeSlug(string $name): string
     {
         $base = Str::limit(Str::slug($name), 100, '') ?: 'perusahaan';
         $slug = $base;
 
-        for ($i = 2; in_array($slug, self::RESERVED, true) || static::query()->where('slug', $slug)->exists(); $i++) {
+        for ($i = 2; static::isReserved($slug) || static::query()->where('slug', $slug)->exists(); $i++) {
             $slug = "{$base}-{$i}";
         }
 
