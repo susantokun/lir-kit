@@ -31,7 +31,7 @@ type Shared = {
 };
 
 /** In the default company these pages set up the whole application, so only the superadmin gets them there. */
-const APP_IN_MAIN = ['/settings/mail', '/settings/site', '/settings/design'];
+const APP_IN_MAIN = ['/settings/mail', '/settings/design'];
 
 /**
  * With companies on, the pages of a company (and the Akses and Pengaturan pages) get its slug in front. The Langganan

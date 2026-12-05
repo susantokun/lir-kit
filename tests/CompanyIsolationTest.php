@@ -127,23 +127,29 @@ it('keeps a name, pictures and colour of its own for each company', function () 
     inside($this, $this->root, $this->main)->putJson('/lir-kit/design', ['color' => '#111111', 'auth_layout' => 'centered'])->assertOk();
 
     // Until it saves something: its own name, no logo, and the application's colour.
-    inside($this, $this->boss, $this->alpha)->getJson('/lir-kit/site')->assertOk()
-        ->assertJsonPath('name', 'Alpha')->assertJsonPath('logo', null)->assertJsonPath('favicon', null)->assertJsonPath('company', 'Alpha');
+    $identity = "/lir-kit/tenants/{$this->alpha->ulid}";
+    inside($this, $this->boss, $this->alpha)->getJson($identity)->assertOk()
+        ->assertJsonPath('identity.logo', null)->assertJsonPath('identity.favicon', null);
     // The pages of the company borrow the application's favicon.
-    expect(app(Tenancy::class)->actingAs($this->alpha->id, fn () => LirKit::site()['favicon']))->toStartWith('/lir-kit/site/favicon');
+    $shared = fn () => app(Tenancy::class)->actingAs($this->alpha->id, fn () => LirKit::site());
+    expect($shared()['name'])->toBe('Alpha')->and($shared()['favicon'])->toStartWith('/lir-kit/site/favicon');
     inside($this, $this->boss, $this->alpha)->getJson('/lir-kit/design')->assertOk()->assertJsonPath('design.color', '#111111');
 
-    $logo = inside($this, $this->boss, $this->alpha)->post('/lir-kit/site', ['name' => 'Alpha Jaya', 'logo' => UploadedFile::fake()->image('b.png')], ['Accept' => 'application/json'])
-        ->assertOk()->assertJsonPath('name', 'Alpha Jaya')->json('logo');
+    $logo = inside($this, $this->boss, $this->alpha)->post("{$identity}/identity", ['tagline' => 'Cabang pertama', 'logo' => UploadedFile::fake()->image('b.png')], ['Accept' => 'application/json'])
+        ->assertOk()->assertJsonPath('identity.tagline', 'Cabang pertama')->json('identity.logo');
     inside($this, $this->boss, $this->alpha)->putJson('/lir-kit/design', ['color' => '#222222', 'auth_layout' => 'split'])->assertOk()
         ->assertJsonPath('design.color', '#222222')->assertJsonPath('design.auth_layout', 'centered');
 
-    expect($logo)->toContain('company='.$this->alpha->ulid);
+    expect($logo)->toContain('company='.$this->alpha->ulid)->and($shared()['logo'])->toBe($logo);
     $this->get($logo)->assertOk();
 
-    inside($this, $this->rival, $this->beta)->getJson('/lir-kit/site')->assertJsonPath('name', 'Beta')->assertJsonPath('logo', null);
+    inside($this, $this->rival, $this->beta)->getJson("/lir-kit/tenants/{$this->beta->ulid}")->assertJsonPath('identity.logo', null);
+    inside($this, $this->rival, $this->beta)->post("{$identity}/identity", ['tagline' => 'Bukan punyaku'], ['Accept' => 'application/json'])->assertNotFound();
     inside($this, $this->rival, $this->beta)->getJson('/lir-kit/design')->assertJsonPath('design.color', '#111111');
-    inside($this, $this->root, $this->main)->getJson('/lir-kit/site')->assertJsonPath('name', 'Aplikasiku')->assertJsonPath('company', null);
+    inside($this, $this->root, $this->main)->getJson('/lir-kit/site')->assertJsonPath('name', 'Aplikasiku');
+    inside($this, $this->root, $this->main)->getJson("/lir-kit/tenants/{$this->main->ulid}")
+        ->assertJsonPath('identity', null)->assertJsonPath('identity_from_site', true);
+    inside($this, $this->root, $this->main)->postJson("/lir-kit/tenants/{$this->main->ulid}/identity", ['tagline' => 'X'])->assertNotFound();
 
     auth()->logout();
     app(Tenancy::class)->forgetScope();
@@ -151,6 +157,21 @@ it('keeps a name, pictures and colour of its own for each company', function () 
     expect(LirKit::site()['name'])->toBe('Aplikasiku')
         ->and(app(DesignSettings::class)->mailAccent($this->alpha))->toBe('#222222')
         ->and(app(DesignSettings::class)->mailAccent())->toBe('#111111');
+});
+
+it('lets an owner move a company to another address, but not the main one', function () {
+    $url = "/lir-kit/tenants/{$this->alpha->ulid}";
+    app(Tenancy::class)->setLevel($this->alpha, $this->boss->id, 'admin');
+    inside($this, $this->boss, $this->alpha)->putJson($url, ['name' => 'Alpha', 'slug' => 'alpha-baru'])->assertForbidden();
+    inside($this, $this->boss, $this->alpha)->putJson($url, ['name' => 'Alpha', 'slug' => $this->alpha->slug])->assertOk();
+
+    app(Tenancy::class)->setLevel($this->alpha, $this->boss->id, 'owner');
+    inside($this, $this->boss, $this->alpha)->putJson($url, ['name' => 'Alpha', 'slug' => $this->beta->slug])->assertJsonValidationErrors('slug');
+    inside($this, $this->boss, $this->alpha)->putJson($url, ['name' => 'Alpha', 'slug' => ' Alpha-Baru '])->assertOk()
+        ->assertJsonPath('company.slug', 'alpha-baru');
+
+    inside($this, $this->root, $this->main)->putJson("/lir-kit/tenants/{$this->main->ulid}", ['name' => 'MAIN', 'slug' => 'utama'])
+        ->assertJsonValidationErrors('slug');
 });
 
 it('does not let anyone but the superadmin change the identity of the application', function (string $method, string $path) {
@@ -165,7 +186,7 @@ it('does not let anyone but the superadmin change the identity of the applicatio
 ]);
 
 it('leaves the identity of a company to its owners and admins', function () {
-    inside($this, $this->staff, $this->alpha)->postJson('/lir-kit/site', ['name' => 'X'])->assertForbidden();
+    inside($this, $this->staff, $this->alpha)->postJson("/lir-kit/tenants/{$this->alpha->ulid}/identity", ['tagline' => 'X'])->assertForbidden();
     inside($this, $this->staff, $this->alpha)->putJson('/lir-kit/design', ['color' => '#333333'])->assertForbidden();
 });
 
@@ -450,7 +471,7 @@ it('lets nothing be written in a company whose subscription has ended', function
     ['PUT', '/lir-kit/menu'],
     ['DELETE', '/lir-kit/menu'],
     ['PUT', '/lir-kit/mail-settings'],
-    ['POST', '/lir-kit/site'],
+    ['POST', '/lir-kit/tenants/{company}/identity'],
     ['PUT', '/lir-kit/design'],
     ['PUT', '/lir-kit/tenants/{company}'],
     ['POST', '/lir-kit/tenants/{company}/invitations'],

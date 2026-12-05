@@ -13,8 +13,10 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Lir\Kit\Contracts\LoginHooks;
 use Lir\Kit\Contracts\UserDirectory;
+use Lir\Kit\Features;
 use Lir\Kit\Models\Tenant;
 use Lir\Kit\Models\TenantInvitation;
+use Lir\Kit\Services\SiteSettings;
 use Lir\Kit\Services\Subscription;
 use Lir\Kit\Services\SuperadminVisibility;
 use Lir\Kit\Services\Tenancy;
@@ -36,6 +38,7 @@ class TenantsController extends Controller
         private LoginHooks $hooks,
         private SuperadminVisibility $visibility,
         private Subscription $subscription,
+        private SiteSettings $site,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -55,24 +58,15 @@ class TenantsController extends Controller
     {
         abort_unless($this->tenancy->canCreate($request->user()), 403);
 
-        if (is_string($request->input('slug'))) {
-            $request->merge(['slug' => Str::lower(trim($request->input('slug')))]);
-        }
+        $this->tidySlug($request);
 
         // Made first, so its address counts as taken below.
         $main = $this->tenancy->main();
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
-            // Left empty, the address follows from the name. It never changes afterwards.
-            'slug' => ['nullable', 'string', 'max:100', 'regex:'.Tenant::SLUG_PATTERN, Rule::unique($main->getTable(), 'slug'), function (string $attribute, mixed $value, Closure $fail) {
-                if (Tenant::isReserved((string) $value)) {
-                    $fail(__('Alamat ini tidak bisa dipakai.'));
-                }
-            }],
-        ], [
-            'slug.regex' => __('Alamat hanya boleh huruf kecil, angka, dan tanda hubung.'),
-            'slug.unique' => __('Alamat ini sudah dipakai perusahaan lain.'),
-        ]);
+            // Left empty, the address follows from the name.
+            'slug' => ['nullable', ...$this->slugRules($main)],
+        ], $this->slugMessages());
 
         $max = $license->maxCompanies();
 
@@ -99,9 +93,24 @@ class TenantsController extends Controller
         $company = $this->find($request, $tenant);
         $this->authorizeLevel($request, $company, [Tenant::OWNER, Tenant::ADMIN]);
         $this->guardWritable($request, $company);
-        $data = $request->validate(['name' => ['required', 'string', 'max:120'], 'is_active' => ['sometimes', 'boolean']]);
+        $this->tidySlug($request);
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'slug' => ['sometimes', 'required', ...$this->slugRules($company, $company)],
+            'is_active' => ['sometimes', 'boolean'],
+        ], $this->slugMessages());
 
-        $before = ['name' => $company->name, 'is_active' => $company->is_active];
+        $before = ['name' => $company->name, 'slug' => $company->slug, 'is_active' => $company->is_active];
+        $slug = (string) ($data['slug'] ?? $company->slug);
+
+        // A new address breaks the links people saved, so it takes an owner.
+        if ($slug !== $company->slug) {
+            $this->authorizeLevel($request, $company, [Tenant::OWNER]);
+
+            if ($company->isMain()) {
+                $this->fail('slug', __('Alamat perusahaan utama tidak bisa diubah.'));
+            }
+        }
         $active = (bool) ($data['is_active'] ?? $company->is_active);
 
         if ($active !== $company->is_active) {
@@ -112,9 +121,35 @@ class TenantsController extends Controller
             }
         }
 
-        $company->update(['name' => trim($data['name']), 'is_active' => $active]);
+        $company->update(['name' => trim($data['name']), 'slug' => $slug, 'is_active' => $active]);
         $this->tenancy->forgetScope();
-        $this->tenancy->actingAs($company->getKey(), fn () => $this->hooks->audit('ubah_perusahaan', $request->user(), $before, ['name' => $company->name, 'is_active' => $active]));
+        $this->tenancy->actingAs($company->getKey(), fn () => $this->hooks->audit('ubah_perusahaan', $request->user(), $before, ['name' => $company->name, 'slug' => $slug, 'is_active' => $active]));
+
+        return response()->json($this->detail($request, $company));
+    }
+
+    /**
+     * The logo, favicon, line and contact of one company, sent as multipart. The default company has the application's
+     * (Pengaturan > Situs).
+     */
+    public function updateIdentity(Request $request, string $tenant): JsonResponse
+    {
+        $company = $this->find($request, $tenant);
+        $this->authorizeLevel($request, $company, [Tenant::OWNER, Tenant::ADMIN]);
+        $this->guardWritable($request, $company);
+        abort_unless($this->keepsIdentity($company), 404);
+        $data = $request->validate(SiteSettings::rules());
+
+        $before = $this->site->own($company);
+        $this->site->save(
+            ['tagline' => $data['tagline'] ?? null, 'contact_email' => $data['contact_email'] ?? null],
+            ['logo' => $request->file('logo'), 'favicon' => $request->file('favicon')],
+            array_keys(array_filter(['logo' => $request->boolean('remove_logo'), 'favicon' => $request->boolean('remove_favicon')])),
+            $company,
+        );
+        $after = $this->site->own($company);
+
+        $this->tenancy->actingAs($company->getKey(), fn () => $this->hooks->audit('ubah_identitas_perusahaan', $request->user(), $before, $after));
 
         return response()->json($this->detail($request, $company));
     }
@@ -274,6 +309,43 @@ class TenantsController extends Controller
         return response()->json(['ok' => true]);
     }
 
+    private function keepsIdentity(Tenant $company): bool
+    {
+        return Features::enabled(Features::SITE) && Tenancy::isolates() && ! $company->isMain();
+    }
+
+    private function tidySlug(Request $request): void
+    {
+        if (is_string($request->input('slug'))) {
+            $request->merge(['slug' => Str::lower(trim($request->input('slug')))]);
+        }
+    }
+
+    /**
+     * @param  Tenant  $any  for the table name
+     * @param  Tenant|null  $own  the company that may keep the address it has
+     * @return list<mixed>
+     */
+    private function slugRules(Tenant $any, ?Tenant $own = null): array
+    {
+        return ['string', 'max:100', 'regex:'.Tenant::SLUG_PATTERN, Rule::unique($any->getTable(), 'slug')->ignore($own?->getKey()), function (string $attribute, mixed $value, Closure $fail) use ($own) {
+            if ($value !== $own?->slug && Tenant::isReserved((string) $value)) {
+                $fail(__('Alamat ini tidak bisa dipakai.'));
+            }
+        }];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function slugMessages(): array
+    {
+        return [
+            'slug.regex' => __('Alamat hanya boleh huruf kecil, angka, dan tanda hubung.'),
+            'slug.unique' => __('Alamat ini sudah dipakai perusahaan lain.'),
+        ];
+    }
+
     /**
      * A company the person belongs to, or any of them for whoever manages all; otherwise "not found".
      */
@@ -417,6 +489,9 @@ class TenantsController extends Controller
                 ? collect($this->subscription->packages())->map(fn (array $p, string $code) => ['code' => $code, 'name' => $p['name']])->values()->all()
                 : [],
             'can_subscribe' => $superadmin,
+            'identity' => $this->keepsIdentity($company) ? $this->site->own($company) : null,
+            // The default company looks like the application, which is set elsewhere.
+            'identity_from_site' => $company->isMain() && Features::enabled(Features::SITE) && Tenancy::isolates(),
         ];
     }
 

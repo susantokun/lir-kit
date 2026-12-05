@@ -77,6 +77,7 @@ Route::middleware(config('lir-kit.routes.api_middleware'))->prefix(config('lir-k
         Route::post('tenants/{tenant}/invitations/{invitation}', [TenantsController::class, 'resendInvitation'])->middleware('throttle:10,1')->name('tenants.invitations.resend');
         Route::delete('tenants/{tenant}/invitations/{invitation}', [TenantsController::class, 'cancelInvitation'])->name('tenants.invitations.destroy');
         Route::put('tenants/{tenant}', [TenantsController::class, 'update'])->name('tenants.update');
+        Route::post('tenants/{tenant}/identity', [TenantsController::class, 'updateIdentity'])->middleware('throttle:30,1')->name('tenants.identity.update');
         Route::delete('tenants/{tenant}', [TenantsController::class, 'destroy'])->name('tenants.destroy');
         Route::get('tenants/{tenant}/members', [TenantsController::class, 'members'])->name('tenants.members.index');
         Route::put('tenants/{tenant}/members/{user}', [TenantsController::class, 'updateMember'])->name('tenants.members.update');
@@ -84,8 +85,8 @@ Route::middleware(config('lir-kit.routes.api_middleware'))->prefix(config('lir-k
     }
 
     if (Features::enabled(Features::SITE)) {
-        Route::get('site', [SiteSettingsController::class, 'show'])->name('site.show');
-        Route::post('site', [SiteSettingsController::class, 'update'])->middleware('throttle:30,1')->middleware('lir.company-writable')->name('site.update');
+        Route::middleware('lir.platform')->get('site', [SiteSettingsController::class, 'show'])->name('site.show');
+        Route::middleware('lir.platform')->post('site', [SiteSettingsController::class, 'update'])->middleware('throttle:30,1')->name('site.update');
     }
 
     // Your own username; answers "not enabled" until usernames are switched on.

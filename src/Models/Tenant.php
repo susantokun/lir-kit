@@ -8,8 +8,8 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 /**
- * A company (tenant). Its members are in the tenant_user table with their level. The slug is its address and does not
- * change when the company is renamed.
+ * A company (tenant). Its members are in the tenant_user table with their level. The slug is its address: renaming the
+ * company keeps it, only an owner changes it.
  *
  * @property string $ulid
  * @property string $name

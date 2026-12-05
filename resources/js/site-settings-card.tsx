@@ -20,6 +20,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Spinner } from '@/components/ui/spinner';
 import { ApiError, KIT_API, notify, t } from './adapters';
 import { ImagePicker } from './image-picker';
+import { postForm } from './multipart';
 import { PreviewCard } from './preview';
 import { SaveBar } from './save-bar';
 import { HelpLabel } from './help-label';
@@ -31,43 +32,11 @@ type Site = {
   logo: string | null;
   favicon: string | null;
   default_name: string;
-  /** The company whose identity this is; null for the application's. */
-  company: string | null;
 };
 
 type Picture = { file: File | null; removed: boolean };
 
 const NONE: Picture = { file: null, removed: false };
-
-const xsrf = () => {
-  const match = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/);
-
-  return match ? decodeURIComponent(match[1]) : '';
-};
-
-/** The settings routes of the kit take JSON; the pictures need multipart, so this one posts a form. */
-async function post(form: FormData): Promise<Site> {
-  const response = await fetch(`${KIT_API}/site`, {
-    method: 'POST',
-    credentials: 'same-origin',
-    headers: { Accept: 'application/json', 'X-XSRF-TOKEN': xsrf() },
-    body: form,
-  });
-  const data = (await response.json().catch(() => ({}))) as Partial<Site> & {
-    message?: string;
-    errors?: Record<string, string[]>;
-  };
-
-  if (!response.ok) {
-    throw new ApiError(
-      data.message ?? `HTTP ${response.status}`,
-      response.status,
-      data.errors,
-    );
-  }
-
-  return data as Site;
-}
 
 /** A URL to show a chosen file before it is uploaded; the saved picture otherwise. */
 function usePreview(picture: Picture, saved: string | null | undefined): string | null {
@@ -120,9 +89,7 @@ function SitePreview({
   email,
   logo,
   favicon,
-  signIn,
 }: {
-  signIn: boolean;
   name: string;
   tagline: string;
   email: string;
@@ -158,22 +125,20 @@ function SitePreview({
             </div>
           </div>
         </div>
-        {signIn && (
-          <div>
-            <p className={caption}>{t('Halaman masuk')}</p>
-            <div className="flex flex-col items-center gap-1.5 rounded-xl border bg-card p-4 text-center">
-              <Mark src={logo} name={name} className="size-11 rounded-xl text-base" />
-              <span className="max-w-full truncate text-sm font-semibold">{name}</span>
-              {tagline && <span className="text-xs text-muted-foreground">{tagline}</span>}
-              {email && (
-                <span className="flex max-w-full items-center gap-1.5 text-xs text-muted-foreground">
-                  <MailIcon className="size-3 shrink-0" />
-                  <span className="truncate">{email}</span>
-                </span>
-              )}
-            </div>
+        <div>
+          <p className={caption}>{t('Halaman masuk')}</p>
+          <div className="flex flex-col items-center gap-1.5 rounded-xl border bg-card p-4 text-center">
+            <Mark src={logo} name={name} className="size-11 rounded-xl text-base" />
+            <span className="max-w-full truncate text-sm font-semibold">{name}</span>
+            {tagline && <span className="text-xs text-muted-foreground">{tagline}</span>}
+            {email && (
+              <span className="flex max-w-full items-center gap-1.5 text-xs text-muted-foreground">
+                <MailIcon className="size-3 shrink-0" />
+                <span className="truncate">{email}</span>
+              </span>
+            )}
           </div>
-        )}
+        </div>
     </PreviewCard>
   );
 }
@@ -229,7 +194,7 @@ export function SiteSettingsCard() {
     if (favicon.removed) body.set('remove_favicon', '1');
 
     try {
-      load(await post(body));
+      load(await postForm<Site>('/site', body));
       notify(t('Pengaturan situs disimpan.'), false);
       router.reload({ only: ['site'] });
     } catch (e) {
@@ -268,11 +233,7 @@ export function SiteSettingsCard() {
           <Card>
             <CardHeader>
               <CardTitle>{t('Identitas situs')}</CardTitle>
-              <CardDescription>
-                {saved.company
-                  ? t('Hanya berlaku di {company}. Halaman masuk tetap memakai identitas aplikasi.', { company: saved.company })
-                  : t('Identitas aplikasi, termasuk halaman masuk.')}
-              </CardDescription>
+              <CardDescription>{t('Identitas aplikasi, termasuk halaman masuk.')}</CardDescription>
             </CardHeader>
             <CardContent>
               <FieldGroup className="grid gap-5 @2xl:grid-cols-2">
@@ -330,7 +291,7 @@ export function SiteSettingsCard() {
             </CardHeader>
             <CardContent>
               <div className="grid gap-4 @2xl:grid-cols-2">
-                <UploadBox label={t('Logo')} where={saved.company ? t('Menu samping') : t('Menu samping dan halaman masuk')}>
+                <UploadBox label={t('Logo')} where={t('Menu samping dan halaman masuk')}>
                   <ImagePicker
                     current={logo.removed ? null : saved.logo}
                     file={logo.file}
@@ -382,7 +343,6 @@ export function SiteSettingsCard() {
             email={form.contact_email.trim()}
             logo={logoPreview}
             favicon={faviconPreview}
-            signIn={saved.company === null}
           />
         </div>
       </div>

@@ -35,7 +35,7 @@ export const COMPANY_PAGES = ['/dashboard'];
 export const ACCOUNT_PAGES = ['/settings/profile', '/settings/security', '/settings/appearance'];
 
 /** Pages about the whole application: left out for whoever may not change it (companies on, not the superadmin). */
-export const PLATFORM_PAGES = ['/settings/login-method', '/settings/integrations', '/settings/license'];
+export const PLATFORM_PAGES = ['/settings/login-method', '/settings/site', '/settings/integrations', '/settings/license'];
 
 /** The permission a page needs to show in the menu (the same names as your Gate abilities). Pages not listed are open to everyone signed in. */
 const REQUIRES: Record<string, string> = {
@@ -128,10 +128,11 @@ export function buildNav(
           key: 'folder.pengaturan',
           href: '/settings/site',
           label: t('Pengaturan'),
-          description: t('Atur identitas situs, desain, email pengirim, menu, dan lisensi aplikasi.'),
+          description: t('Atur perusahaan, identitas situs, desain, email pengirim, menu, dan lisensi aplikasi.'),
           icon: SettingsIcon,
           children: [
             { href: '/settings/site', label: t('Situs'), icon: GlobeIcon },
+            { href: '/settings/companies', label: t('Perusahaan'), icon: Building2Icon },
             { href: '/settings/mail', label: t('Email'), icon: MailIcon },
             {
               key: 'folder.sistem',
@@ -156,7 +157,6 @@ export function buildNav(
           icon: UserRoundIcon,
           children: [
             { href: '/settings/profile', label: t('Profil'), icon: UserRoundIcon },
-            { href: '/settings/companies', label: t('Perusahaan'), icon: Building2Icon },
             { href: '/settings/security', label: t('Keamanan'), icon: ShieldCheckIcon },
             { href: '/settings/appearance', label: t('Tampilan'), icon: PaletteIcon },
           ],

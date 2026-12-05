@@ -16,9 +16,9 @@ use Lir\Kit\Models\Tenant;
  * kit's own route, so they work on a private disk too. Without anything saved the name is the app's name and there are
  * no pictures.
  *
- * With separate companies each one has its own: its name until another is saved, its own logo, and the application's
- * favicon while it has none. The application's settings (the default company's) stay on the sign-in pages, where the
- * company is not known yet.
+ * With separate companies each one shows its own name (the company's), the logo, line and contact saved on its page,
+ * and the application's favicon while it has none. The application's settings (Pengaturan > Situs, also the default
+ * company's) stay on the sign-in pages, where the company is not known yet.
  */
 class SiteSettings
 {
@@ -27,7 +27,7 @@ class SiteSettings
     private const KEY = 'site';
 
     /**
-     * The company whose settings the pages show and the screen changes; null for the application's.
+     * The company whose identity the pages show; null for the application's.
      */
     public function company(): ?Tenant
     {
@@ -35,11 +35,20 @@ class SiteSettings
     }
 
     /**
-     * The name used while none is saved.
+     * What a form that saves these settings may send.
+     *
+     * @return array<string, list<string>>
      */
-    public function defaultName(): string
+    public static function rules(): array
     {
-        return $this->company()?->name ?? (string) config('app.name');
+        return [
+            'tagline' => ['nullable', 'string', 'max:120'],
+            'contact_email' => ['nullable', 'email', 'max:255'],
+            'logo' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'favicon' => ['nullable', 'file', 'mimes:png,ico,jpg,jpeg,webp', 'max:512'],
+            'remove_logo' => ['boolean'],
+            'remove_favicon' => ['boolean'],
+        ];
     }
 
     /**
@@ -63,21 +72,43 @@ class SiteSettings
     }
 
     /**
-     * What the pages show: the name (falling back to the company's or the app's), and the URLs of the pictures.
+     * What the pages show: the identity of the company in use, or the application's.
      *
      * @return array{name: string, tagline: ?string, contact_email: ?string, logo: ?string, favicon: ?string}
      */
     public function present(): array
     {
-        $company = $this->company();
+        return $this->presentFor($this->company());
+    }
+
+    /**
+     * A company goes by its own name; without a favicon of its own its pages borrow the application's.
+     *
+     * @return array{name: string, tagline: ?string, contact_email: ?string, logo: ?string, favicon: ?string}
+     */
+    public function presentFor(?Tenant $company): array
+    {
+        $own = $this->own($company);
+
+        return [
+            'name' => $company?->name ?? $this->stored()['name'] ?? (string) config('app.name'),
+        ] + array_replace($own, ['favicon' => $own['favicon'] ?? ($company === null ? null : $this->own(null)['favicon'])]);
+    }
+
+    /**
+     * What was saved for the application or a company itself, as its form shows it (nothing borrowed).
+     *
+     * @return array{tagline: ?string, contact_email: ?string, logo: ?string, favicon: ?string}
+     */
+    public function own(?Tenant $company): array
+    {
         $stored = $this->stored($company);
 
         return [
-            'name' => $stored['name'] ?? $company?->name ?? (string) config('app.name'),
             'tagline' => $stored['tagline'],
             'contact_email' => $stored['contact_email'],
             'logo' => $this->url('logo', $stored, $company),
-            'favicon' => $this->url('favicon', $stored, $company) ?? ($company === null ? null : $this->url('favicon', $this->stored())),
+            'favicon' => $this->url('favicon', $stored, $company),
         ];
     }
 
@@ -88,10 +119,10 @@ class SiteSettings
      * @param  array{name?: ?string, tagline?: ?string, contact_email?: ?string}  $texts
      * @param  array<string, UploadedFile|null>  $files
      * @param  list<string>  $remove
+     * @param  Tenant|null  $company  null saves the application's; only the application has a name of its own here
      */
-    public function save(array $texts, array $files = [], array $remove = []): void
+    public function save(array $texts, array $files = [], array $remove = [], ?Tenant $company = null): void
     {
-        $company = $this->company();
         $key = $this->key($company);
         $stored = $this->stored($company);
 
@@ -108,7 +139,7 @@ class SiteSettings
         }
 
         Setting::query()->updateOrCreate(['key' => $key], ['value' => [
-            'name' => $this->text($texts['name'] ?? null),
+            'name' => $company === null ? $this->text($texts['name'] ?? null) : null,
             'tagline' => $this->text($texts['tagline'] ?? null),
             'contact_email' => $this->text($texts['contact_email'] ?? null),
             'logo' => $stored['logo'],

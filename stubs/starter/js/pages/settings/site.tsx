@@ -7,7 +7,7 @@ export default function Site() {
   return (
     <SettingsPage
       title={t('Situs')}
-      description={t('Identitas: nama, logo, kontak, dan favicon.')}
+      description={t('Identitas situs: nama, logo, kontak, dan favicon aplikasi.')}
     >
       <SiteSettingsCard />
     </SettingsPage>
