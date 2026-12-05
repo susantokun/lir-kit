@@ -1,4 +1,15 @@
 /*
+ * Menu items and list choices are clicked like buttons, but shadcn draws them with the arrow. Left out of any layer,
+ * so it wins over the component's own cursor utility.
+ */
+[role='menuitem']:not([data-disabled]),
+[role='menuitemradio']:not([data-disabled]),
+[role='menuitemcheckbox']:not([data-disabled]),
+[role='option']:not([data-disabled]) {
+    cursor: pointer;
+}
+
+/*
  * Motion used by the starter: the floating glows on the sign-in panel. Import this from your app.css:
  *   @import './lir-kit-starter.css';
  * and keep Tailwind scanning the kit (resources/js/lir-kit is inside resources/js, so it already does).
