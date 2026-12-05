@@ -3,6 +3,27 @@
 Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis dengan bagian
 **Backend**, **Frontend** (apakah perlu `vendor:publish --tag=lir-kit-js --force`), dan **Upgrade** (langkah khusus).
 
+## [0.21.0] - 2026-12-05: identitas pindah ke halaman Perusahaan
+
+### Backend
+- Logo, favicon, deskripsi singkat, dan email kontak perusahaan diatur di **halaman detail Perusahaan**, oleh Pemilik atau Admin-nya. Rute baru `POST /lir-kit/tenants/{tenant}/identity`.
+- Nama perusahaan menjadi satu-satunya nama: "nama situs" per perusahaan yang disimpan di 0.20 tidak dipakai lagi. Gambar dan isian lainnya tetap.
+- **Pengaturan > Situs** kembali hanya milik aplikasi: rute `/lir-kit/site` untuk Superadmin saja.
+- Alamat (slug) perusahaan bisa diubah di halaman detailnya oleh Pemilik atau Superadmin. Tautan dengan alamat lama tidak berlaku lagi. Alamat MAIN tetap.
+- Pemasangan baru (`lir-kit:install --fresh`) memakai nama `LIR-KIT` dan zona waktu `Asia/Jakarta` (`APP_TIMEZONE`). Nama atau zona waktu yang sudah Anda pilih tidak diubah, dan proyek yang sudah ada tidak tersentuh.
+- Halaman tautan undangan memakai bingkai yang sama dengan halaman masuk (tata letak dan latar dari Pengaturan > Desain), menampilkan tingkat dan batas berlaku undangan, serta email kontak situs bila diisi.
+
+### Frontend
+- **Perlu** `vendor:publish --tag=lir-kit-js --force` (lalu pulihkan `adapters.ts`): berkas baru `tenants/company-identity.tsx` dan `multipart.ts`.
+- Kartu di halaman detail Perusahaan (data, Identitas, Langganan, Anggota) bisa dilipat dan tertutup sejak awal.
+- Starter: menu **Perusahaan** pindah dari Akun ke Pengaturan; alamat halamannya tetap.
+- Starter: menu Situs hanya untuk Superadmin (`config/nav.ts`, `layouts/app-layout.tsx`).
+
+### Upgrade
+- `composer update susantokun/lir-kit` (naikkan ke `^0.21`), terbitkan ulang JS, lalu `php artisan view:clear`.
+- Di proyek yang sudah ada, pindahkan baris `/settings/companies` di `config/nav.ts` dari folder Akun ke folder Pengaturan (opsional).
+- Di proyek yang sudah ada, pindahkan `'/settings/site'` ke `PLATFORM_PAGES` di `config/nav.ts` dan keluarkan dari `APP_IN_MAIN` di `layouts/app-layout.tsx`. Tanpa itu menu Situs masih tampil untuk Admin perusahaan tetapi ditolak.
+
 ## [0.20.1] - 2026-12-05
 
 ### Backend

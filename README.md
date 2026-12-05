@@ -396,9 +396,9 @@ Superadmin mengelola semua perusahaan.
 | Per perusahaan | Satu untuk seluruh aplikasi (hanya Superadmin) |
 |---|---|
 | daftar Pengguna, Peran dan hak akses | Metode masuk, isi email kode masuk, aturan sesi, SSO |
-| susunan Menu | Situs dan Desain aplikasi (diatur dari perusahaan MAIN) |
+| susunan Menu | Situs: identitas aplikasi, termasuk halaman masuk |
 | server dan alamat pengirim email | License, kesiapan sistem, verifikasi integritas log audit |
-| Situs (nama, logo, favicon, kontak) dan Desain | identitas dan desain halaman masuk |
+| identitas (halaman detail Perusahaan) dan Desain | Desain aplikasi (diatur dari perusahaan MAIN) dan halaman masuk |
 | Log audit (hanya kejadian di perusahaan itu) | server email aplikasi (diatur dari perusahaan MAIN) |
 
 - **Wajib `LIR_REGISTER_GATE=true`** (aplikasi `--fresh` sudah begitu). Tanpa itu peran perusahaan dan tingkat Pemilik/Admin tidak membuka ability apa pun.
@@ -406,7 +406,7 @@ Superadmin mengelola semua perusahaan.
 - Perusahaan baru mendapat salinan peran yang dibuat di luar perusahaan (mis. dari seeder); bila tidak ada, peran **Admin** dan **Anggota** tanpa hak akses. Peran Superadmin tetap satu, dan hanya Superadmin yang bisa memberikannya.
 - **Tambah pengguna** memasukkan orang ke perusahaan yang sedang dipakai. Email yang sudah punya akun tidak ditambahkan langsung, melainkan dikirimi undangan.
 - Akun yang juga dipakai perusahaan lain (atau milik Superadmin, atau tingkatnya di atas Anda) hanya bisa diatur perannya: nama, email, kata sandi, foto, status, dan riwayat masuknya tidak. "Hapus" hanya mengeluarkannya dari perusahaan.
-- **Identitas perusahaan.** Sebelum diisi: nama perusahaan, tanpa logo, favicon dan desain mengikuti aplikasi. Halaman masuk dan email kode masuk memakai identitas aplikasi karena perusahaannya belum diketahui.
+- **Identitas perusahaan.** Nama, alamat (slug), logo, favicon, deskripsi singkat, dan email kontak diatur di halaman detail Perusahaan oleh Pemilik atau Admin-nya; alamat hanya oleh Pemilik atau Superadmin, karena tautan lama jadi tidak berlaku. Sebelum diisi: nama perusahaan, tanpa logo, favicon dan desain mengikuti aplikasi. Perusahaan utama MAIN memakai Pengaturan > Situs. Halaman masuk dan email kode masuk memakai identitas aplikasi karena perusahaannya belum diketahui.
 - Server email perusahaan (selain MAIN) dipakai untuk email aplikasi yang dikirim saat membuka halaman `/{perusahaan}/...`. Kode masuk, undangan, dan email dari antrean tetap lewat server aplikasi. Alamatnya harus publik, port 25, 465, 587, atau 2525.
 - Perusahaan utama MAIN mewarisi peran dan menu yang sudah ada sebelumnya, dan akun yang belum punya perusahaan dimasukkan ke sana.
 - Dari terminal: `php artisan lir-kit:grant email peran --company=slug` (tanpa `--company` memakai MAIN). Peran `superadmin` tidak memakai perusahaan.
