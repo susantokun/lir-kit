@@ -80,7 +80,7 @@ class Tenancy
     }
 
     /**
-     * Whether this person may change the application's sign-in, SSO, session rules and site: the superadmin, and
+     * Whether this person may change the application's sign-in, SSO, session rules, site and license: the superadmin, and
      * whoever works in the default company, which stands for the application (each screen still asks its ability).
      */
     public function runsApplication(?Authenticatable $user): bool

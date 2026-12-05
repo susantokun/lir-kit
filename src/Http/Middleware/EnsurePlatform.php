@@ -8,12 +8,12 @@ use Lir\Kit\Services\Tenancy;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Middleware `lir.platform`: what every company shares (license, readiness checks) is for the superadmin once
+ * Middleware `lir.platform`: what every company shares (readiness checks, audit log check) is for the superadmin once
  * companies are separate, whatever abilities a company's own roles hand out.
  *
- * `lir.platform:main` also lets in whoever works in the default company (sign-in, SSO, session rules, site): it stands
- * for the application, so an installation with one company runs it there. Their change stays in that company's audit
- * log; the superadmin's belongs to no company's log.
+ * `lir.platform:main` also lets in whoever works in the default company (sign-in, SSO, session rules, site, license):
+ * it stands for the application, so an installation with one company runs it there. Their change stays in that
+ * company's audit log; the superadmin's belongs to no company's log.
  */
 class EnsurePlatform
 {

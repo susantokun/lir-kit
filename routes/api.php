@@ -155,10 +155,10 @@ Route::middleware(config('lir-kit.routes.api_middleware'))->prefix(config('lir-k
     }
 
     if (Features::enabled(Features::LICENSE)) {
-        Route::middleware('lir.platform')->get('license', [LicenseController::class, 'show'])->name('license.show');
-        Route::middleware('lir.platform')->post('license/activate', [LicenseController::class, 'activate'])->middleware('throttle:10,1')->name('license.activate');
-        Route::middleware('lir.platform')->post('license/upload', [LicenseController::class, 'upload'])->middleware('throttle:10,1')->name('license.upload');
-        Route::middleware('lir.platform')->post('license/check', [LicenseController::class, 'check'])->middleware('throttle:10,1')->name('license.check');
+        Route::middleware('lir.platform:main')->get('license', [LicenseController::class, 'show'])->name('license.show');
+        Route::middleware('lir.platform:main')->post('license/activate', [LicenseController::class, 'activate'])->middleware('throttle:10,1')->name('license.activate');
+        Route::middleware('lir.platform:main')->post('license/upload', [LicenseController::class, 'upload'])->middleware('throttle:10,1')->name('license.upload');
+        Route::middleware('lir.platform:main')->post('license/check', [LicenseController::class, 'check'])->middleware('throttle:10,1')->name('license.check');
     }
 
     if (Features::enabled(Features::AUDIT)) {

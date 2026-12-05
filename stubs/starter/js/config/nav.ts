@@ -37,10 +37,10 @@ export const COMPANY_PAGES = ['/dashboard'];
 export const ACCOUNT_PAGES = ['/settings/profile', '/settings/security', '/settings/appearance'];
 
 /** Pages about the whole application: left out for whoever may not change it (companies on, not the superadmin). */
-export const PLATFORM_PAGES = ['/settings/system-health', '/settings/license'];
+export const PLATFORM_PAGES = ['/settings/system-health'];
 
-/** The application's sign-in and identity, set from the default company: by the superadmin and whoever may there. */
-export const MAIN_PAGES = ['/settings/login-method', '/settings/site'];
+/** The application's sign-in, identity and license, set from the default company: by the superadmin and whoever may there. */
+export const MAIN_PAGES = ['/settings/login-method', '/settings/site', '/settings/license'];
 
 /** The permission a page needs to show in the menu (the same names as your Gate abilities). Pages not listed are open to everyone signed in. */
 const REQUIRES: Record<string, string> = {

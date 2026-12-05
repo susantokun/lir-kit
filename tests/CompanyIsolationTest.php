@@ -179,7 +179,7 @@ it('lets an owner move a company to another address, but not the main one', func
         ->assertJsonValidationErrors('slug');
 });
 
-it('lets an admin of the default company run the application\'s sign-in and identity', function (string $method, string $path) {
+it('lets an admin of the default company run the application\'s sign-in, identity and license', function (string $method, string $path) {
     app(Tenancy::class)->add($this->main, $this->boss->id, 'admin');
 
     inside($this, $this->boss, $this->main)->json($method, $path)->assertSuccessful();
@@ -189,14 +189,14 @@ it('lets an admin of the default company run the application\'s sign-in and iden
     ['GET', '/lir-kit/login-code-email'],
     ['GET', '/lir-kit/sso'],
     ['GET', '/lir-kit/session-policy'],
+    ['GET', '/lir-kit/license'],
 ]);
 
-it('keeps the license, the readiness checks and the audit log check for the superadmin, also in the default company', function (string $method, string $path) {
+it('keeps the readiness checks and the audit log check for the superadmin, also in the default company', function (string $method, string $path) {
     app(Tenancy::class)->add($this->main, $this->boss->id, 'admin');
 
     inside($this, $this->boss, $this->main)->json($method, $path)->assertForbidden();
 })->with([
-    ['GET', '/lir-kit/license'],
     ['GET', '/lir-kit/health'],
     ['POST', '/lir-kit/audit-log/verify'],
 ]);
