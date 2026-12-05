@@ -3,6 +3,29 @@
 Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis dengan bagian
 **Backend**, **Frontend** (apakah perlu `vendor:publish --tag=lir-kit-js --force`), dan **Upgrade** (langkah khusus).
 
+## [0.23.0] - 2026-12-05: data diri lengkap di halaman Profil
+
+### Backend
+- Halaman Perusahaan (daftar dan detail) ditolak (403) untuk anggota biasa, juga bila alamatnya diketik langsung. Middleware baru `lir.company-manager`.
+- Menonaktifkan perusahaan yang sedang dipakai tidak lagi berakhir di halaman 403 "bukan anggota". Pemilik dan Superadmin dialihkan ke halaman yang sama dari perusahaan lain, sehingga bisa mengaktifkannya kembali. Anggota lain mendapat keterangan bahwa perusahaannya dinonaktifkan.
+- Pemilik yang menonaktifkan satu-satunya perusahaan aktifnya tidak bisa mengaktifkannya sendiri; Superadmin yang melakukannya.
+- **Nama, deskripsi, logo, dan favicon di aplikasi selalu dari Pengaturan > Situs**, tidak lagi diganti milik perusahaan yang sedang dipakai (termasuk favicon halaman undangan). Data per perusahaan tetap tersimpan; logo perusahaan tetap tampil di halaman undangannya.
+- `/lir-kit/username` juga membaca dan menyimpan **tanggal lahir, jenis kelamin, dan biodata** milik sendiri (prop `profile`; `null` bila profil lengkap mati). Status dan alasannya tetap hanya diatur lewat layar Pengguna.
+
+### Frontend
+- **Perlu** `vendor:publish --tag=lir-kit-js --force` (lalu pulihkan `adapters.ts`).
+- Ketiga isian itu tampil di halaman Profil lewat `<AccountFields />`, tanpa mengubah halaman proyek. Tiap isian muncul bila kolomnya ada, di bawah judul **Data diri**.
+- Di halaman detail Perusahaan, kartu data dan kartu Identitas digabung menjadi satu dengan satu tombol Simpan; nama dan slug URL, serta deskripsi singkat dan email kontak, berdampingan.
+- Kartu Pemilik & Admin menjelaskan singkat beda Pemilik, Admin, dan Anggota.
+- Kartu foto di halaman Profil setinggi isinya, tidak lagi ditarik sepanjang formulir.
+- Starter: menu **Perusahaan** hanya tampil bagi Pemilik atau Admin salah satu perusahaan, Superadmin, dan yang boleh membuat perusahaan.
+
+### Upgrade
+- `composer update susantokun/lir-kit` (naikkan ke `^0.23`), lalu terbitkan ulang JS.
+- **Perubahan perilaku (hanya bila perusahaan dipakai):** perusahaan selain MAIN kembali memakai nama dan logo aplikasi. Kode yang butuh identitas perusahaan membacanya dengan `app(\Lir\Kit\Services\SiteSettings::class)->presentFor($company)`.
+- Proyek yang sudah ada: pasang `lir.company-manager` pada rute `settings/companies` di `routes/lir-kit-pages.php` (lihat berkas yang sama di starter). Tanpa itu anggota biasa masih bisa membuka halamannya.
+- Proyek yang sudah ada: untuk menyembunyikan menu Perusahaan dari anggota biasa, salin bagian `forCompany` dari starter `layouts/app-layout.tsx` (opsional).
+
 ## [0.22.0] - 2026-12-05: tombol pengaturan per perusahaan, daftar jadi list
 
 ### Frontend

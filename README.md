@@ -353,7 +353,7 @@ const extras = useAccountFields();
 
 Kartu terpisah `<UsernameCard />` tetap tersedia.
 
-**Profil lengkap pengguna** (layar Pengguna): foto, tanggal lahir, jenis kelamin, biodata, status Diaktifkan/Dinonaktifkan/Ditangguhkan/Diblokir beserta alasannya, kata sandi, dan tanda email terverifikasi. Aplikasi dari `--fresh` sudah memakainya. Untuk aplikasi yang sudah berjalan:
+**Profil lengkap pengguna** (layar Pengguna; foto, tanggal lahir, jenis kelamin, dan biodata juga diisi sendiri di halaman Profil): foto, tanggal lahir, jenis kelamin, biodata, status Diaktifkan/Dinonaktifkan/Ditangguhkan/Diblokir beserta alasannya, kata sandi, dan tanda email terverifikasi. Aplikasi dari `--fresh` sudah memakainya. Untuk aplikasi yang sudah berjalan:
 
 ```bash
 php artisan vendor:publish --tag=lir-kit-profile && php artisan migrate
@@ -385,11 +385,11 @@ Pengalih di sidebar hanya menampilkan nama bila orang itu cuma punya satu perusa
 |---|---|
 | Pemilik | semua yang boleh Admin, menetapkan Pemilik lain, menonaktifkan perusahaan |
 | Admin | mengganti nama, mengundang dan mengeluarkan anggota (bukan Pemilik), mengajukan perpanjangan |
-| Anggota | memakai perusahaan itu, dan keluar sendiri |
+| Anggota | memakai perusahaan itu sesuai perannya, dan keluar sendiri (lewat API) |
 
 Superadmin mengelola semua perusahaan.
 
-**Anggota.** Halaman perusahaan hanya menampilkan Pemilik dan Admin. Anggota biasa dicari di sana untuk diangkat, atau diatur di Akses > Pengguna.
+**Anggota.** Halaman perusahaan hanya menampilkan Pemilik dan Admin. Anggota biasa dicari di sana untuk diangkat, atau diatur di Akses > Pengguna. Anggota biasa tidak bisa membuka halaman Perusahaan: rutenya dijaga middleware `lir.company-manager` (lihat `routes/lir-kit-pages.php`).
 
 **Undangan.** Anggota baru diundang lewat email dari halaman perusahaan (`/settings/companies/{slug}`). Tautannya berlaku `invite_days` hari (bawaan 7), dan orang itu baru menjadi anggota setelah menerimanya; yang belum punya akun membuatnya di halaman itu. Jawaban untuk email terdaftar dan tidak terdaftar sama. Perlu email yang bisa terkirim.
 
@@ -408,7 +408,7 @@ Superadmin mengelola semua perusahaan.
 - Perusahaan baru mendapat salinan peran yang dibuat di luar perusahaan (mis. dari seeder); bila tidak ada, peran **Admin** dan **Anggota** tanpa hak akses. Peran Superadmin tetap satu, dan hanya Superadmin yang bisa memberikannya.
 - **Tambah pengguna** memasukkan orang ke perusahaan yang sedang dipakai. Email yang sudah punya akun tidak ditambahkan langsung, melainkan dikirimi undangan.
 - Akun yang juga dipakai perusahaan lain (atau milik Superadmin, atau tingkatnya di atas Anda) hanya bisa diatur perannya: nama, email, kata sandi, foto, status, dan riwayat masuknya tidak. "Hapus" hanya mengeluarkannya dari perusahaan.
-- **Identitas perusahaan.** Nama, slug URL, logo, favicon, deskripsi singkat, dan email kontak diatur di halaman detail Perusahaan oleh Pemilik atau Admin-nya; slug hanya oleh Pemilik atau Superadmin, karena tautan lama jadi tidak berlaku. Sebelum diisi: nama perusahaan, tanpa logo, favicon dan desain mengikuti aplikasi. Perusahaan utama MAIN memakai Pengaturan > Situs. Halaman masuk dan email kode masuk memakai identitas aplikasi karena perusahaannya belum diketahui.
+- **Identitas perusahaan.** Nama, slug URL, logo, favicon, deskripsi singkat, dan email kontak diatur di halaman detail Perusahaan oleh Pemilik atau Admin-nya; slug hanya oleh Pemilik atau Superadmin, karena tautan lama jadi tidak berlaku. Semua itu data milik perusahaan: nama, deskripsi, logo, dan favicon yang tampil di aplikasi tetap dari Pengaturan > Situs, perusahaan mana pun yang dipakai. Untuk dokumen milik perusahaan (mis. kop surat) baca dengan `app(\Lir\Kit\Services\SiteSettings::class)->presentFor($company)`. Logo perusahaan juga tampil di halaman undangannya. Desain tetap per perusahaan, mengikuti aplikasi sebelum diisi.
 - Server email perusahaan (selain MAIN) dipakai untuk email aplikasi yang dikirim saat membuka halaman `/{perusahaan}/...`. Kode masuk, undangan, dan email dari antrean tetap lewat server aplikasi. Alamatnya harus publik, port 25, 465, 587, atau 2525.
 - Perusahaan utama MAIN mewarisi peran dan menu yang sudah ada sebelumnya, dan akun yang belum punya perusahaan dimasukkan ke sana.
 - Dari terminal: `php artisan lir-kit:grant email peran --company=slug` (tanpa `--company` memakai MAIN). Peran `superadmin` tidak memakai perusahaan.
