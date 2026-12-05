@@ -230,9 +230,17 @@ it('takes the demo report page out of the starter menu', function () {
 it('sets up a new application like the playground, once', function () {
     $env = FreshSetup::env("APP_NAME=A\nAPP_LOCALE=en\n");
 
-    expect($env)->toContain("APP_LOCALE=id\n", "LIR_LOGIN_MODE=password\n", "LIR_TENANTS=true\n", "LIR_SUBSCRIPTION=false\n", "LIR_API=false\n", "LIR_WEBHOOKS=false\n", "LIR_LICENSE_SERVER_URL=https://license.susantokun.com\n", 'LIR_LICENSE_PUBLIC_KEY="'.FreshSetup::LICENSE_PUBLIC_KEY.'"', "LIR_LICENSE_ENFORCE=true\n")
+    expect($env)->toContain("APP_LOCALE=id\n", "LIR_LOGIN_MODE=password\n", "LIR_TENANTS=true\n", "LIR_SUBSCRIPTION=false\n", "LIR_API=false\n", "LIR_WEBHOOKS=false\n", "LIR_LICENSE_SERVER_URL=\nLIR_LICENSE_PUBLIC_KEY=\nLIR_LICENSE_ENFORCE=false\n")
         ->not->toContain('LIR_LOGIN_USERNAME', 'LIR_USER_PHONE', 'LIR_USER_ULID')
         ->and(FreshSetup::env($env))->toBe($env);
+});
+
+it('keeps the time zone with the app lines and the kit lines in a block of their own', function () {
+    $env = FreshSetup::env("APP_NAME=A\nAPP_URL=http://a.test\n\nVITE_APP_NAME=\"\${APP_NAME}\"\n");
+
+    expect($env)->toStartWith("APP_NAME=A\nAPP_URL=http://a.test\nAPP_TIMEZONE=Asia/Jakarta\n\n")
+        ->toContain("VITE_APP_NAME=\"\${APP_NAME}\"\n\nLIR_LOGIN_MODE=password\nLIR_TENANTS=true\n")
+        ->and(FreshSetup::env("APP_TIMEZONE=UTC\r\n\r\nLIR_TENANTS=false\r\n"))->toStartWith("APP_TIMEZONE=UTC\r\n\r\nLIR_TENANTS=false\nLIR_LOGIN_MODE=password\n");
 });
 
 it('names the MySQL database to create, the way the Laravel installer names it', function () {

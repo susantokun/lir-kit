@@ -263,32 +263,47 @@ final class FreshSetup
 
     /**
      * The kit's name, Jakarta time, Indonesian, sign-in by password, companies on without subscriptions, the API and
-     * webhooks written out as off, and the license enforced against the publisher's portal. What somebody already chose
-     * stays.
+     * webhooks written out as off, and the license lines written out empty and not enforced. What somebody already chose
+     * stays. The time zone joins the other `APP_` lines; the kit's own lines are added as one block after a blank line.
      */
     public static function env(string $contents): string
     {
         $contents = (string) preg_replace('/^APP_LOCALE=.*?(\r?)$/m', 'APP_LOCALE=id$1', $contents);
         $contents = (string) preg_replace('/^APP_NAME="?Laravel"?(\r?)$/m', 'APP_NAME=LIR-KIT$1', $contents);
 
+        if (preg_match('/^APP_TIMEZONE=/m', $contents) !== 1) {
+            $contents = (string) preg_replace('/^(APP_[A-Z_]*=.*?)(\r?)$(?![\s\S]*^APP_)/m', "\$1\$2\nAPP_TIMEZONE=Asia/Jakarta\$2", $contents, 1, $count);
+
+            if ($count === 0) {
+                $contents = rtrim($contents)."\nAPP_TIMEZONE=Asia/Jakarta\n";
+            }
+        }
+
         $defaults = [
-            'APP_TIMEZONE' => 'Asia/Jakarta',
             'LIR_LOGIN_MODE' => 'password',
             'LIR_TENANTS' => 'true',
             'LIR_SUBSCRIPTION' => 'false',
             'LIR_API' => 'false',
             'LIR_WEBHOOKS' => 'false',
-            'LIR_LICENSE_SERVER_URL' => self::LICENSE_SERVER_URL,
-            'LIR_LICENSE_PUBLIC_KEY' => '"'.self::LICENSE_PUBLIC_KEY.'"',
-            'LIR_LICENSE_ENFORCE' => 'true',
+            'LIR_LICENSE_SERVER_URL' => '',
+            'LIR_LICENSE_PUBLIC_KEY' => '',
+            'LIR_LICENSE_ENFORCE' => 'false',
         ];
+
+        $missing = [];
 
         foreach ($defaults as $key => $value) {
             if (preg_match("/^{$key}=/m", $contents) !== 1) {
-                $contents = rtrim($contents)."\n{$key}={$value}\n";
+                $missing[] = "{$key}={$value}";
             }
         }
 
-        return $contents;
+        if ($missing === []) {
+            return $contents;
+        }
+
+        $separator = preg_match('/^LIR_[A-Z_]*=.*\s*\z/m', $contents) === 1 ? "\n" : "\n\n";
+
+        return rtrim($contents).$separator.implode("\n", $missing)."\n";
     }
 }

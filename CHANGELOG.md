@@ -3,6 +3,18 @@
 Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis dengan bagian
 **Backend**, **Frontend** (apakah perlu `vendor:publish --tag=lir-kit-js --force`), dan **Upgrade** (langkah khusus).
 
+## [0.30.1] - 2026-12-05: `.env` aplikasi baru lebih rapi, license tidak diberlakukan
+
+### Backend
+- `lir-kit:install --fresh` kini menulis baris `LIR_` di `.env` sebagai satu blok dengan baris kosong di atasnya, dan `APP_TIMEZONE` ditaruh bersama baris `APP_` lainnya, tidak lagi di paling bawah.
+- License di aplikasi baru kini kosong dan tidak diberlakukan: `LIR_LICENSE_SERVER_URL=`, `LIR_LICENSE_PUBLIC_KEY=`, `LIR_LICENSE_ENFORCE=false`. Isi dan nyalakan sendiri bila aplikasinya dijual dengan license.
+
+### Frontend
+- Tidak ada perubahan; tidak perlu `vendor:publish`.
+
+### Upgrade
+- Hanya berlaku untuk aplikasi baru. Aplikasi yang sudah terpasang tidak berubah: `.env` dan `config/lir-kit.php` milik proyek tetap seperti sebelumnya.
+
 ## [0.30.0] - 2026-12-05: komponen UI milik kit, License untuk Admin MAIN
 
 ### Frontend

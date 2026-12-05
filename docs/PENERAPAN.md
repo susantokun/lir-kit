@@ -555,7 +555,7 @@ Repo kerangka `susantokun/lir-starter` (Laravel polos yang menjalankan `--fresh`
 
 ### Batasan
 
-- Tanpa passkeys. Pembagian akses memakai pengguna, peran, dan hak akses bawaan kit; perusahaan (README bagian 4e) aktif: perusahaan utama MAIN, pengguna, peran, menu, dan pengaturan per perusahaan di `/{perusahaan}/...`, dan undangan lewat email. Langganan per perusahaan mati (`LIR_SUBSCRIPTION=false`); nyalakan untuk layanan cloud berlangganan. Matikan perusahaan dengan `LIR_TENANTS=false` sebelum ada data; menggantinya setelah aplikasi berisi data membuat data aplikasi perlu diisi `tenant_id`-nya. License diberlakukan (`LIR_LICENSE_ENFORCE=true`) terhadap portal penerbit. Tabel kit dibuat tanpa awalan `lir_`.
+- Tanpa passkeys. Pembagian akses memakai pengguna, peran, dan hak akses bawaan kit; perusahaan (README bagian 4e) aktif: perusahaan utama MAIN, pengguna, peran, menu, dan pengaturan per perusahaan di `/{perusahaan}/...`, dan undangan lewat email. Langganan per perusahaan mati (`LIR_SUBSCRIPTION=false`); nyalakan untuk layanan cloud berlangganan. Matikan perusahaan dengan `LIR_TENANTS=false` sebelum ada data; menggantinya setelah aplikasi berisi data membuat data aplikasi perlu diisi `tenant_id`-nya. Baris license (`LIR_LICENSE_SERVER_URL`, `LIR_LICENSE_PUBLIC_KEY`) ditulis kosong dan `LIR_LICENSE_ENFORCE=false`: isi dan nyalakan bila aplikasi dijual dengan license. Tabel kit dibuat tanpa awalan `lir_`.
 - Halaman pengaturan hanya memeriksa sudah masuk; **datanya** yang dijaga hak akses (jawaban 403). Menu menyembunyikan yang tidak boleh dibuka.
 - Pesan validasi Laravel dan Fortify berbahasa Indonesia lewat `lang/id` yang ikut dipasang. Nama isian milik aplikasi Anda ditambahkan di `attributes` pada `lang/id/validation.php`.
 
