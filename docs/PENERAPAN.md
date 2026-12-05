@@ -531,12 +531,12 @@ Bawaannya **semua bagian** dipasang. Ubah dengan `--only=...`; warna dengan `--c
 
 Pengaturannya mengikuti playground: metode masuk "kata sandi atau kode email" (`LIR_LOGIN_MODE=both`), username (`LIR_LOGIN_USERNAME`), nomor telepon (`LIR_USER_PHONE`), kolom `status` dan foto profil, huruf Geist, dan pendaftaran umum tertutup. Nilai itu ditulis ke `.env` dan juga menjadi bawaan di `config/lir-kit.php`, sehingga server yang `.env`-nya belum memuatnya berperilaku sama.
 
-Semua kolom tambahan tabel `users` (username, telepon, status, foto, dan verifikasi dua langkah) ada dalam satu migrasi, `2026_07_01_000000_add_kit_columns_to_users_table.php`. Jangan menjalankan `fortify:install` lagi: ia menerbitkan ulang migrasi dua langkah yang kolomnya sudah ada.
+Semua kolom tambahan tabel `users` (ULID, username, telepon, status, foto dan profil, serta verifikasi dua langkah) ada di migrasi awalnya, `0001_01_01_000000_create_users_table.php`. Bila aplikasinya sudah terlanjur dimigrasi dan belum punya akun, migrasinya dibatalkan lalu dijalankan ulang. Jangan menjalankan `fortify:install` lagi: ia menerbitkan ulang migrasi dua langkah yang kolomnya sudah ada.
 
 ### Yang dilakukan
 
 1. Memasang `laravel/fortify` dan menjalankan `fortify:install`.
-2. Menulis ulang `vite.config`, `package.json` (paket frontend), `routes/web.php`, model `User`, `FortifyServiceProvider`, tata letak Blade, dan `app.tsx`; menambah middleware Inertia di `bootstrap/app.php`; migrasi dua langkah milik Fortify digabung ke migrasi kolom pengguna.
+2. Menulis ulang `vite.config`, `package.json` (paket frontend), `routes/web.php`, model `User`, `FortifyServiceProvider`, tata letak Blade, dan `app.tsx`; menambah middleware Inertia di `bootstrap/app.php`; kolom dua langkah milik Fortify digabung ke migrasi tabel pengguna.
 3. Menghapus yang tidak terpakai: `welcome.blade.php`, `app.js`, `bootstrap.js`, `vite.config.js`, `ExampleTest.php`, dan migrasi passkeys.
 4. Memasang paket npm dan komponen shadcn, lalu kit beserta halaman starternya, kemudian build.
 
@@ -553,7 +553,7 @@ Setelah itu semua berkas **milik proyek**: installer tidak memperbaruinya lagi. 
 
 ### Dengan `laravel new --using`
 
-Repo kerangka `susantokun/lir-starter` (Laravel polos yang menjalankan `--fresh` sendiri) memungkinkan satu perintah: `laravel new nama-proyek --using=susantokun/lir-starter`. Berlaku setelah repo itu terbit di Packagist. Pilih SQLite; bila memilih database lain, sesudahnya jalankan `php artisan migrate` dan `php artisan db:seed --class=DemoSeeder`.
+Repo kerangka `susantokun/lir-starter` (Laravel polos yang menjalankan `--fresh` sendiri) memungkinkan satu perintah: `laravel new nama-proyek --using=susantokun/lir-starter`. Berlaku setelah repo itu terbit di Packagist. Pilih SQLite; bila memilih database lain, sesudahnya jalankan `php artisan migrate` dan `php artisan db:seed`. Agar tidak ditanya soal Boost, tambahkan `--boost` atau `--no-boost`.
 
 ### Batasan
 

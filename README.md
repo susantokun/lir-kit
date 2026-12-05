@@ -9,6 +9,19 @@ Paket Laravel + Inertia + React yang berisi tiga fitur siap pakai:
 3. **Editor menu sidebar**: ganti judul dan ikon, ubah urutan, sembunyikan, tambah tautan atau folder sendiri
    (sampai tiga level) serta bagian menu baru, per tenant bila aplikasi Anda multi-tenant.
 
+## Pasang proyek baru (satu perintah)
+
+```bash
+laravel new nama-proyek --using=susantokun/lir-starter --database=sqlite --pest --npm --boost --no-interaction
+cd nama-proyek
+composer run dev
+```
+
+Buka `/login`, masuk dengan `superadmin@example.com` / `password` (hanya saat `APP_ENV=local`; **hapus akun demo sebelum dipakai sungguhan**).
+
+- Tidak ada pertanyaan sama sekali. Tidak mau Laravel Boost: ganti `--boost` dengan `--no-boost`. Pertanyaan Boost milik `laravel new`, jadi hanya bisa dilewati dengan opsi ini.
+- Mau MySQL: setelah terpasang, isi `DB_*` di `.env`, lalu `php artisan migrate` dan `php artisan db:seed`.
+
 Lupa perintahnya? Buka [contekan cara pakai](docs/CARA_PAKAI.md): mengembangkan kit, merilis, memasang, dan memperbarui.
 
 Di kode kit, teks sumber ditulis Bahasa Indonesia (`__()` dan `t()`); terjemahan Inggris ikut dikirim, dan tiap pengguna bisa memilih bahasanya sendiri (bagian 6e).
@@ -340,13 +353,13 @@ const extras = useAccountFields();
 
 Kartu terpisah `<UsernameCard />` tetap tersedia.
 
-**Profil lengkap pengguna** (layar Pengguna): foto, tanggal lahir, jenis kelamin, jabatan, biodata, status Diaktifkan/Dinonaktifkan/Ditangguhkan/Diblokir beserta alasannya, kata sandi, dan tanda email terverifikasi. Aplikasi dari `--fresh` sudah memakainya. Untuk aplikasi yang sudah berjalan:
+**Profil lengkap pengguna** (layar Pengguna): foto, tanggal lahir, jenis kelamin, biodata, status Diaktifkan/Dinonaktifkan/Ditangguhkan/Diblokir beserta alasannya, kata sandi, dan tanda email terverifikasi. Aplikasi dari `--fresh` sudah memakainya. Untuk aplikasi yang sudah berjalan:
 
 ```bash
 php artisan vendor:publish --tag=lir-kit-profile && php artisan migrate
 ```
 
-Lalu `LIR_USER_PROFILE=true` dan terbitkan ulang JS. Field hanya muncul bila kolomnya ada. Akun yang dinonaktifkan, diblokir, atau masih ditangguhkan ditolak oleh `LirKit::attemptLogin()`, kode email, dan SSO; sesinya diakhiri. `LoginHooks` buatan sendiri tetap memakai aturannya (pakai `\Lir\Kit\Support\AccountStatus::allows($user)`). Foto disimpan di disk `profile.disk` (bawaan `local`, tidak publik). Daftar jabatan dikelola dari tombol Jabatan di layar yang sama.
+Lalu `LIR_USER_PROFILE=true` dan terbitkan ulang JS. Field hanya muncul bila kolomnya ada. Akun yang dinonaktifkan, diblokir, atau masih ditangguhkan ditolak oleh `LirKit::attemptLogin()`, kode email, dan SSO; sesinya diakhiri. `LoginHooks` buatan sendiri tetap memakai aturannya (pakai `\Lir\Kit\Support\AccountStatus::allows($user)`). Foto disimpan di disk `profile.disk` (bawaan `local`, tidak publik).
 
 ## 4d. Sembunyikan Superadmin
 
@@ -382,9 +395,10 @@ Superadmin mengelola semua perusahaan.
 
 | Per perusahaan | Satu untuk seluruh aplikasi (hanya Superadmin) |
 |---|---|
-| daftar Pengguna, Peran dan hak akses, Jabatan | Metode masuk, isi email kode masuk, aturan sesi, SSO |
-| susunan Menu | Situs (nama, logo), Desain |
+| daftar Pengguna, Peran dan hak akses | Metode masuk, isi email kode masuk, aturan sesi, SSO |
+| susunan Menu | Situs dan Desain aplikasi (diatur dari perusahaan MAIN) |
 | server dan alamat pengirim email | License, kesiapan sistem, verifikasi integritas log audit |
+| Situs (nama, logo, favicon, kontak) dan Desain | identitas dan desain halaman masuk |
 | Log audit (hanya kejadian di perusahaan itu) | server email aplikasi (diatur dari perusahaan MAIN) |
 
 - **Wajib `LIR_REGISTER_GATE=true`** (aplikasi `--fresh` sudah begitu). Tanpa itu peran perusahaan dan tingkat Pemilik/Admin tidak membuka ability apa pun.
@@ -392,8 +406,9 @@ Superadmin mengelola semua perusahaan.
 - Perusahaan baru mendapat salinan peran yang dibuat di luar perusahaan (mis. dari seeder); bila tidak ada, peran **Admin** dan **Anggota** tanpa hak akses. Peran Superadmin tetap satu, dan hanya Superadmin yang bisa memberikannya.
 - **Tambah pengguna** memasukkan orang ke perusahaan yang sedang dipakai. Email yang sudah punya akun tidak ditambahkan langsung, melainkan dikirimi undangan.
 - Akun yang juga dipakai perusahaan lain (atau milik Superadmin, atau tingkatnya di atas Anda) hanya bisa diatur perannya: nama, email, kata sandi, foto, status, dan riwayat masuknya tidak. "Hapus" hanya mengeluarkannya dari perusahaan.
+- **Identitas perusahaan.** Sebelum diisi: nama perusahaan, tanpa logo, favicon dan desain mengikuti aplikasi. Halaman masuk dan email kode masuk memakai identitas aplikasi karena perusahaannya belum diketahui.
 - Server email perusahaan (selain MAIN) dipakai untuk email aplikasi yang dikirim saat membuka halaman `/{perusahaan}/...`. Kode masuk, undangan, dan email dari antrean tetap lewat server aplikasi. Alamatnya harus publik, port 25, 465, 587, atau 2525.
-- Perusahaan utama MAIN mewarisi peran, jabatan, dan menu yang sudah ada sebelumnya, dan akun yang belum punya perusahaan dimasukkan ke sana.
+- Perusahaan utama MAIN mewarisi peran dan menu yang sudah ada sebelumnya, dan akun yang belum punya perusahaan dimasukkan ke sana.
 - Dari terminal: `php artisan lir-kit:grant email peran --company=slug` (tanpa `--company` memakai MAIN). Peran `superadmin` tidak memakai perusahaan.
 - **Ability milik aplikasi Anda.** Admin perusahaan memegang `lir-kit.manage` di perusahaannya, jadi jangan pakai ability itu untuk halaman yang menyangkut seluruh aplikasi. Jaga halaman seperti itu dengan middleware `lir.platform`, atau `app(\Lir\Kit\Services\Tenancy::class)->runsPlatform($user)`.
 - Rute `/lir-kit/...` memakai perusahaan yang terakhir dibuka di sesi itu. Dua tab dengan perusahaan berbeda: muat ulang tab sebelum menyimpan.
@@ -412,7 +427,7 @@ Daftarkan alamatnya (tanpa awalan) di `COMPANY_PAGES` pada `config/nav.ts`; layo
 **Langganan** per perusahaan (halaman Pengaturan > Sistem > Langganan untuk Pemilik dan Admin):
 
 - Superadmin mengisi paket, tanggal berakhir, dan batas user di halaman perusahaan. Kosong berarti tanpa batas. Batas user menghitung anggota dan undangan yang masih berlaku.
-- Setelah berakhir ada masa tenggang (`LIR_SUBSCRIPTION_GRACE_DAYS`, bawaan 7), lalu perusahaan itu **baca-saja** pada rute ber-middleware `lir.tenant` dan pada layar kit (pengguna, peran, jabatan, menu, email, anggota, undangan). Mengeluarkan orang dan mengajukan perpanjangan tetap bisa; Superadmin tidak dibatasi di layar kit. Rute aplikasi sendiri di luar `/{perusahaan}/` yang mengubah data perusahaan bisa memakai `lir.company-writable`.
+- Setelah berakhir ada masa tenggang (`LIR_SUBSCRIPTION_GRACE_DAYS`, bawaan 7), lalu perusahaan itu **baca-saja** pada rute ber-middleware `lir.tenant` dan pada layar kit (pengguna, peran, menu, email, anggota, undangan). Mengeluarkan orang dan mengajukan perpanjangan tetap bisa; Superadmin tidak dibatasi di layar kit. Rute aplikasi sendiri di luar `/{perusahaan}/` yang mengubah data perusahaan bisa memakai `lir.company-writable`.
 - Pemilik atau Admin mengajukan perpanjangan; Superadmin menyetujui atau menolaknya di halaman Perusahaan. Persetujuan menambah bulan dari tanggal berakhir (atau hari ini bila sudah lewat). Tidak ada pembayaran otomatis.
 - Paket diatur di config; `modules` null berarti semua modul, dan `LirKit::companyAllows('SALES.invoice')` memeriksa paket **dan** license instalasi:
 

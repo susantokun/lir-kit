@@ -112,6 +112,14 @@ Packagist membaca tag baru secara otomatis. Tag yang sudah terbit **jangan dipin
 
 ## 3. Pasang di proyek baru
 
+Cara tercepat, satu perintah lewat [lir-starter](https://github.com/susantokun/lir-starter) (tanpa pertanyaan, semua sudah tersambung):
+
+```powershell
+laravel new nama-proyek --using=susantokun/lir-starter --database=sqlite --pest --npm --boost --no-interaction
+```
+
+Selesai. Langkah di bawah hanya untuk memasang kit **tanpa** lir-starter.
+
 > Untuk starter kit React Laravel, **ganti dulu shadcn ke Base UI** ([PENERAPAN](PENERAPAN.md) langkah A0). Tanpa itu build lolos tetapi tampilannya rusak.
 
 Setelah langkah A0, jalankan di folder proyek tujuan:

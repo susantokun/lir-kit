@@ -3,6 +3,32 @@
 Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis dengan bagian
 **Backend**, **Frontend** (apakah perlu `vendor:publish --tag=lir-kit-js --force`), dan **Upgrade** (langkah khusus).
 
+## [0.20.0] - 2026-12-05: identitas per perusahaan
+
+### Backend
+- Dengan perusahaan menyala dan terpisah, **Situs** (nama, deskripsi, email kontak, logo, favicon) dan **Desain** (warna, huruf, tata letak) kini milik tiap perusahaan, diatur Pemilik atau Admin-nya. Sebelum diisi: nama perusahaan, tanpa logo, favicon dan desain mengikuti aplikasi.
+- Identitas aplikasi (diatur Superadmin dari perusahaan MAIN) tetap dipakai halaman masuk. Tata letak halaman masuk hanya milik aplikasi.
+- Email undangan perusahaan memakai warna perusahaan pengundang.
+- Form email perusahaan tidak lagi terisi alamat dan nama pengirim aplikasi: nama pengirimnya nama perusahaan, alamatnya kosong sampai diisi.
+- **Preferensi pengguna** bertambah: tema terang atau gelap, menu samping terbuka atau tertutup, dan perusahaan yang terakhir dibuka, selain bahasa. Rute baru `PUT /lir-kit/preferences`. Proyek yang sudah berjalan: `php artisan vendor:publish --tag=lir-kit-preferences && php artisan migrate` (tanpa itu pilihan hanya tersimpan di peramban, seperti sebelumnya).
+- Aplikasi baru dari `--fresh`: `php artisan db:seed` mengisi data demo yang sama di database apa pun (hanya saat `APP_ENV=local`).
+- Perusahaan baru langsung punya perannya sendiri, tidak menunggu dibuka dulu.
+- Menghapus perusahaan ikut menghapus identitasnya beserta berkas gambarnya.
+- Aplikasi baru dari `lir-kit:install --fresh` kini membuat seluruh tabel `users` di migrasi awalnya (`0001_01_01_000000_create_users_table.php`); kolom foto langsung bernama `avatar`. Tag publish `lir-kit-ulid` dan `lir-kit-profile` tidak berubah.
+- **Migrasi kit diringkas:** kolom tambahan (ULID peran, alamat dan langganan perusahaan, perusahaan pada log audit) kini ada di migrasi pembuat tabelnya. Empat berkas tambahan dihapus.
+- **Fitur Jabatan dihapus:** tombol dan isian Jabatan di layar Pengguna, rute `/lir-kit/positions`, model `Position`, config `tables.positions`, dan kolom `position_id`. Di proyek yang sudah berjalan, tabel dan kolomnya tetap ada beserta isinya, hanya tidak dipakai lagi.
+
+### Frontend
+- **Perlu** `vendor:publish --tag=lir-kit-js --force` (lalu pulihkan `adapters.ts`): layar Situs, Desain, Email, dan Pengguna, serta penyimpanan tema dan menu samping (`preferences.ts`, `hooks/use-sidebar-choice.ts`). Tidak ada komponen shadcn baru.
+- Starter: menu Situs dan Desain tampil untuk Admin perusahaan (`config/nav.ts`, `layouts/app-layout.tsx`), menu samping memakai deskripsi singkat dan favicon kembali saat pindah perusahaan, dan judul tab mengikuti nama situs (`app.tsx` aplikasi baru).
+
+### Upgrade
+- **Wajib dulu, sebelum ke 0.20:** proyek yang sudah berjalan harus berada di `0.19.1` dan sudah `php artisan migrate`. Dari versi yang lebih lama langsung ke 0.20, kolom tambahan tidak akan pernah dibuat: `composer require susantokun/lir-kit:^0.19`, `php artisan migrate`, baru naikkan.
+- Lalu `composer update susantokun/lir-kit` (naikkan ke `^0.20`), terbitkan ulang JS. Satu-satunya migrasi tambahan adalah preferensi (opsional, lihat Backend).
+- Hapus `resources/js/lir-kit/access/positions-drawer.tsx`: `vendor:publish` tidak menghapus berkas lama.
+- Salin `layouts/app-layout.tsx`, `config/nav.ts`, dan halaman `settings/site` serta `settings/design` dari starter. Agar judul tab mengikuti, ubah `title` di `app.tsx` seperti `stubs/fresh/resources/js/app.tsx`.
+- **Perubahan perilaku (hanya bila perusahaan dipakai):** perusahaan selain MAIN tidak lagi memakai nama dan logo aplikasi; isi identitasnya di Pengaturan > Situs. Pemilik dan Admin perusahaan otomatis memegang ability desain di perusahaannya.
+
 ## [0.19.1] - 2026-12-05
 
 ### Backend
