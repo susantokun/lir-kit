@@ -412,7 +412,7 @@ Daftarkan alamatnya (tanpa awalan) di `COMPANY_PAGES` pada `config/nav.ts`; layo
 **Langganan** per perusahaan (halaman Pengaturan > Sistem > Langganan untuk Pemilik dan Admin):
 
 - Superadmin mengisi paket, tanggal berakhir, dan batas user di halaman perusahaan. Kosong berarti tanpa batas. Batas user menghitung anggota dan undangan yang masih berlaku.
-- Setelah berakhir ada masa tenggang (`LIR_SUBSCRIPTION_GRACE_DAYS`, bawaan 7), lalu perusahaan itu **baca-saja** pada rute ber-middleware `lir.tenant`.
+- Setelah berakhir ada masa tenggang (`LIR_SUBSCRIPTION_GRACE_DAYS`, bawaan 7), lalu perusahaan itu **baca-saja** pada rute ber-middleware `lir.tenant` dan pada layar kit (pengguna, peran, jabatan, menu, email, anggota, undangan). Mengeluarkan orang dan mengajukan perpanjangan tetap bisa; Superadmin tidak dibatasi di layar kit. Rute aplikasi sendiri di luar `/{perusahaan}/` yang mengubah data perusahaan bisa memakai `lir.company-writable`.
 - Pemilik atau Admin mengajukan perpanjangan; Superadmin menyetujui atau menolaknya di halaman Perusahaan. Persetujuan menambah bulan dari tanggal berakhir (atau hari ini bila sudah lewat). Tidak ada pembayaran otomatis.
 - Paket diatur di config; `modules` null berarti semua modul, dan `LirKit::companyAllows('SALES.invoice')` memeriksa paket **dan** license instalasi:
 

@@ -3,6 +3,18 @@
 Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis dengan bagian
 **Backend**, **Frontend** (apakah perlu `vendor:publish --tag=lir-kit-js --force`), dan **Upgrade** (langkah khusus).
 
+## [0.19.1] - 2026-12-05
+
+### Backend
+- **Perbaikan:** perusahaan yang langganannya sudah berakhir (lewat masa tenggang) masih bisa diubah lewat rute `/lir-kit/...`. Kini pengguna, peran, jabatan, menu, email pengirim, nama perusahaan, anggota, dan undangannya hanya bisa dibaca (403), dan undangannya tidak bisa diterima. Mengeluarkan atau menghapus orang, membatalkan undangan, dan mengajukan perpanjangan tetap bisa. Superadmin tidak dibatasi.
+- Middleware baru `lir.company-writable`, bisa dipakai di rute aplikasi sendiri yang mengubah data perusahaan.
+
+### Frontend
+- Tidak berubah.
+
+### Upgrade
+- `composer update susantokun/lir-kit`. Bila rute di-cache, jalankan ulang `php artisan route:cache`.
+
 ## [0.19.0] - 2026-12-05: semuanya per perusahaan
 
 ### Backend
