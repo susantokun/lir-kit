@@ -39,6 +39,8 @@ class TestCase extends Orchestra
     protected function defineEnvironment($app): void
     {
         $app['config']->set('database.default', 'testing');
+        // The playground uses the same application skeleton: files written or removed by tests must not be its files.
+        $app['config']->set('filesystems.disks.local.root', sys_get_temp_dir().'/lir-kit-testing');
         $app['config']->set('mail.default', 'array');
         $app['config']->set('cache.default', 'array');
         $app['config']->set('session.driver', 'array');

@@ -14,7 +14,7 @@ class FillUsernamesCommand extends Command
     public function handle(UsernameLogin $logins): int
     {
         if (! $logins->enabled()) {
-            $this->components->error('Username belum aktif: setel LIR_LOGIN_USERNAME=true dan pastikan kolomnya ada (--tag=lir-kit-username, lalu migrate).');
+            $this->components->error('Username belum aktif: pastikan kolomnya ada (--tag=lir-kit-username, lalu migrate) dan LIR_LOGIN_USERNAME tidak false.');
 
             return self::FAILURE;
         }

@@ -5,6 +5,7 @@ namespace Lir\Kit\Support;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
+use Lir\Kit\Services\UserProfile;
 
 /**
  * Whether an account may sign in: what its own isActive() method says, and, with profiles on, the statuses the
@@ -29,7 +30,7 @@ final class AccountStatus
             return false;
         }
 
-        if (! $user instanceof Model || ! filter_var(config('lir-kit.profile.enabled', false), FILTER_VALIDATE_BOOL)) {
+        if (! $user instanceof Model || ! app(UserProfile::class)->enabled()) {
             return true;
         }
 

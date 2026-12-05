@@ -2,6 +2,10 @@
 
 namespace Lir\Kit\Http\Controllers;
 
+use Lir\Kit\Models\Tenant;
+use Lir\Kit\Services\SuperadminVisibility;
+use Lir\Kit\Services\Notifier;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
@@ -101,6 +105,8 @@ class InvitationController extends Controller
             $license->guardUserQuota();
         }
 
+        $inviter = $invitation->invited_by;
+
         $user = DB::transaction(function () use ($invitation, $state, $logins, $publicIds, &$data) {
             $user = $state === 'accept' ? Auth::user() : $this->create($invitation, $data, $logins, $publicIds);
 
@@ -115,6 +121,8 @@ class InvitationController extends Controller
         });
 
         $this->tenancy->actingAs($invitation->tenant->getKey(), fn () => $this->hooks->audit('terima_undangan_perusahaan', $user, null, ['perusahaan' => $invitation->tenant->name, 'email' => $invitation->email]));
+
+        $this->noticeInviter($inviter, $user, $invitation->tenant);
 
         if ($state === 'register') {
             $login = (string) config('lir-kit.login_route');
@@ -179,5 +187,24 @@ class InvitationController extends Controller
         }
 
         return $user;
+    }
+
+    /**
+     * Tells whoever invited, unless this is an account they may not learn of.
+     */
+    private function noticeInviter(?string $inviter, Authenticatable $user, Tenant $company): void
+    {
+        if ($inviter === null || $inviter === (string) $user->getAuthIdentifier()) {
+            return;
+        }
+
+        if (app(SuperadminVisibility::class)->hidesUser(app(UserDirectory::class)->find($inviter), $user->getAuthIdentifier())) {
+            return;
+        }
+
+        app(Notifier::class)->send($inviter, 'Undangan diterima', ':name bergabung ke :company.', "/{$company->slug}/settings/companies/{$company->slug}", [
+            'name' => (string) $user->getAttribute('name'),
+            'company' => $company->name,
+        ], 'invitation');
     }
 }

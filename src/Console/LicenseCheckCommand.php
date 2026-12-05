@@ -6,8 +6,8 @@ use Illuminate\Console\Command;
 use Lir\Kit\Support\Licensing\LicenseManager;
 
 /**
- * Checks the license against the portal and refreshes the license file, e.g. in routes/console.php:
- * Schedule::command('lir-kit:license-check --jitter=300')->daily();
+ * Checks the license against the portal and refreshes the license file. The kit schedules it daily once
+ * a portal and a public key are set (config 'lir-kit.license.auto_check').
  */
 class LicenseCheckCommand extends Command
 {

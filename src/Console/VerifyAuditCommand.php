@@ -2,6 +2,7 @@
 
 namespace Lir\Kit\Console;
 
+use Lir\Kit\Services\Notifier;
 use Illuminate\Console\Command;
 use Lir\Kit\Services\AuditTrail;
 
@@ -25,6 +26,7 @@ class VerifyAuditCommand extends Command
             return self::SUCCESS;
         }
 
+        app(Notifier::class)->auditBroken($result);
         $this->error("Integritas log audit bermasalah: catatan #{$result['rusak']['id']} ({$result['rusak']['alasan']}).");
 
         return self::FAILURE;

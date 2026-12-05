@@ -2,6 +2,8 @@
 
 namespace Lir\Kit\Support\Licensing;
 
+use Lir\Kit\Services\UserProfile;
+
 use Illuminate\Validation\ValidationException;
 use Lir\Kit\Contracts\UserDirectory;
 
@@ -130,7 +132,7 @@ class LicenseState
         }
 
         // With profiles on, a suspension ends by itself, so a suspended account keeps its seat.
-        return filter_var(config('lir-kit.profile.enabled', false), FILTER_VALIDATE_BOOL)
+        return app(UserProfile::class)->enabled()
             ? $query->whereNotIn('status', ['inactive', 'banned'])->count()
             : $query->where('status', 'active')->count();
     }

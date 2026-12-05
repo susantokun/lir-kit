@@ -123,8 +123,14 @@ export function LicensePanel() {
     setBusy(action);
 
     try {
-      setDetails(await request());
-      notify(success);
+      const result = await request();
+      setDetails(result);
+      // A check answers normally even when it failed: say so instead of "done".
+      const problem =
+        action === 'check'
+          ? (result.last_error ?? (['revoked', 'rejected'].includes(result.status) ? result.message : null))
+          : null;
+      notify(problem ?? success, problem !== null);
     } catch (e) {
       notify((e as ApiError).message, true);
     } finally {

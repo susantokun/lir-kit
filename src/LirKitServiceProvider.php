@@ -2,6 +2,7 @@
 
 namespace Lir\Kit;
 
+use Lir\Kit\Console\NotifyCommand;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
@@ -32,6 +33,7 @@ use Lir\Kit\Http\Middleware\ApplyLocale;
 use Lir\Kit\Http\Middleware\EnsureCompanyManager;
 use Lir\Kit\Http\Middleware\EnsureLicenseWritable;
 use Lir\Kit\Support\Licensing\LicenseState;
+use Lir\Kit\Support\Licensing\LicenseConfig;
 use Lir\Kit\Contracts\LoginHooks;
 use Lir\Kit\Contracts\UserDirectory;
 use Lir\Kit\Services\Access;
@@ -58,6 +60,7 @@ class LirKitServiceProvider extends ServiceProvider
         $this->app->singleton(LicenseState::class);
         $this->app->scoped(UsernameLogin::class);
         $this->app->scoped(UserPhone::class);
+        $this->app->scoped(UserProfile::class);
         $this->app->scoped(Tenancy::class);
     }
 
@@ -105,6 +108,24 @@ class LirKitServiceProvider extends ServiceProvider
             Event::listen(MessageSending::class, [AddMailCc::class, 'handle']);
         }
 
+        if (Features::enabled(Features::NOTIFICATIONS)) {
+            $this->callAfterResolving(Schedule::class, function (Schedule $schedule) {
+                $schedule->command('lir-kit:notify')->dailyAt('07:00');
+            });
+        }
+
+        // Brings renewals and revocations from the portal in. Skipped until a portal and a public key are set.
+        if (Features::enabled(Features::LICENSE)) {
+            $this->callAfterResolving(Schedule::class, function (Schedule $schedule) {
+                $schedule->command('lir-kit:license-check --jitter=300')
+                    ->daily()
+                    ->description('lir-kit-license-check')
+                    // The random wait must not hold up whatever else is due at the same minute.
+                    ->runInBackground()
+                    ->when(fn () => LicenseConfig::autoCheck() && LicenseConfig::configured() && LicenseConfig::serverUrl() !== '');
+            });
+        }
+
         // Signs of life read by the readiness checks: the scheduler (every minute) and the queue worker (its own loop).
         if (Features::enabled(Features::HEALTH)) {
             $this->callAfterResolving(Schedule::class, function (Schedule $schedule) {
@@ -140,6 +161,7 @@ class LirKitServiceProvider extends ServiceProvider
                 Features::enabled(Features::ACCESS) ? GrantRoleCommand::class : null,
                 Features::enabled(Features::AUDIT) ? VerifyAuditCommand::class : null,
                 Features::enabled(Features::LICENSE) ? LicenseCheckCommand::class : null,
+                Features::enabled(Features::NOTIFICATIONS) ? NotifyCommand::class : null,
             ])));
 
             $this->publishes([__DIR__.'/../config/lir-kit.php' => config_path('lir-kit.php')], 'lir-kit-config');

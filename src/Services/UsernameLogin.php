@@ -11,8 +11,8 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 /**
- * Signing in with a username as well as an email. Off unless config 'lir-kit.username.enabled' is on and the users
- * table has the column (the kit never changes that table by itself; see the lir-kit-username publish tag).
+ * Signing in with a username as well as an email. On when the users table has the column, unless config 'lir-kit.username.enabled'
+ * turns it off (the kit never changes that table by itself; see the lir-kit-username publish tag).
  */
 class UsernameLogin
 {
@@ -28,7 +28,7 @@ class UsernameLogin
 
     public function enabled(): bool
     {
-        if (! filter_var(config('lir-kit.username.enabled', false), FILTER_VALIDATE_BOOL)) {
+        if (! filter_var(config('lir-kit.username.enabled', true), FILTER_VALIDATE_BOOL)) {
             return false;
         }
 

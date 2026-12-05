@@ -224,7 +224,8 @@ it('takes the demo report page out of the starter menu', function () {
 it('sets up a new application like the playground, once', function () {
     $env = FreshSetup::env("APP_NAME=A\nAPP_LOCALE=en\n");
 
-    expect($env)->toContain("APP_LOCALE=id\n", "LIR_LOGIN_MODE=both\n", "LIR_LOGIN_USERNAME=true\n", "LIR_USER_PHONE=true\n")
+    expect($env)->toContain("APP_LOCALE=id\n", "LIR_LOGIN_MODE=both\n", "LIR_TENANTS=true\n")
+        ->not->toContain('LIR_LOGIN_USERNAME', 'LIR_USER_PHONE', 'LIR_USER_ULID')
         ->and(FreshSetup::env($env))->toBe($env);
 });
 

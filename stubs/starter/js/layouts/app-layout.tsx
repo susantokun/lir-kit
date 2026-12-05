@@ -1,10 +1,13 @@
-import { usePage } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import { PaletteIcon, ShieldCheckIcon, UserRoundIcon } from 'lucide-react';
 import { useEffect, useMemo, type ReactNode } from 'react';
+import { Button } from '@/components/ui/button';
 import { t } from '@/lir-kit/adapters';
+import { formatDate } from '@/lir-kit/dates';
 import { AppShell } from '@/lir-kit/layouts/app-shell';
 import { applyMenu, type KitNavGroup, type MenuOverride } from '@/lir-kit/menu';
 import { LicenseBanner, type SharedLicense } from '@/lir-kit/shell/license-banner';
+import { NotificationBell } from '@/lir-kit/shell/notification-bell';
 import { TenantSwitcher, type SharedTenancy } from '@/lir-kit/shell/tenant-switcher';
 import type { ShellUser } from '@/lir-kit/shell/user-menu';
 import { BrandHeader } from '@/lir-kit/shell/app-sidebar';
@@ -27,7 +30,13 @@ type Shared = {
   /** From LirKit::tenancy(): the companies of this person; null while companies are off. */
   tenancy?: SharedTenancy | null;
   /** From LirKit::subscription(): the current company's subscription; null while companies are off. */
-  subscription?: { status: string; read_only: boolean; expires_at: string | null; days_left: number | null } | null;
+  subscription?: {
+    status: string;
+    read_only: boolean;
+    expires_at: string | null;
+    days_left: number | null;
+    grace_ends_at?: string | null;
+  } | null;
 };
 
 /** In the default company these pages set up the whole application, so only the superadmin gets them there. */
@@ -98,7 +107,7 @@ export function useNavGroups(): KitNavGroup[] {
 
 /**
  * The frame of every signed-in page. This file is yours: put the menu, the account links, a company switcher
- * (`sidebarHeader`), notifications (`headerActions`) or your toast host (`toaster`) here and every page follows.
+ * (`sidebarHeader`), more buttons (`headerActions`) or your toast host (`toaster`) here and every page follows.
  * Use it in a page as <AppLayout title="Dashboard">...</AppLayout>.
  */
 export default function AppLayout({
@@ -108,7 +117,7 @@ export default function AppLayout({
   title: string;
   children: ReactNode;
 }) {
-  const { auth, site, license, tenancy, subscription } = usePage<Shared>().props;
+  const { auth, site, license, tenancy, subscription, features } = usePage<Shared>().props;
   const groups = useNavGroups();
   const favicon = site?.favicon ?? null;
 
@@ -130,6 +139,12 @@ export default function AppLayout({
     link.removeAttribute('type');
   }, [favicon]);
 
+  // Only whoever runs the company can ask for more time.
+  const company = tenancy?.items.find((item) => item.id === tenancy.current);
+  const renewal =
+    company && (company.level === 'owner' || company.level === 'admin') ? `/${company.slug}/settings/subscription` : null;
+  const graceEnd = subscription?.grace_ends_at ? formatDate(subscription.grace_ends_at) : null;
+
   const brand = { name: site?.name ?? APP_NAME, subtitle: site?.tagline ?? APP_SUBTITLE, logo: site?.logo ?? undefined };
 
   return (
@@ -138,6 +153,7 @@ export default function AppLayout({
       groups={groups}
       user={auth.user}
       brand={brand}
+      headerActions={features?.notifications ? <NotificationBell /> : undefined}
       sidebarHeader={
         tenancy?.current ? (
           <>
@@ -159,8 +175,17 @@ export default function AppLayout({
             ...subscription,
             message: subscription.read_only
               ? t('Langganan perusahaan ini sudah berakhir: data hanya bisa dibaca.')
-              : t('Langganan perusahaan ini sudah lewat dan masih dalam masa tenggang.'),
+              : graceEnd
+                ? t('Langganan perusahaan ini sudah lewat. Setelah {date}, data hanya bisa dibaca.', { date: graceEnd })
+                : t('Langganan perusahaan ini sudah lewat dan masih dalam masa tenggang.'),
           }}
+          action={
+            renewal && (
+              <Button variant="outline" size="sm" onClick={() => router.visit(renewal)}>
+                {t('Ajukan perpanjangan')}
+              </Button>
+            )
+          }
         />
       )}
       {children}

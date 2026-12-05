@@ -6,6 +6,8 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Lir\Kit\LirKit;
 use Lir\Kit\Services\AuditTrail;
+use Lir\Kit\Support\RolePublicId;
+use Lir\Kit\Support\UserPublicId;
 use Lir\Kit\Tests\TestUser;
 
 function addUlidColumn(): void
@@ -26,6 +28,17 @@ function withUlids(): void
     test()->admin->refresh();
     test()->other->refresh();
 }
+
+it('is on as soon as the users table has the column, and keeps numbers without it', function () {
+    expect(app(UserPublicId::class)->enabled())->toBeFalse()
+        ->and(app(RolePublicId::class)->enabled())->toBeFalse();
+
+    addUlidColumn();
+    app()->forgetInstance(UserPublicId::class);
+
+    expect(app(UserPublicId::class)->enabled())->toBeTrue()
+        ->and(app(RolePublicId::class)->enabled())->toBeTrue();
+});
 
 it('gives accounts that are already there their own ulid', function () {
     withUlids();
@@ -84,6 +97,7 @@ it('names people by ulid in the audit log and filters on it', function () {
 });
 
 it('keeps the numeric id while the setting is off', function () {
+    config(['lir-kit.ulid.enabled' => false]);
     Schema::table('users', fn (Blueprint $table) => $table->ulid('ulid')->nullable());
 
     $ids = $this->actingAs($this->admin)->getJson('/lir-kit/users')->assertOk()->json('data.*.id');

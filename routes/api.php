@@ -1,5 +1,6 @@
 <?php
 
+use Lir\Kit\Http\Controllers\NotificationController;
 use Illuminate\Support\Facades\Route;
 use Lir\Kit\Features;
 use Lir\Kit\Http\Controllers\AuditLogController;
@@ -70,6 +71,9 @@ Route::middleware(config('lir-kit.routes.api_middleware'))->prefix(config('lir-k
         Route::post('tenants/switch', [TenantsController::class, 'switch'])->name('tenants.switch');
         Route::get('subscription', [SubscriptionController::class, 'show'])->name('subscription.show');
         Route::post('subscription', [SubscriptionController::class, 'store'])->middleware('throttle:10,1')->name('subscription.store');
+        Route::get('subscription-renewals/{renewal}/proof', [SubscriptionController::class, 'proof'])->name('subscription.proof');
+        Route::get('subscription/history', [SubscriptionController::class, 'history'])->name('subscription.history');
+        Route::get('tenants/{tenant}/renewals', [SubscriptionController::class, 'historyOfCompany'])->name('tenants.renewals');
         Route::get('subscription-renewals', [SubscriptionController::class, 'pending'])->name('subscription.renewals');
         Route::post('subscription-renewals/{renewal}', [SubscriptionController::class, 'decide'])->name('subscription.decide');
         Route::get('tenants/{tenant}', [TenantsController::class, 'show'])->name('tenants.show');
@@ -83,6 +87,11 @@ Route::middleware(config('lir-kit.routes.api_middleware'))->prefix(config('lir-k
         Route::get('tenants/{tenant}/members', [TenantsController::class, 'members'])->name('tenants.members.index');
         Route::put('tenants/{tenant}/members/{user}', [TenantsController::class, 'updateMember'])->name('tenants.members.update');
         Route::delete('tenants/{tenant}/members/{user}', [TenantsController::class, 'removeMember'])->name('tenants.members.destroy');
+    }
+
+    if (Features::enabled(Features::NOTIFICATIONS)) {
+        Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
+        Route::post('notifications/read/{notification?}', [NotificationController::class, 'read'])->name('notifications.read');
     }
 
     if (Features::enabled(Features::SITE)) {

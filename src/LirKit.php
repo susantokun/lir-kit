@@ -166,7 +166,7 @@ class LirKit
     /**
      * To share with every page (e.g. as the Inertia prop `subscription`) for a banner; null while companies are off.
      *
-     * @return array{status: string, read_only: bool, expires_at: string|null, days_left: int|null}|null
+     * @return array{status: string, read_only: bool, expires_at: string|null, days_left: int|null, grace_ends_at: string|null}|null
      */
     public static function subscription(): ?array
     {
@@ -354,5 +354,18 @@ class LirKit
             ->get(['key', 'title', 'icon', 'is_visible', 'order_column', 'parent_key', 'kind', 'url', 'new_tab'])
             ->map(fn (MenuSetting $m) => $m->toArray())
             ->all();
+    }
+
+    /**
+     * Puts a notice behind the bell of one person or several, for the application's own events:
+     * LirKit::notify($user->id, 'Tagihan baru', 'Tagihan :number menunggu.', '/tagihan', ['number' => 'INV-1']).
+     * Title and message go through __() in the reader's language.
+     *
+     * @param  int|string|iterable<int|string>  $userIds
+     * @param  array<string, string|int>  $params
+     */
+    public static function notify(int|string|iterable $userIds, string $title, ?string $message = null, ?string $url = null, array $params = [], string $type = 'info'): void
+    {
+        app(Services\Notifier::class)->send($userIds, $title, $message, $url, $params, $type);
     }
 }

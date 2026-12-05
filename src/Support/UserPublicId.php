@@ -24,7 +24,7 @@ class UserPublicId
 
     public function enabled(): bool
     {
-        return $this->enabled ??= filter_var(config('lir-kit.ulid.enabled', false), FILTER_VALIDATE_BOOL)
+        return $this->enabled ??= filter_var(config('lir-kit.ulid.enabled', true), FILTER_VALIDATE_BOOL)
             && Schema::connection($this->users->query()->getModel()->getConnectionName())->hasColumn($this->users->table(), $this->column());
     }
 

@@ -27,6 +27,16 @@ return [
         'sso' => true,
         'sessions' => true,
         'health' => true,
+        'notifications' => true,
+    ],
+
+    /*
+    | Notifikasi lonceng. `remind_days`: pengingat langganan dikirim saat sisa harinya mencapai angka ini.
+    | `keep_days`: notifikasi yang lebih lama dihapus (0 = disimpan terus).
+    */
+    'notifications' => [
+        'remind_days' => [14, 7, 1],
+        'keep_days' => 90,
     ],
 
     /*
@@ -128,43 +138,44 @@ return [
     'mail_cc_except' => [],
 
     /*
-    | Masuk dengan username selain email. Perlu kolomnya di tabel pengguna:
+    | Masuk dengan username selain email. Menyala bila kolomnya ada di tabel pengguna:
     |   php artisan vendor:publish --tag=lir-kit-username && php artisan migrate
     */
     'username' => [
-        'enabled' => env('LIR_LOGIN_USERNAME', false),
+        'enabled' => env('LIR_LOGIN_USERNAME', true),
         'column' => 'username',
     ],
 
     /*
-    | Nomor telepon di layar Pengguna. Perlu kolomnya di tabel pengguna:
+    | Nomor telepon di layar Pengguna. Menyala bila kolomnya ada di tabel pengguna:
     |   php artisan vendor:publish --tag=lir-kit-phone && php artisan migrate
     */
     'phone' => [
-        'enabled' => env('LIR_USER_PHONE', false),
+        'enabled' => env('LIR_USER_PHONE', true),
         'column' => 'phone',
     ],
 
     /*
     | ULID pengguna: yang terlihat di browser (layar Pengguna, log audit, auth.user.id) menggantikan id angka.
-    | Relasi di database tetap memakai id. Perlu kolomnya di tabel pengguna:
+    | Relasi di database tetap memakai id. Menyala (juga untuk id peran) bila kolomnya ada di tabel pengguna:
     |   php artisan vendor:publish --tag=lir-kit-ulid && php artisan migrate
     */
     'ulid' => [
-        'enabled' => env('LIR_USER_ULID', false),
+        'enabled' => env('LIR_USER_ULID', true),
         'column' => 'ulid',
     ],
 
     /*
     | Profil lengkap di layar Pengguna: foto, tanggal lahir, jenis kelamin, biodata, kata sandi, status
-    | (aktif, dinonaktifkan, ditangguhkan sampai tanggal tertentu, dilarang) beserta alasannya. Mati secara bawaan.
+    | (aktif, dinonaktifkan, ditangguhkan sampai tanggal tertentu, dilarang) beserta alasannya. Menyala bila kolom
+    | `status_reason` dan `suspended_until` ada; true atau false memaksanya.
     | Tanggal lahir, jenis kelamin, dan biodata juga bisa diisi sendiri di halaman Profil.
     | Tiap isian muncul bila kolomnya ada:
     |   php artisan vendor:publish --tag=lir-kit-profile && php artisan migrate
     |   avatar_column : kolom foto (`avatar_path` juga dikenali)    disk : disk tempat foto disimpan
     */
     'profile' => [
-        'enabled' => env('LIR_USER_PROFILE', false),
+        'enabled' => env('LIR_USER_PROFILE'),
         'avatar_column' => 'avatar',
         'disk' => 'local',
     ],
@@ -189,6 +200,9 @@ return [
         'isolate' => env('LIR_TENANTS_ISOLATE', true),
         'join_main' => true,
         'invite_days' => 7,
+        // Disk privat untuk bukti bayar perpanjangan; jangan disk publik.
+        'proof_disk' => env('LIR_PROOF_DISK', 'local'),
+
         'grace_days' => env('LIR_SUBSCRIPTION_GRACE_DAYS', 7),
         'packages' => [],
     ],
@@ -245,6 +259,7 @@ return [
     |   enforce    : true = tanpa license yang berlaku aplikasi baca-saja (middleware `lir.license-writable`),
     |                kuota user dan modul dari license berlaku
     |   exempt_routes : nama rute milik aplikasi yang tetap terbuka saat baca-saja
+    |   auto_check : true = kit menjadwalkan `lir-kit:license-check` harian sendiri (tetap butuh cron `schedule:run`)
     */
     'license' => [
         'server_url' => env('LIR_LICENSE_SERVER_URL'),
@@ -253,6 +268,7 @@ return [
         'path' => storage_path('app/private/lir-license'),
         'timeout' => 10,
         'exempt_routes' => [],
+        'auto_check' => env('LIR_LICENSE_AUTO_CHECK', true),
     ],
 
     // Disk untuk logo dan favicon situs (Pengaturan > Situs). Null = disk bawaan aplikasi. Berkas disajikan lewat rute kit, jadi disk privat pun aman.
@@ -280,6 +296,7 @@ return [
     */
     'tables' => [
         'codes' => 'lir_login_codes',
+        'notifications' => 'lir_notifications',
         'settings' => 'lir_settings',
         'menu' => 'lir_menu_settings',
         'roles' => 'lir_roles',

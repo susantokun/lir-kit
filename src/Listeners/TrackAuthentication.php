@@ -2,6 +2,10 @@
 
 namespace Lir\Kit\Listeners;
 
+use Lir\Kit\Support\ClientInfo;
+use Lir\Kit\Services\Notifier;
+use Lir\Kit\Models\LoginHistory;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
@@ -23,7 +27,27 @@ class TrackAuthentication
         }
 
         $this->tracker->start($event->user, request()->session());
+        $this->noticeNewDevice($event->user);
         $this->tracker->record('berhasil', $event->user);
+    }
+
+    /**
+     * A sign-in from a kind of device this account has not used before. Asked before the history gets this one.
+     */
+    private function noticeNewDevice(Authenticatable $user): void
+    {
+        $device = ClientInfo::device(request()->userAgent());
+        $known = rescue(fn () => LoginHistory::query()->where('user_id', (string) $user->getAuthIdentifier())->where('event', 'berhasil')->distinct()->pluck('device'), null, false);
+
+        // The first sign-in ever is nothing to warn about.
+        if ($known === null || $known->isEmpty() || $known->contains($device)) {
+            return;
+        }
+
+        app(Notifier::class)->send($user->getAuthIdentifier(), 'Masuk dari perangkat baru', 'Akun Anda masuk dari :device (:ip). Bila bukan Anda, segera ganti kata sandi.', '/settings/security', [
+            'device' => (string) $device,
+            'ip' => (string) request()->ip(),
+        ], 'security');
     }
 
     public function failed(Failed $event): void

@@ -2,6 +2,7 @@
 
 namespace Lir\Kit\Http\Controllers;
 
+use Lir\Kit\Services\Notifier;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -41,7 +42,10 @@ class AuditLogController extends Controller
     {
         Gate::authorize(Access::auditAbility());
 
-        return response()->json($this->trail->verify($request->user()));
+        $result = $this->trail->verify($request->user());
+        app(Notifier::class)->auditBroken($result);
+
+        return response()->json($result);
     }
 
     /**

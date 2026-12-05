@@ -16,6 +16,7 @@ import { NoticeDialog } from '../shell/notice-dialog';
 import type { SharedTenancy } from '../shell/tenant-switcher';
 import { CompanyIdentityFields, type Identity, draftOf, identityChanged, saveIdentity } from './company-identity';
 import { PromoteMember } from './promote-member';
+import { RenewalHistory } from './renewal-history';
 import { LEVELS, type Company, type Level, type Listing, type SubscriptionStatus, errorText, levelHint, levelLabel } from './shared';
 
 type Member = { id: string; name: string; email: string; level: Level; is_self: boolean };
@@ -105,6 +106,8 @@ export function CompanyPanel({
 
   const { company } = detail;
   const levels = company.can_own ? LEVELS : LEVELS.filter((l) => l !== 'owner');
+  // Owners are only spoken of to who may name them, or where one is there to be seen.
+  const ownersShown = company.can_own || detail.members.some((member) => member.level === 'owner');
 
   /** Sends a change; the answer, when it is the whole page again, is shown. */
   const send = async (url: string, method: string, body: unknown, done: string): Promise<boolean> => {
@@ -344,21 +347,27 @@ export function CompanyPanel({
                   </Button>
                 </div>
               </form>
+              <div className="flex flex-col gap-2">
+                <span className="text-sm font-medium">{t('Riwayat pengajuan')}</span>
+                <div className="overflow-hidden rounded-lg border">
+                  <RenewalHistory url={`/tenants/${company.id}/renewals`} />
+                </div>
+              </div>
             </CollapsibleCard>
           )}
         </div>
 
         <div className="min-w-0">
           <CollapsibleCard
-            title={t('Pemilik & Admin')}
+            title={ownersShown ? t('Pemilik & Admin') : t('Admin')}
             description={t('{n} anggota di perusahaan ini.', { n: company.members_count })}
           >
             <div className="@container flex flex-col gap-4">
               <dl className="grid gap-1.5 rounded-lg border bg-muted/20 p-3 text-sm">
-                {LEVELS.map((l) => (
+                {(ownersShown ? LEVELS : levels).map((l) => (
                   <div key={l} className="grid gap-x-3 sm:grid-cols-[5rem_1fr]">
                     <dt className="font-medium">{levelLabel(l)}</dt>
-                    <dd className="text-muted-foreground">{levelHint(l)}</dd>
+                    <dd className="text-muted-foreground">{levelHint(l, ownersShown)}</dd>
                   </div>
                 ))}
               </dl>
@@ -436,6 +445,7 @@ export function CompanyPanel({
                 companyId={company.id}
                 levels={levels}
                 busy={busy}
+                title={ownersShown ? t('Jadikan Pemilik atau Admin') : t('Jadikan Admin')}
                 onPromote={(member, to) => send(`/tenants/${company.id}/members/${member.id}`, 'PUT', { level: to }, t('Tingkat diubah.'))}
               />
 

@@ -13,8 +13,8 @@ use Lir\Kit\Support\AccountStatus;
 
 /**
  * The fuller profile on the Pengguna screen: photo, birth date, gender, job title, biography, and the reason and end
- * of a suspension. Off unless config 'lir-kit.profile.enabled' is on; each field also needs its column on the users
- * table (see the lir-kit-profile publish tag).
+ * of a suspension. Each field needs its column on the users table (see the lir-kit-profile publish tag). Config
+ * 'lir-kit.profile.enabled' forces it on or off; left empty, it is on once the suspension columns are there.
  */
 class UserProfile
 {
@@ -28,18 +28,27 @@ class UserProfile
 
     public function enabled(): bool
     {
-        return filter_var(config('lir-kit.profile.enabled', false), FILTER_VALIDATE_BOOL);
+        $setting = config('lir-kit.profile.enabled');
+
+        if ($setting !== null && $setting !== '') {
+            return filter_var($setting, FILTER_VALIDATE_BOOL);
+        }
+
+        // Only the kit's own migration adds both: a lone `gender` or `avatar` of the application does not switch it on.
+        return array_diff(['status_reason', 'suspended_until'], $this->columns()) === [];
     }
 
     public function has(string $column): bool
     {
-        if (! $this->enabled()) {
-            return false;
-        }
+        return $this->enabled() && in_array($column, $this->columns(), true);
+    }
 
-        $this->columns ??= Schema::connection($this->users->query()->getModel()->getConnectionName())->getColumnListing($this->users->table());
-
-        return in_array($column, $this->columns, true);
+    /**
+     * @return list<string>
+     */
+    private function columns(): array
+    {
+        return $this->columns ??= Schema::connection($this->users->query()->getModel()->getConnectionName())->getColumnListing($this->users->table());
     }
 
     public function avatarColumn(): ?string

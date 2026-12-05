@@ -6,8 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * A phone number on the user's account. Off unless config 'lir-kit.phone.enabled' is on and the users table has the
- * column (the kit never changes that table by itself; see the lir-kit-phone publish tag).
+ * A phone number on the user's account. On when the users table has the column, unless config 'lir-kit.phone.enabled'
+ * turns it off (the kit never changes that table by itself; see the lir-kit-phone publish tag).
  */
 class UserPhone
 {
@@ -23,7 +23,7 @@ class UserPhone
 
     public function enabled(): bool
     {
-        if (! filter_var(config('lir-kit.phone.enabled', false), FILTER_VALIDATE_BOOL)) {
+        if (! filter_var(config('lir-kit.phone.enabled', true), FILTER_VALIDATE_BOOL)) {
             return false;
         }
 

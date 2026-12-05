@@ -44,9 +44,11 @@ type Props = {
   usernameLogin?: boolean;
   /** Optional: shows a link to create an account (set it when your app has registration). */
   canRegister?: boolean;
-  /** Optional: shows a box with a demo account and a button that fills the form (the kit's playground uses it). */
-  demo?: { email: string; password: string };
+  /** Optional: shows a box with demo accounts, each with a button that fills the form (the kit's playground uses it). */
+  demo?: DemoAccount | DemoAccount[] | null;
 };
+
+type DemoAccount = { email: string; password: string; label?: string };
 
 /** Sign-in: the password form, the emailed-code form, or a switch between them, following the mode the admin chose. */
 export default function Login({
@@ -67,6 +69,7 @@ export default function Login({
     notice?: string | null;
   }>().props;
   // With both methods on, the password form shows first and a link swaps to the emailed code; a code already sent keeps the code step.
+  const demoAccounts = demo ? [demo].flat() : [];
   const [chooseOtp, setChooseOtp] = useState(false);
   const [reveal, setReveal] = useState(false);
   const showOtp =
@@ -116,25 +119,29 @@ export default function Login({
             {t('Sesi Anda berakhir karena akun ini masuk dari perangkat lain.')}
           </div>
         )}
-        {demo && (
+        {demoAccounts.length > 0 && (
           <div
-            className={`flex items-center justify-between gap-3 rounded-lg border border-dashed bg-muted/40 p-3 text-xs text-muted-foreground ${ENTER}`}
+            className={`flex flex-col gap-2 rounded-lg border border-dashed bg-muted/40 p-3 text-xs text-muted-foreground ${ENTER}`}
             style={enter(120)}
           >
-            <span>
-              {t('Akun demo')}: <code>{demo.email}</code> / <code>{demo.password}</code>
-            </span>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                form.setData({ ...form.data, ...demo });
-                setChooseOtp(false);
-              }}
-            >
-              {t('Isi otomatis')}
-            </Button>
+            {demoAccounts.map((account) => (
+              <div key={account.email} className="flex items-center justify-between gap-3">
+                <span className="min-w-0">
+                  {account.label ?? t('Akun demo')}: <code className="break-all">{account.email}</code> / <code>{account.password}</code>
+                </span>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    form.setData({ ...form.data, email: account.email, password: account.password });
+                    setChooseOtp(false);
+                  }}
+                >
+                  {t('Isi otomatis')}
+                </Button>
+              </div>
+            ))}
           </div>
         )}
 

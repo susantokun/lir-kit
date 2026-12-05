@@ -37,6 +37,14 @@ final class LicenseConfig
     }
 
     /**
+     * Whether the kit schedules the daily check itself.
+     */
+    public static function autoCheck(): bool
+    {
+        return filter_var(config('lir-kit.license.auto_check', true), FILTER_VALIDATE_BOOL);
+    }
+
+    /**
      * Whether there is a public key to verify license files with; without it the License page only explains how to set up.
      */
     public static function configured(): bool

@@ -2,6 +2,7 @@ import { CheckIcon } from 'lucide-react';
 import { useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { t } from './adapters';
+import { ColorPicker } from './color-picker';
 import { HEX_COLOR, THEME_PRESETS, themeShades } from './theme-color';
 
 /** What is shown for "no color of its own": the neutral look of a fresh install. */
@@ -9,7 +10,7 @@ const NEUTRAL = '#262626';
 
 /**
  * Chooses the main color: follow the installation (''), the application's own colors ('default'), a preset, or a
- * typed "#rrggbb". The browser's color dialog is left out on purpose.
+ * "#rrggbb", typed or picked. The browser's color dialog is left out on purpose.
  */
 export function ThemeColorPicker({
   value,
@@ -72,11 +73,11 @@ export function ThemeColorPicker({
         })}
       </div>
       <div className="flex items-center gap-2">
-        <span
-          aria-hidden
-          className="size-9 shrink-0 rounded-md border"
-          style={{
-            backgroundColor: HEX_COLOR.test(custom) ? custom : 'transparent',
+        <ColorPicker
+          value={custom}
+          onChange={(hex) => {
+            setCustom(hex);
+            onChange(hex);
           }}
         />
         <Input

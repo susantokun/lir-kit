@@ -29,10 +29,15 @@ export type SubscriptionStatus = 'valid' | 'grace' | 'expired';
 export type Renewal = {
   id: string;
   company?: string;
+  /** The next three come with the requests waiting for a decision. */
+  expires_at?: string | null;
+  extends_to?: string;
+  requester?: string | null;
   months: number;
   status: 'pending' | 'approved' | 'rejected';
   note: string | null;
   decision_note: string | null;
+  proof?: { url: string; is_image: boolean } | null;
   requested_at: string;
   decided_at: string | null;
 };
@@ -42,10 +47,12 @@ export const LEVELS: Level[] = ['owner', 'admin', 'member'];
 export const levelLabel = (level: Level) => ({ owner: t('Pemilik'), admin: t('Admin'), member: t('Anggota') })[level];
 
 /** What each level may do with the company; what a person may do in the application follows their roles. */
-export const levelHint = (level: Level) =>
+export const levelHint = (level: Level, withOwners = true) =>
   ({
     owner: t('Semua hak Admin, ditambah menetapkan Pemilik, mengganti slug URL, dan menonaktifkan perusahaan.'),
-    admin: t('Mengurus data perusahaan, pengguna, dan undangan. Tidak bisa mengubah Pemilik.'),
+    admin: withOwners
+      ? t('Mengurus data perusahaan, pengguna, dan undangan. Tidak bisa mengubah Pemilik.')
+      : t('Mengurus data perusahaan, pengguna, dan undangan.'),
     member: t('Hanya memakai aplikasi di perusahaan ini; menu yang bisa dibuka mengikuti perannya.'),
   })[level];
 

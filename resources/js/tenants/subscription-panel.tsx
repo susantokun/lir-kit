@@ -1,12 +1,17 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api, notify, t } from '../adapters';
+import { CollapsibleCard } from '../collapsible-card';
+import { formatDate } from '../dates';
+import { FileUpload } from '../file-upload';
+import { postForm } from '../multipart';
+import { NoticeDialog } from '../shell/notice-dialog';
 import { TONES } from '../tones';
+import { RenewalHistory } from './renewal-history';
 import { type Renewal, type SubscriptionStatus, errorText, termLabel } from './shared';
 
 type Page = {
@@ -34,15 +39,14 @@ function StatusBadge({ page }: { page: Page }) {
   );
 }
 
-const renewalLabel = (status: Renewal['status']) =>
-  ({ pending: t('Menunggu'), approved: t('Disetujui'), rejected: t('Ditolak') })[status];
-
 /** The Langganan page of the current company: what it has, asking for an extension, and earlier requests. */
 export function SubscriptionPanel() {
   const [page, setPage] = useState<Page | null>(null);
   const [months, setMonths] = useState(12);
   const [years, setYears] = useState('');
   const [note, setNote] = useState('');
+  const [proof, setProof] = useState<File | null>(null);
+  const [asking, setAsking] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -68,40 +72,49 @@ export function SubscriptionPanel() {
   const waiting = page.renewals.some((r) => r.status === 'pending');
   const closed = unlimited || waiting;
 
-  const submit = async (event: FormEvent) => {
+  const ask = (event: FormEvent) => {
     event.preventDefault();
+    setAsking(true);
+  };
+
+  const submit = async () => {
     setBusy(true);
     setError('');
 
     try {
-      setPage(await api<Page>('/subscription', { method: 'POST', body: { months: chosen, note: note.trim() || null } }));
+      const form = new FormData();
+      form.append('months', String(chosen));
+
+      if (note.trim()) {
+        form.append('note', note.trim());
+      }
+
+      if (proof) {
+        form.append('proof', proof);
+      }
+
+      setPage(await postForm<Page>('/subscription', form));
       setNote('');
+      setProof(null);
       notify(t('Pengajuan perpanjangan terkirim.'));
     } catch (e) {
       setError(errorText(e));
     } finally {
       setBusy(false);
+      setAsking(false);
     }
   };
 
   const rows: [string, string][] = [
     [t('Paket'), page.package ?? t('Semua modul')],
-    [t('Berlaku sampai'), page.expires_at ?? '—'],
+    [t('Berlaku sampai'), page.expires_at ? formatDate(page.expires_at) : '—'],
     [t('Batas user'), page.max_users === null ? t('Tanpa batas') : String(page.max_users)],
   ];
 
   return (
     <div className="flex flex-col gap-4">
       <div className="grid items-start gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              {t('Status')}
-              <StatusBadge page={page} />
-            </CardTitle>
-            <CardDescription>{page.company}</CardDescription>
-          </CardHeader>
-          <CardContent>
+        <CollapsibleCard title={t('Status')} description={page.company} badge={<StatusBadge page={page} />} defaultOpen>
             <dl className="grid grid-cols-[10rem_1fr] gap-y-2 text-sm">
               {rows.map(([label, value]) => (
                 <div key={label} className="contents">
@@ -110,22 +123,18 @@ export function SubscriptionPanel() {
                 </div>
               ))}
             </dl>
-          </CardContent>
-        </Card>
+        </CollapsibleCard>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>{t('Ajukan perpanjangan')}</CardTitle>
-            <CardDescription>
-              {unlimited
+        <CollapsibleCard
+          title={t('Ajukan perpanjangan')}
+          description={unlimited
                 ? t('Langganan tanpa batas waktu, tidak perlu diperpanjang.')
                 : waiting
                   ? t('Masih ada pengajuan yang menunggu keputusan.')
                   : t('Pengajuan diputuskan oleh penerbit.')}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form className="flex flex-col gap-4" onSubmit={submit}>
+          defaultOpen
+        >
+            <form className="flex flex-col gap-4" onSubmit={ask}>
               <div className="flex flex-wrap gap-2">
                 {page.terms.map((term) => (
                   <Button
@@ -143,22 +152,38 @@ export function SubscriptionPanel() {
                   </Button>
                 ))}
               </div>
-              <Field>
-                <FieldLabel htmlFor="s-years">{t('Atau tentukan sendiri (tahun)')}</FieldLabel>
-                <Input
-                  id="s-years"
-                  type="number"
-                  min={1}
-                  max={maxYears}
-                  placeholder="5"
-                  disabled={closed}
-                  value={years}
-                  onChange={(e) => setYears(e.target.value)}
-                />
-                <span className="text-xs text-muted-foreground">
-                  {t('Dipilih: {term}. Maksimal {max} tahun.', { term: termLabel(chosen), max: maxYears })}
-                </span>
-              </Field>
+              <div className="@container">
+                <div className="grid items-start gap-4 @lg:grid-cols-2">
+                  <Field>
+                    <FieldLabel htmlFor="s-years">{t('Atau tentukan sendiri (tahun)')}</FieldLabel>
+                    <Input
+                      id="s-years"
+                      type="number"
+                      min={1}
+                      max={maxYears}
+                      placeholder="5"
+                      disabled={closed}
+                      value={years}
+                      onChange={(e) => setYears(e.target.value)}
+                    />
+                    <span className="text-xs text-muted-foreground">
+                      {t('Dipilih: {term}. Maksimal {max} tahun.', { term: termLabel(chosen), max: maxYears })}
+                    </span>
+                  </Field>
+                  <Field>
+                    <FieldLabel htmlFor="s-proof">{t('Bukti bayar (opsional)')}</FieldLabel>
+                    <FileUpload
+                      id="s-proof"
+                      file={proof}
+                      onChange={setProof}
+                      accept="image/png,image/jpeg,image/webp,application/pdf"
+                      maxKb={5120}
+                      hint={t('JPG, PNG, WEBP, atau PDF, maks. 5 MB')}
+                      disabled={closed}
+                    />
+                  </Field>
+                </div>
+              </div>
               <Field>
                 <FieldLabel htmlFor="s-note">{t('Catatan (opsional)')}</FieldLabel>
                 <Input
@@ -177,29 +202,28 @@ export function SubscriptionPanel() {
                 </Button>
               </div>
             </form>
-          </CardContent>
-        </Card>
+            <NoticeDialog
+              open={asking}
+              title={t('Ajukan perpanjangan?')}
+              description={t('Perpanjangan {lama} untuk {nama} dikirim ke penerbit untuk diputuskan.', {
+                lama: termLabel(chosen),
+                nama: page.company,
+              })}
+              note={proof ? t('Bukti bayar: {nama}', { nama: proof.name }) : t('Tanpa bukti bayar.')}
+              confirmLabel={t('Ya, ajukan')}
+              busy={busy}
+              onConfirm={() => void submit()}
+              onCancel={() => setAsking(false)}
+              dismissible
+            />
+        </CollapsibleCard>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t('Riwayat pengajuan')}</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-2 text-sm">
-          {page.renewals.length === 0 && <span className="text-muted-foreground">{t('Belum ada pengajuan.')}</span>}
-          {page.renewals.map((renewal) => (
-            <div key={renewal.id} className="flex flex-wrap items-center gap-2">
-              <span className="min-w-0 flex-1">
-                {renewal.requested_at} · {termLabel(renewal.months)}
-                {renewal.note && <span className="block text-xs text-muted-foreground">{renewal.note}</span>}
-              </span>
-              <Badge variant="outline" className={renewal.status === 'approved' ? TONES.success : TONES.warning}>
-                {renewalLabel(renewal.status)}
-              </Badge>
-            </div>
-          ))}
-        </CardContent>
-      </Card>
+      <CollapsibleCard title={t('Riwayat pengajuan')} description={t('Pengajuan sebelumnya beserta keputusannya.')}>
+        <div className="overflow-hidden rounded-lg border">
+          <RenewalHistory url="/subscription/history" version={page.renewals[0]?.id} />
+        </div>
+      </CollapsibleCard>
     </div>
   );
 }

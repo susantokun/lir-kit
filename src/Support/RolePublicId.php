@@ -5,13 +5,13 @@ namespace Lir\Kit\Support;
 use Lir\Kit\Models\Role;
 
 /**
- * The id of a role as the browser knows it: its ulid while config 'lir-kit.ulid.enabled' is on, otherwise the number.
+ * The id of a role as the browser knows it: its ulid while users are known by theirs (see UserPublicId), otherwise the number.
  */
 class RolePublicId
 {
     public function enabled(): bool
     {
-        return filter_var(config('lir-kit.ulid.enabled', false), FILTER_VALIDATE_BOOL);
+        return app(UserPublicId::class)->enabled();
     }
 
     public function of(Role $role): int|string

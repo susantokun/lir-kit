@@ -178,3 +178,19 @@ it('records a revoked license from the portal and never loses the file on a netw
     $this->actingAs($setup['user'])->postJson('/lir-kit/license/check')->assertOk()->assertJsonPath('status', 'active')->assertJsonPath('last_error', 'oops');
     $this->actingAs($setup['user'])->postJson('/lir-kit/license/check')->assertOk()->assertJsonPath('status', 'revoked')->assertJsonPath('read_only', true);
 });
+
+it('schedules the daily check only once a portal and a public key are set', function () {
+    $event = fn () => collect(app(Illuminate\Console\Scheduling\Schedule::class)->events())->firstWhere('description', 'lir-kit-license-check');
+
+    config(['lir-kit.license.public_key' => null, 'lir-kit.license.server_url' => null]);
+    expect($event())->not->toBeNull()
+        ->and($event()->expression)->toBe('0 0 * * *')
+        ->and($event()->filtersPass(app()))->toBeFalse();
+
+    config(['lir-kit.license.public_key' => 'kunci', 'lir-kit.license.server_url' => 'https://license.contoh.test']);
+    expect($event()->filtersPass(app()))->toBeTrue();
+
+    config(['lir-kit.license.auto_check' => false]);
+    expect($event()->filtersPass(app()))->toBeFalse();
+});
+

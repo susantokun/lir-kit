@@ -12,11 +12,13 @@ export function PromoteMember({
   companyId,
   levels,
   busy,
+  title,
   onPromote,
 }: {
   companyId: string;
   levels: readonly Level[];
   busy: boolean;
+  title: string;
   onPromote: (member: Found, level: Level) => Promise<boolean>;
 }) {
   const [query, setQuery] = useState('');
@@ -50,7 +52,7 @@ export function PromoteMember({
   return (
     <div className="flex flex-col gap-3 border-t pt-3">
       <Field>
-        <FieldLabel htmlFor="promote-search">{t('Jadikan Pemilik atau Admin')}</FieldLabel>
+        <FieldLabel htmlFor="promote-search">{title}</FieldLabel>
         <Input
           id="promote-search"
           type="search"

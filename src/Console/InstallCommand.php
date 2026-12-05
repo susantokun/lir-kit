@@ -635,12 +635,12 @@ class InstallCommand extends Command
         }
 
         if ($this->option('username')) {
-            $steps[] = 'Username: setel LIR_LOGIN_USERNAME=true dan pakai Fortify::authenticateUsing() dengan LirKit::attemptLogin() (README bagian 4c).';
+            $steps[] = 'Username: pakai Fortify::authenticateUsing() dengan LirKit::attemptLogin() (README bagian 4c).';
             $steps[] = 'Akun yang sudah ada: php artisan lir-kit:usernames (memberi username bawaan dari email).';
         }
 
         if ($this->option('phone')) {
-            $steps[] = 'Nomor telepon: setel LIR_USER_PHONE=true (README bagian 4c).';
+            $steps[] = 'Nomor telepon: jalankan migrate; isiannya langsung muncul di layar Pengguna (README bagian 4c).';
         }
 
         if ($features[Features::SSO]) {

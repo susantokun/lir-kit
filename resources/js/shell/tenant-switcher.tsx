@@ -130,7 +130,7 @@ export function TenantSwitcher({ tenancy, settingsPath = '/settings/companies' }
             const settings = settingsOf(item);
 
             return (
-              <div key={item.id} className="flex items-center gap-1">
+              <div key={item.id} className="flex items-center gap-1 rounded-md has-[[data-settings]:focus]:bg-accent has-[[data-settings]:focus]:text-accent-foreground">
                 <DropdownMenuItem className="min-w-0 flex-1" onClick={() => void choose(item.id, item.slug)}>
                   <span className="truncate">{item.name}</span>
                   {item.id === current.id && <CheckIcon className="ml-auto" />}
@@ -138,6 +138,8 @@ export function TenantSwitcher({ tenancy, settingsPath = '/settings/companies' }
                 {settings && (
                   <DropdownMenuItem
                     className="shrink-0"
+                    data-settings
+                    title={t('Pengaturan {name}', { name: item.name })}
                     aria-label={t('Pengaturan {name}', { name: item.name })}
                     onClick={() => void openSettings(item.id, settings)}
                   >

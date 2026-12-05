@@ -395,3 +395,55 @@ it('lists the owners and the rest of the row only to whoever runs the company', 
         ->and($row($this->admin)['owners'])->toBe([$this->owner->name])
         ->and($row($this->member))->not->toHaveKeys(['owners', 'contact_email', 'subscription']);
 });
+
+it('says until which day the data of a company may still be changed', function () {
+    config(['lir-kit.tenants.grace_days' => 7]);
+    $this->alpha->update(['subscription_expires_at' => '2030-03-04 23:59:59']);
+    $shared = fn () => app(Tenancy::class)->actingAs($this->alpha->id, fn () => Lir\Kit\LirKit::subscription());
+
+    expect($shared()['grace_ends_at'])->toBe('2030-03-11');
+
+    $this->alpha->update(['subscription_expires_at' => null]);
+    expect($shared()['grace_ends_at'])->toBeNull();
+});
+
+it('keeps a proof of payment private to the superadmin and whoever runs the company', function () {
+    Illuminate\Support\Facades\Storage::fake('local');
+    $this->alpha->update(['subscription_expires_at' => now()->addDay()]);
+    app(Access::class)->syncRoles($this->platform->id, [app(Access::class)->superadminRole()->getKey()]);
+    $send = fn (string $name) => $this->actingAs($this->owner)->post('/lir-kit/subscription', [
+        'months' => 12,
+        'proof' => Illuminate\Http\UploadedFile::fake()->create($name, 20),
+    ], ['Accept' => 'application/json']);
+
+    $send('bukti.svg')->assertJsonValidationErrors('proof');
+    $url = $send('bukti.pdf')->assertCreated()->json('renewals.0.proof.url');
+
+    $page = "/lir-kit/tenants/{$this->alpha->ulid}";
+    $this->actingAs($this->owner)->getJson("{$page}/renewals")->assertForbidden();
+    $this->actingAs($this->platform)->getJson("{$page}/renewals")->assertJsonPath('data.0.proof.url', $url);
+    $this->actingAs($this->member)->get($url)->assertNotFound();
+    $this->actingAs($this->stranger)->get($url)->assertNotFound();
+    $this->actingAs($this->admin)->get($url)->assertOk();
+    $this->actingAs($this->platform)->get($url)->assertOk()->assertHeader('X-Content-Type-Options', 'nosniff');
+});
+
+it('searches, filters and pages through the requests of a company', function () {
+    foreach (range(1, 12) as $i) {
+        Lir\Kit\Models\SubscriptionRenewal::query()->create([
+            'tenant_id' => $this->alpha->id,
+            'months' => 1,
+            'status' => $i > 9 ? 'rejected' : 'approved',
+            'note' => $i === 3 ? 'Transfer BCA 100%' : 'Transfer',
+        ]);
+    }
+
+    $history = fn (string $query) => $this->actingAs($this->owner)->getJson("/lir-kit/subscription/history{$query}")->assertOk();
+
+    $history('')->assertJsonCount(10, 'data')->assertJsonPath('meta.total', 12)->assertJsonPath('meta.last_page', 2);
+    $history('?page=2')->assertJsonCount(2, 'data');
+    $history('?status=rejected')->assertJsonPath('meta.total', 3);
+    $history('?search=bca')->assertJsonPath('meta.total', 1);
+    $history('?search=%25')->assertJsonPath('meta.total', 1);
+    $this->actingAs($this->member)->getJson('/lir-kit/subscription/history')->assertForbidden();
+});

@@ -16,6 +16,8 @@ use Illuminate\Support\Carbon;
  * @property string $status
  * @property string|null $note
  * @property string|null $decision_note
+ * @property string|null $proof_path
+ * @property string|null $proof_name
  * @property Carbon|null $decided_at
  * @property Carbon $created_at
  * @property-read Tenant $tenant

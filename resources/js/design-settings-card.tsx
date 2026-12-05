@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { RotateCcwIcon, SparklesIcon } from 'lucide-react';
+import { RotateCcwIcon, SparklesIcon, Undo2Icon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
@@ -29,6 +29,7 @@ import {
   type DesignKey,
 } from './design-options';
 import { SaveBar } from './save-bar';
+import { ThemeCard } from './theme-card';
 import { ThemeColorPicker } from './theme-color-picker';
 
 type Payload = {
@@ -124,6 +125,16 @@ export function DesignSettingsCard() {
   const set = (key: DesignKey, value: string) => change({ ...form, [key]: value });
   const dirty = DESIGN_KEYS.some((key) => form[key] !== (saved.chosen[key] ?? ''));
   const error = (key: DesignKey) => errors[key]?.[0];
+  // A company has no sign-in pages of its own: the server keeps neither of these, so a theme does without them there.
+  const themeValues = (values: Partial<DesignForm>) =>
+    Object.entries(values).filter(([key]) => !saved.company || !key.startsWith('auth_'));
+
+  // Back to what is saved, e.g. after trying other themes; the buttons beside it go back to the installation's look.
+  const reset = () => {
+    setForm(formOf(saved.chosen));
+    setErrors({});
+    previewDesign(null);
+  };
 
   const save = async () => {
     setSaving(true);
@@ -185,37 +196,15 @@ export function DesignSettingsCard() {
             {t('Satu klik mengisi semua pengaturan di bawah; masing-masing tetap bisa diubah.')}
           </CardDescription>
         </CardHeader>
-        {/* Cards share each row evenly, so a last row never leaves a hole. */}
-        <CardContent className="flex flex-wrap gap-3">
-          {DESIGN_THEMES.map((theme) => {
-            const active = Object.entries(theme.values).every(
-              ([key, value]) => form[key as DesignKey] === value,
-            );
-
-            return (
-              <button
-                key={theme.name}
-                type="button"
-                aria-pressed={active}
-                onClick={() => change({ ...form, ...theme.values } as DesignForm)}
-                className={`flex min-w-40 flex-1 basis-44 flex-col gap-2 rounded-lg border p-3 text-left transition hover:-translate-y-0.5 hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transform-none ${active ? 'border-primary ring-1 ring-primary' : ''}`}
-              >
-                <span aria-hidden className="flex gap-1">
-                  {theme.swatch.map((color) => (
-                    <span
-                      key={color}
-                      className="size-5 rounded-full border"
-                      style={{ backgroundColor: color }}
-                    />
-                  ))}
-                </span>
-                <span className="font-medium">{theme.name}</span>
-                <span className="text-xs text-muted-foreground">
-                  {theme.description}
-                </span>
-              </button>
-            );
-          })}
+        <CardContent className="grid gap-3 @md:grid-cols-2 @4xl:grid-cols-4">
+          {DESIGN_THEMES.map((theme) => (
+            <ThemeCard
+              key={theme.name}
+              theme={theme}
+              active={themeValues(theme.values).every(([key, value]) => form[key as DesignKey] === value)}
+              onPick={() => change({ ...form, ...Object.fromEntries(themeValues(theme.values)) } as DesignForm)}
+            />
+          ))}
         </CardContent>
       </Card>
 
@@ -255,6 +244,10 @@ export function DesignSettingsCard() {
       </div>
 
       <SaveBar dirty={dirty} preview>
+        <Button type="button" variant="outline" disabled={saving || !dirty} onClick={reset}>
+          <Undo2Icon data-icon="inline-start" />
+          <span className="sr-only @md:not-sr-only">{t('Reset')}</span>
+        </Button>
         <Button
           type="button"
           variant="outline"

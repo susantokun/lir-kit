@@ -2,6 +2,7 @@
 
 namespace Lir\Kit\Services;
 
+use Lir\Kit\Contracts\UserDirectory;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
@@ -59,6 +60,20 @@ class TenantInvitations
             app(DesignSettings::class)->mailAccent($company),
         ));
 
+        $this->noticeAccount($invitation, $company);
+
         return $invitation;
+    }
+
+    /**
+     * Someone who already has an account also finds the invitation behind the bell. The link stays in the email only.
+     */
+    private function noticeAccount(TenantInvitation $invitation, Tenant $company): void
+    {
+        $user = app(UserDirectory::class)->query()->where('email', $invitation->email)->first();
+
+        if ($user !== null) {
+            app(Notifier::class)->send($user->getKey(), 'Undangan bergabung', 'Anda diundang ke :company. Buka tautan di email undangan untuk menerimanya.', null, ['company' => $company->name], 'invitation');
+        }
     }
 }

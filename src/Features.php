@@ -35,6 +35,8 @@ final class Features
 
     public const HEALTH = 'health';
 
+    public const NOTIFICATIONS = 'notifications';
+
     /**
      * Name => short description (what the installer shows).
      *
@@ -53,6 +55,7 @@ final class Features
         self::SSO => 'Masuk dengan SSO (OpenID Connect)',
         self::SESSIONS => 'Riwayat login, sesi aktif, dan satu sesi per akun',
         self::HEALTH => 'Kesiapan sistem (halaman Integrasi dan lir-kit:doctor)',
+        self::NOTIFICATIONS => 'Notifikasi di dalam aplikasi (lonceng)',
     ];
 
     /**

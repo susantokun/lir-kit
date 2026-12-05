@@ -52,7 +52,7 @@ class FortifyServiceProvider extends ServiceProvider
     {
         Fortify::loginView(fn (Request $request) => Inertia::render('auth/login', [
             'canRegister' => Features::enabled(Features::registration()),
-            'demo' => $this->demoAccount(),
+            'demo' => $this->demoAccounts(),
         ] + LirKit::loginProps($request)));
         Fortify::registerView(fn () => Inertia::render('auth/register'));
         Fortify::requestPasswordResetLinkView(fn () => Inertia::render('auth/forgot-password'));
@@ -66,17 +66,28 @@ class FortifyServiceProvider extends ServiceProvider
     }
 
     /**
-     * The demo account shown on the sign-in page: only on a local machine, and only while the account exists.
+     * The demo accounts shown on the sign-in page: only on a local machine, and only those that exist. The superadmin
+     * is left out, unless it is the only demo account there is.
      *
-     * @return array{email: string, password: string}|null
+     * @return list<array{email: string, password: string, label: string}>
      */
-    private function demoAccount(): ?array
+    private function demoAccounts(): array
     {
-        if (! app()->isLocal() || ! User::query()->where('email', DemoSeeder::EMAIL)->exists()) {
-            return null;
+        if (! app()->isLocal()) {
+            return [];
         }
 
-        return ['email' => DemoSeeder::EMAIL, 'password' => 'password'];
+        $shown = ['admin@example.com' => 'Admin', 'member@example.com' => 'Member'];
+        $found = User::query()->whereIn('email', array_keys($shown))->pluck('email')->all();
+
+        if ($found === []) {
+            $shown = [DemoSeeder::EMAIL => 'Superadmin'];
+            $found = User::query()->where('email', DemoSeeder::EMAIL)->pluck('email')->all();
+        }
+
+        return collect($shown)->only($found)
+            ->map(fn (string $label, string $email) => ['email' => $email, 'password' => 'password', 'label' => $label])
+            ->values()->all();
     }
 
     /**

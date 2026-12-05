@@ -3,6 +3,9 @@
 namespace Lir\Kit\Services;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Filesystem\Filesystem;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Lir\Kit\Models\SubscriptionRenewal;
@@ -113,9 +116,25 @@ class Subscription
         }
     }
 
-    public function request(Tenant $company, int|string $userId, int $months, ?string $note): SubscriptionRenewal
+    /** Where proofs of payment are kept: a private disk, read only through the kit's own route. */
+    public function proofDisk(): Filesystem
     {
-        return DB::transaction(function () use ($company, $userId, $months, $note) {
+        return Storage::disk($this->proofDiskName());
+    }
+
+    private function proofDiskName(): string
+    {
+        return (string) config('lir-kit.tenants.proof_disk', 'local');
+    }
+
+    public function forgetProofs(Tenant $company): void
+    {
+        $this->proofDisk()->deleteDirectory('renewal-proofs/'.$company->getKey());
+    }
+
+    public function request(Tenant $company, int|string $userId, int $months, ?string $note, ?UploadedFile $proof = null): SubscriptionRenewal
+    {
+        return DB::transaction(function () use ($company, $userId, $months, $note, $proof) {
             // Locked, so two quick clicks cannot make two requests.
             $company = Tenant::query()->lockForUpdate()->findOrFail($company->getKey());
 
@@ -127,7 +146,15 @@ class Subscription
                 $this->fail(__('Masih ada pengajuan yang menunggu keputusan.'));
             }
 
+            $path = $proof?->store('renewal-proofs/'.$company->getKey(), ['disk' => $this->proofDiskName()]);
+
+            if ($path === false) {
+                $this->fail(__('Bukti bayar gagal disimpan. Coba lagi.'));
+            }
+
             return SubscriptionRenewal::query()->create([
+                'proof_path' => $path,
+                'proof_name' => $proof === null ? null : mb_substr($proof->getClientOriginalName(), 0, 255),
                 'tenant_id' => $company->getKey(),
                 'months' => $months,
                 'package' => $company->package,
@@ -136,6 +163,71 @@ class Subscription
                 'requested_by' => (string) $userId,
             ]);
         });
+    }
+
+    /**
+     * The latest requests of one company, newest first.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function history(Tenant $company, int $limit = 10): array
+    {
+        return SubscriptionRenewal::query()->where('tenant_id', $company->getKey())->latest('id')->limit($limit)->get()
+            ->map(fn (SubscriptionRenewal $renewal) => $this->present($renewal))->all();
+    }
+
+    /**
+     * The history page by page, for the table with its search (the notes) and status filter.
+     *
+     * @return array{data: list<array<string, mixed>>, meta: array{total: int, page: int, last_page: int}}
+     */
+    public function historyPage(Tenant $company, ?string $search, ?string $status, int $perPage = 10): array
+    {
+        // "!" escapes the wildcards: named in the query, so every database reads it the same way.
+        $like = $search === null ? null : '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], mb_strtolower($search)).'%';
+
+        $page = SubscriptionRenewal::query()->where('tenant_id', $company->getKey())
+            ->when($status !== null, fn ($query) => $query->where('status', $status))
+            ->when($like !== null, fn ($query) => $query->where(fn ($words) => $words
+                ->whereRaw("lower(note) like ? escape '!'", [$like])->orWhereRaw("lower(decision_note) like ? escape '!'", [$like])))
+            ->latest('id')->paginate($perPage);
+
+        return [
+            'data' => array_map(fn (SubscriptionRenewal $renewal) => $this->present($renewal), $page->items()),
+            'meta' => ['total' => $page->total(), 'page' => $page->currentPage(), 'last_page' => $page->lastPage()],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function present(SubscriptionRenewal $renewal): array
+    {
+        return [
+            'id' => $renewal->ulid,
+            'months' => $renewal->months,
+            'status' => $renewal->status,
+            'note' => $renewal->note,
+            'decision_note' => $renewal->decision_note,
+            'proof' => $renewal->proof_path === null ? null : [
+                'url' => route('lir-kit.subscription.proof', $renewal->ulid, false),
+                'is_image' => ! str_ends_with($renewal->proof_path, '.pdf'),
+            ],
+            'requested_at' => $renewal->created_at->toDateString(),
+            'decided_at' => $renewal->decided_at?->toDateString(),
+        ];
+    }
+
+    /**
+     * Where the end date would move to when that many months are added: counted from whichever is later, today or the
+     * current end date.
+     */
+    public function extendedUntil(Tenant $company, int $months): CarbonImmutable
+    {
+        $current = $company->subscription_expires_at;
+        $base = CarbonImmutable::instance($current !== null && $current->isFuture() ? $current : now());
+
+        return $base->addMonthsNoOverflow($months)->endOfDay();
     }
 
     /**
@@ -152,9 +244,7 @@ class Subscription
 
             if ($approve) {
                 $company = Tenant::query()->lockForUpdate()->findOrFail($renewal->tenant_id);
-                $current = $company->subscription_expires_at;
-                $base = CarbonImmutable::instance($current !== null && $current->isFuture() ? $current : now());
-                $company->update(['subscription_expires_at' => $base->addMonthsNoOverflow($renewal->months)->endOfDay()]);
+                $company->update(['subscription_expires_at' => $this->extendedUntil($company, $renewal->months)]);
             }
 
             $renewal->update([
@@ -180,6 +270,8 @@ class Subscription
             'read_only' => ! $this->isWritable($company),
             'expires_at' => $company->subscription_expires_at?->toDateString(),
             'days_left' => $this->daysLeft($company),
+            // The last day on which the data may still be changed.
+            'grace_ends_at' => $company->subscription_expires_at?->copy()->addDays($this->graceDays())->toDateString(),
         ];
     }
 

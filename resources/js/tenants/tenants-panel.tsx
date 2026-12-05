@@ -1,20 +1,25 @@
 import { router } from '@inertiajs/react';
-import { Building2Icon, CheckIcon, PlusIcon, SearchIcon, Settings2Icon, XIcon } from 'lucide-react';
+import { ArrowRightIcon, Building2Icon, CheckIcon, HourglassIcon, PlusIcon, SearchIcon, Settings2Icon, XIcon } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Textarea } from '@/components/ui/textarea';
+import { cn } from '@/lib/utils';
 import { ApiError, api, notify, t } from '../adapters';
 import { formatDate } from '../dates';
 import { EmptyState } from '../empty-state';
 import { FormDrawer } from '../form-drawer';
 import { ImageZoom } from '../image-zoom';
 import { PageActions } from '../layouts/page-actions';
+import { NoticeDialog } from '../shell/notice-dialog';
 import { TONES } from '../tones';
 import { NewCompanyFields } from './new-company-fields';
+import { RenewalProof } from './renewal-proof';
 import { type Company, type Listing, type Renewal, errorText, levelLabel, termLabel } from './shared';
 
 /**
@@ -30,6 +35,9 @@ export function TenantsPanel({ basePath = '/settings/companies' }: { basePath?: 
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const [busy, setBusy] = useState(false);
   const [search, setSearch] = useState('');
+  const [deciding, setDeciding] = useState<{ renewal: Renewal; approve: boolean } | null>(null);
+  const [reason, setReason] = useState('');
+  const [reasonError, setReasonError] = useState('');
 
   const load = useCallback(async () => {
     try {
@@ -77,13 +85,21 @@ export function TenantsPanel({ basePath = '/settings/companies' }: { basePath?: 
 
     try {
       setPending(
-        (await api<{ data: Renewal[] }>(`/subscription-renewals/${renewal.id}`, { method: 'POST', body: { approve } })).data,
+        (await api<{ data: Renewal[] }>(`/subscription-renewals/${renewal.id}`, { method: 'POST', body: { approve, note: approve ? null : reason.trim() } }))
+          .data,
       );
       notify(approve ? t('Perpanjangan disetujui.') : t('Perpanjangan ditolak.'));
+
+      // The end date in the list, and the subscription strip of the page, follow the decision.
+      if (approve) {
+        await load();
+        router.reload();
+      }
     } catch (e) {
       notify((e as ApiError).message, true);
     } finally {
       setBusy(false);
+      setDeciding(null);
     }
   };
 
@@ -91,6 +107,9 @@ export function TenantsPanel({ basePath = '/settings/companies' }: { basePath?: 
   const found = (listing?.data ?? []).filter((company) =>
     [company.name, company.slug, company.contact_email ?? '', ...(company.owners ?? [])].some((value) => value.toLowerCase().includes(words)),
   );
+
+  // Hidden accounts (a superadmin who owns the company) leave nothing to show.
+  const ownersShown = !!listing?.data.some((company) => company.owners?.length);
 
   const subscription = ({ subscription: plan }: Company) => {
     if (!plan) return '—';
@@ -123,28 +142,127 @@ export function TenantsPanel({ basePath = '/settings/companies' }: { basePath?: 
       )}
 
       {pending.length > 0 && (
-        <Card>
-          <CardContent className="flex flex-col gap-3">
-            <span className="font-medium">{t('Pengajuan perpanjangan')}</span>
-            {pending.map((renewal) => (
-              <div key={renewal.id} className="flex flex-wrap items-center gap-2 text-sm">
-                <span className="min-w-0 flex-1">
-                  {renewal.company} · {termLabel(renewal.months)} · {renewal.requested_at}
-                  {renewal.note && <span className="block text-xs text-muted-foreground">{renewal.note}</span>}
-                </span>
-                <Button size="sm" disabled={busy} onClick={() => void decide(renewal, true)}>
-                  <CheckIcon data-icon="inline-start" />
-                  {t('Setujui')}
-                </Button>
-                <Button size="sm" variant="outline" disabled={busy} onClick={() => void decide(renewal, false)}>
-                  <XIcon data-icon="inline-start" />
-                  {t('Tolak')}
-                </Button>
-              </div>
-            ))}
-          </CardContent>
+        <Card className="gap-0 py-0">
+          <div className="flex items-center gap-3 border-b p-4">
+            <span className={cn('flex size-9 items-center justify-center rounded-lg', TONES.warning)}>
+              <HourglassIcon className="size-4" />
+            </span>
+            <div className="grid flex-1 leading-tight">
+              <span className="flex items-center gap-2 font-medium">
+                {t('Pengajuan perpanjangan')}
+                <Badge variant="secondary">{pending.length}</Badge>
+              </span>
+              <span className="text-xs text-muted-foreground">{t('Menunggu keputusan Anda.')}</span>
+            </div>
+          </div>
+          <Table>
+            <TableHeader className="bg-muted/50">
+              <TableRow>
+                <TableHead className="pl-4">{t('Perusahaan')}</TableHead>
+                <TableHead>{t('Lama')}</TableHead>
+                <TableHead className="hidden md:table-cell">{t('Berlaku sampai')}</TableHead>
+                <TableHead className="hidden lg:table-cell">{t('Catatan')}</TableHead>
+                <TableHead>{t('Bukti bayar')}</TableHead>
+                <TableHead className="w-48">
+                  <span className="sr-only">{t('Aksi')}</span>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {pending.map((renewal) => (
+                <TableRow key={renewal.id}>
+                  <TableCell className="py-3 pl-4">
+                    <div className="grid gap-0.5 leading-tight">
+                      <span className="font-medium">{renewal.company}</span>
+                      <span className="text-xs text-muted-foreground">
+                        {formatDate(renewal.requested_at, 'short')}
+                        {renewal.requester ? ` · ${renewal.requester}` : ''}
+                      </span>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant="outline">{termLabel(renewal.months)}</Badge>
+                  </TableCell>
+                  <TableCell className="hidden md:table-cell">
+                    <span className="flex items-center gap-1.5">
+                      <span className="text-muted-foreground">
+                        {renewal.expires_at ? formatDate(renewal.expires_at, 'short') : '—'}
+                      </span>
+                      <ArrowRightIcon className="size-3.5 text-muted-foreground" />
+                      <span className="font-medium">{renewal.extends_to ? formatDate(renewal.extends_to, 'short') : '—'}</span>
+                    </span>
+                  </TableCell>
+                  <TableCell className="hidden max-w-64 whitespace-normal lg:table-cell">{renewal.note ?? '—'}</TableCell>
+                  <TableCell>{renewal.proof ? <RenewalProof proof={renewal.proof} /> : <span className="text-muted-foreground">—</span>}</TableCell>
+                  <TableCell className="pr-4">
+                    <div className="flex justify-end gap-2">
+                      <Button size="sm" disabled={busy} onClick={() => setDeciding({ renewal, approve: true })}>
+                        <CheckIcon data-icon="inline-start" />
+                        {t('Setujui')}
+                      </Button>
+                      <Button size="sm" variant="outline" disabled={busy} onClick={() => {
+                          setReason('');
+                          setReasonError('');
+                          setDeciding({ renewal, approve: false });
+                        }}>
+                        <XIcon data-icon="inline-start" />
+                        {t('Tolak')}
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         </Card>
       )}
+
+      <NoticeDialog
+        open={deciding !== null}
+        tone={deciding?.approve ? 'info' : 'danger'}
+        title={deciding?.approve ? t('Setujui perpanjangan?') : t('Tolak perpanjangan?')}
+        description={
+          deciding
+            ? deciding.approve
+              ? t('Langganan {nama} diperpanjang {lama}.', { nama: deciding.renewal.company, lama: termLabel(deciding.renewal.months) })
+              : t('Pengajuan {lama} dari {nama} ditolak. Tanggal langganannya tidak berubah.', { nama: deciding.renewal.company, lama: termLabel(deciding.renewal.months) })
+            : undefined
+        }
+        confirmLabel={deciding?.approve ? t('Ya, setujui') : t('Ya, tolak')}
+        busy={busy}
+        onConfirm={() => {
+          if (!deciding) return;
+
+          if (!deciding.approve && !reason.trim()) {
+            setReasonError(t('Tulis alasannya agar pengaju tahu.'));
+
+            return;
+          }
+
+          void decide(deciding.renewal, deciding.approve);
+        }}
+        onCancel={() => setDeciding(null)}
+        dismissible
+      >
+        {deciding && !deciding.approve && (
+          <Field>
+            <FieldLabel htmlFor="reject-reason">{t('Alasan penolakan')}</FieldLabel>
+            <Textarea
+              id="reject-reason"
+              required
+              maxLength={255}
+              rows={3}
+              placeholder={t('mis. bukti transfer tidak terbaca')}
+              value={reason}
+              onChange={(e) => {
+                setReason(e.target.value);
+                setReasonError('');
+              }}
+            />
+            {reasonError && <FieldError>{reasonError}</FieldError>}
+          </Field>
+        )}
+      </NoticeDialog>
 
       {listing === null && <Skeleton className="h-24 w-full" />}
       {listing?.data.length === 0 && (
@@ -159,7 +277,7 @@ export function TenantsPanel({ basePath = '/settings/companies' }: { basePath?: 
               <Input
                 type="search"
                 aria-label={t('Cari perusahaan')}
-                placeholder={t('Cari nama, slug, pemilik, atau email…')}
+                placeholder={ownersShown ? t('Cari nama, slug, pemilik, atau email…') : t('Cari nama, slug, atau email…')}
                 className="pl-9"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -170,7 +288,7 @@ export function TenantsPanel({ basePath = '/settings/companies' }: { basePath?: 
             <TableHeader className="bg-muted/50">
               <TableRow>
                 <TableHead className="pl-4">{t('Perusahaan')}</TableHead>
-                <TableHead className="hidden lg:table-cell">{t('Pemilik')}</TableHead>
+                {ownersShown && <TableHead className="hidden lg:table-cell">{t('Pemilik')}</TableHead>}
                 <TableHead>{t('Anggota')}</TableHead>
                 <TableHead className="hidden md:table-cell">{t('Tingkat Anda')}</TableHead>
                 <TableHead className="hidden xl:table-cell">{t('Langganan')}</TableHead>
@@ -184,7 +302,7 @@ export function TenantsPanel({ basePath = '/settings/companies' }: { basePath?: 
             <TableBody>
               {found.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={8} className="py-8 text-center text-muted-foreground">
+                  <TableCell colSpan={ownersShown ? 8 : 7} className="py-8 text-center text-muted-foreground">
                     {t('Tidak ada perusahaan yang cocok.')}
                   </TableCell>
                 </TableRow>
@@ -214,7 +332,7 @@ export function TenantsPanel({ basePath = '/settings/companies' }: { basePath?: 
                       </div>
                     </div>
                   </TableCell>
-                  <TableCell className="hidden lg:table-cell">{company.owners?.join(', ') || '—'}</TableCell>
+                  {ownersShown && <TableCell className="hidden lg:table-cell">{company.owners?.join(', ') || '—'}</TableCell>}
                   <TableCell className="tabular-nums">{company.members_count}</TableCell>
                   <TableCell className="hidden md:table-cell">{company.level ? levelLabel(company.level) : '—'}</TableCell>
                   <TableCell className="hidden xl:table-cell">{subscription(company)}</TableCell>

@@ -2,6 +2,7 @@
 
 namespace Lir\Kit\Http\Controllers;
 
+use Lir\Kit\Services\Notifier;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -284,6 +285,7 @@ class UsersController extends Controller
             $this->sessions->endAll($user->getKey());
         }
 
+        $this->noticeRoles($request, $user, $before['roles'], $roleIds);
         $this->hooks->audit('ubah_pengguna', $request->user(), $before, ['name' => $data['name'], 'email' => $data['email'], 'status' => $data['status'] ?? null, 'roles' => $roleIds]);
 
         return response()->json(['data' => $this->present(collect([$user->refresh()]))[0]]);
@@ -314,6 +316,8 @@ class UsersController extends Controller
 
             $this->users->delete($user);
         });
+
+        app(Notifier::class)->forgetUser($user->getKey());
 
         $this->hooks->audit('hapus_pengguna', $request->user(), ['email' => $user->getAttribute('email')], null);
 
@@ -350,6 +354,7 @@ class UsersController extends Controller
 
         $this->users->update($user, $this->passwordAttributes($user, $data['password']));
         $this->sessions->endAll($user->getKey());
+        app(Notifier::class)->send($user->getKey(), 'Kata sandi Anda diatur ulang', 'Admin mengganti kata sandi akun Anda. Bila Anda tidak memintanya, segera hubungi admin.', '/settings/security', [], 'security');
         $this->hooks->audit('reset_kata_sandi_pengguna', $request->user(), null, ['email' => $user->getAttribute('email')]);
 
         return response()->json(['ok' => true]);
@@ -430,6 +435,23 @@ class UsersController extends Controller
     }
 
     /**
+     * Tells a person that what they may open has changed.
+     *
+     * @param  array<int, int|string>  $before
+     * @param  array<int, int|string>  $after
+     */
+    private function noticeRoles(Request $request, Model $user, array $before, array $after): void
+    {
+        $same = array_diff($before, $after) === [] && array_diff($after, $before) === [];
+
+        if ($same || (string) $user->getKey() === (string) $request->user()?->getAuthIdentifier()) {
+            return;
+        }
+
+        app(Notifier::class)->send($user->getKey(), 'Peran Anda diubah', 'Hak akses akun Anda berubah. Muat ulang halaman bila menu belum menyesuaikan.', null, [], 'membership');
+    }
+
+    /**
      * Someone whose account is not this company's alone to change: only their roles here can be set.
      */
     private function updateRolesOnly(Request $request, Model $user): JsonResponse
@@ -450,6 +472,7 @@ class UsersController extends Controller
         $this->guardLastSuperadmin($user, $roleIds, false);
         $before = $this->access->rolesOf($user->getKey())->pluck('id')->all();
         $this->access->syncRoles($user->getKey(), $roleIds);
+        $this->noticeRoles($request, $user, $before, $roleIds);
         $this->hooks->audit('ubah_pengguna', $request->user(), ['roles' => $before], ['email' => $user->getAttribute('email'), 'roles' => $roleIds]);
 
         return response()->json(['data' => $this->present(collect([$user]))[0]]);

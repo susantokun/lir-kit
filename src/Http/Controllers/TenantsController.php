@@ -2,6 +2,7 @@
 
 namespace Lir\Kit\Http\Controllers;
 
+use Lir\Kit\Services\Notifier;
 use Closure;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
@@ -174,6 +175,19 @@ class TenantsController extends Controller
         }
 
         $company->update($changes);
+
+        if ($company->wasChanged()) {
+            $notifier = app(Notifier::class);
+            $notifier->send(
+                array_diff($notifier->managers($company), [(string) $request->user()->getAuthIdentifier()]),
+                'Langganan diubah',
+                'Paket, batas user, atau masa berlaku langganan :company berubah.',
+                "/{$company->slug}/settings/subscription",
+                ['company' => $company->name],
+                'subscription',
+            );
+        }
+
         $this->tenancy->actingAs($company->getKey(), fn () => $this->hooks->audit('ubah_langganan_perusahaan', $request->user(), null, ['perusahaan' => $company->name] + $data));
 
         return response()->json($this->detail($request, $company));
@@ -192,6 +206,8 @@ class TenantsController extends Controller
             $this->tenancy->purge($company);
             $company->delete();
         });
+
+        $this->subscription->forgetProofs($company);
 
         $request->attributes->set('lir_platform', true);
         $this->hooks->audit('hapus_perusahaan', $request->user(), ['name' => $company->name], null);
@@ -285,6 +301,11 @@ class TenantsController extends Controller
         }
 
         $this->tenancy->setLevel($company, $key, $data['level']);
+
+        if ($current !== $data['level'] && $key !== (string) $request->user()->getAuthIdentifier()) {
+            app(Notifier::class)->send($key, 'Tingkat Anda diubah', 'Di :company Anda sekarang :level.', null, ['company' => $company->name, 'level' => $data['level']], 'membership');
+        }
+
         $this->tenancy->actingAs($company->getKey(), fn () => $this->hooks->audit('ubah_anggota_perusahaan', $request->user(), ['level' => $current], ['perusahaan' => $company->name, 'level' => $data['level']]));
 
         return response()->json(['data' => $this->memberList($request, $company)]);
@@ -311,6 +332,11 @@ class TenantsController extends Controller
         }
 
         $this->tenancy->remove($company, $key);
+
+        if ($key !== (string) $request->user()->getAuthIdentifier()) {
+            app(Notifier::class)->send($key, 'Dikeluarkan dari perusahaan', 'Anda bukan lagi anggota :company.', null, ['company' => $company->name], 'membership');
+        }
+
         $this->tenancy->actingAs($company->getKey(), fn () => $this->hooks->audit('hapus_anggota_perusahaan', $request->user(), ['perusahaan' => $company->name, 'level' => $current], null));
 
         return response()->json(['ok' => true]);
