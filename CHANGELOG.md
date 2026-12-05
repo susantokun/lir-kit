@@ -3,6 +3,26 @@
 Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis dengan bagian
 **Backend**, **Frontend** (apakah perlu `vendor:publish --tag=lir-kit-js --force`), dan **Upgrade** (langkah khusus).
 
+## [0.29.0] - 2026-12-05: MAIN mewakili aplikasi
+
+### Backend
+- **Admin MAIN kini mengatur pengaturan seluruh aplikasi** yang sebelumnya hanya untuk Superadmin: metode masuk, isi email kode masuk, aturan sesi, SSO, Situs (nama, logo, favicon, deskripsi, termasuk halaman masuk), Desain, dan Email. Syaratnya bekerja di MAIN dan memegang hak layar itu (**Kelola pengaturan**, **Mengatur desain**, **Mengatur email**); Pemilik dan Admin MAIN memegangnya otomatis. Untuk on-premise satu perusahaan cukup pakai MAIN dan ganti namanya.
+- Tetap khusus Superadmin: License, kesiapan sistem, verifikasi integritas log audit, membuat dan menghapus perusahaan.
+- Middleware `lir.platform` mendapat varian `lir.platform:main` (juga meloloskan yang sedang bekerja di MAIN), dan `Tenancy::runsApplication($user)` untuk pemeriksaan yang sama di kode aplikasi. `lir.platform` tanpa parameter tidak berubah.
+- Perubahan dari MAIN oleh selain Superadmin tercatat di log audit MAIN. Perubahan oleh Superadmin tetap di luar log perusahaan mana pun.
+- Dialog peran di MAIN kini menawarkan **Kelola pengaturan** walau menu, log audit, email, dan desain punya hak sendiri, karena di MAIN hak itu membuka metode masuk dan Situs.
+- Server email aplikasi dan uji SSO dari MAIN tidak dibatasi ke alamat publik, sama seperti saat diatur Superadmin. Berikan tingkat Admin MAIN dan hak di atas hanya kepada orang yang dipercaya mengatur seluruh aplikasi.
+
+### Frontend
+- Starter: `APP_IN_MAIN` dihapus; `PLATFORM_PAGES` kini hanya kesiapan sistem dan License, dan `MAIN_PAGES` baru (metode masuk, Situs) tampil hanya di MAIN, di `config/nav.ts`, `layouts/app-layout.tsx`, dan `pages/settings/menu.tsx`. Komponen kit tidak berubah, tidak perlu `vendor:publish --tag=lir-kit-js`.
+
+### Upgrade
+- Server langsung mengizinkan setelah `composer update`. Untuk menampilkan menunya di proyek yang menyalin starter, salin `config/nav.ts`, `layouts/app-layout.tsx`, dan `pages/settings/menu.tsx` dari starter, atau ubah sendiri:
+  - `config/nav.ts`: hapus `APP_IN_MAIN`, kurangi `PLATFORM_PAGES` menjadi `['/settings/system-health', '/settings/license']`, tambahkan `export const MAIN_PAGES = ['/settings/login-method', '/settings/site'];`.
+  - `layouts/app-layout.tsx`: syaratnya menjadi `platform || !(PLATFORM_PAGES.includes(href) || (MAIN_PAGES.includes(href) && current.slug !== 'main'))`.
+  - `pages/settings/menu.tsx`: sembunyikan `main ? PLATFORM_PAGES : [...PLATFORM_PAGES, ...MAIN_PAGES]`.
+- Bila pengaturan seluruh aplikasi harus tetap hanya untuk Superadmin: periksa siapa yang menjadi Pemilik atau Admin di MAIN (keduanya memegang haknya otomatis), dan jangan centang **Kelola pengaturan**, **Mengatur desain**, atau **Mengatur email** pada peran MAIN.
+
 ## [0.28.1] - 2026-12-05: migrasi enkripsi pengaturan dihapus
 
 ### Backend
