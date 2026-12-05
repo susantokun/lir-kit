@@ -1,4 +1,4 @@
-import { Head } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { BrandMark } from '../shell/brand-mark';
@@ -13,7 +13,10 @@ export const enter = (delay: number) => ({ animationDelay: `${delay}ms` });
 export const ENTER =
   'motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-3 motion-safe:duration-700 motion-safe:fill-mode-backwards';
 
-/** What the branded left panel says: a headline, a tagline, up to three selling points, and a closing line. */
+/**
+ * What the branded left panel says: a headline, a tagline, up to three selling points, and a closing line. The
+ * "Deskripsi singkat" of Pengaturan > Situs, once saved, is shown in place of the tagline.
+ */
 export type AuthBrand = {
   name: string;
   logo?: string | null;
@@ -43,6 +46,9 @@ export function AuthSplitLayout({
   const centered = design.auth_layout === 'centered';
   const reversed = design.auth_layout === 'split-right';
   const background = design.auth_background ?? 'dots';
+  // The short description saved in Pengaturan > Situs comes first; the brand's own line stands in until there is one.
+  const { site } = usePage<{ site?: { tagline?: string | null } }>().props;
+  const tagline = site?.tagline || brand.tagline;
 
   if (centered) {
     return (
@@ -59,9 +65,9 @@ export function AuthSplitLayout({
           <div className="relative flex w-full max-w-md flex-col gap-7 rounded-2xl border bg-card p-7 shadow-lg sm:p-9">
             {children}
           </div>
-          {brand.tagline && (
+          {tagline && (
             <p className="relative max-w-md text-center text-sm text-muted-foreground">
-              {brand.tagline}
+              {tagline}
             </p>
           )}
         </main>
@@ -93,9 +99,9 @@ export function AuthSplitLayout({
               <h2 className="text-4xl leading-tight font-semibold">
                 {brand.headline}
               </h2>
-              {brand.tagline && (
+              {tagline && (
                 <p className="text-base text-primary-foreground/75">
-                  {brand.tagline}
+                  {tagline}
                 </p>
               )}
             </div>

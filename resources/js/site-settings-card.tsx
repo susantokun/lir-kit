@@ -263,7 +263,9 @@ export function SiteSettingsCard() {
                 </Field>
                 <Field data-invalid={!!error('tagline')} className="@2xl:col-span-2">
                   <div className="flex items-center justify-between gap-2">
-                    <FieldLabel htmlFor="site-tagline">{t('Deskripsi singkat')}</FieldLabel>
+                    <HelpLabel htmlFor="site-tagline" help={t('Tampil di bawah nama di menu samping dan di halaman masuk.')}>
+                      {t('Deskripsi singkat')}
+                    </HelpLabel>
                     <span className="text-xs text-muted-foreground tabular-nums">
                       {form.tagline.length}/120
                     </span>

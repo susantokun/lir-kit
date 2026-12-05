@@ -588,7 +588,7 @@ Nama, deskripsi, email kontak, logo, dan favicon: `<SiteSettingsCard />` dari `@
 ```php
 'site' => fn () => \Lir\Kit\LirKit::site(),   // name (nama aplikasi bila belum diisi), tagline, contact_email, logo, favicon (URL atau null)
 ```
-Starter memakainya di sidebar dan favicon (`layouts/app-layout.tsx`). Berkas disimpan di disk `lir-kit.disk` (null = disk bawaan) dan disajikan lewat rute kit, jadi disk privat pun aman.
+Starter memakainya di sidebar dan favicon (`layouts/app-layout.tsx`). `AuthSplitLayout` memakai deskripsinya di bawah nama pada halaman masuk; selama kosong, yang tampil `tagline` dari `config/brand.ts`. Berkas disimpan di disk `lir-kit.disk` (null = disk bawaan) dan disajikan lewat rute kit, jadi disk privat pun aman.
 Foto profil adalah urusan aplikasi: halaman Profil starter memakai `ImagePicker` dan memanggil `POST|DELETE /profile/avatar` (simpan berkasnya, bagikan URL-nya sebagai `auth.user.avatar`).
 
 ## 6d. Pakai License
