@@ -3,6 +3,21 @@
 Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis dengan bagian
 **Backend**, **Frontend** (apakah perlu `vendor:publish --tag=lir-kit-js --force`), dan **Upgrade** (langkah khusus).
 
+## [0.20.1] - 2026-12-05
+
+### Backend
+- Saat menambah perusahaan, alamatnya (slug) bisa diisi sendiri; kosong berarti mengikuti nama. `POST /lir-kit/tenants` menerima `slug` (opsional).
+- **Perbaikan:** setelah masuk dari tautan undangan, halaman undangan muncul di kotak melayang di atas halaman login dan terasa macet. Kini dimuat sebagai halaman penuh.
+- Halaman tautan undangan perusahaan dirapikan: logo dan nama aplikasi, logo atau inisial perusahaan, warna utama perusahaan, dan isian yang lebih jelas. Bila view `lir-kit::invitation` pernah Anda timpa, punya Anda tetap dipakai.
+
+### Frontend
+- Isian **Alamat (slug)** di form Tambah perusahaan.
+- Halaman detail Perusahaan jadi dua kolom di layar lebar: nama dan langganan di kiri, anggota dan undangan di kanan.
+- **Perlu** `vendor:publish --tag=lir-kit-js --force` (lalu pulihkan `adapters.ts`).
+
+### Upgrade
+- `composer update susantokun/lir-kit`, lalu terbitkan ulang JS. Bila view di-cache, jalankan `php artisan view:clear`.
+
 ## [0.20.0] - 2026-12-05: identitas per perusahaan
 
 ### Backend
