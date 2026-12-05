@@ -102,7 +102,7 @@ php artisan lir-kit:install --only=otp,audit --starter         # tanpa tanya (un
 | `sso` | masuk dengan SSO (OpenID Connect) | tombolnya tersembunyi sampai diatur (bagian 4a) |
 | `sessions` | sesi aktif, riwayat login, dan satu sesi per akun | riwayat dicatat setelah `migrate`; satu sesi mati sampai dinyalakan (bagian 4b) |
 | `design` | desain aplikasi (warna, huruf, sudut, sidebar, halaman masuk) di Pengaturan > Desain | warna dari `design.color` saat pemasangan tetap berlaku walau bagiannya mati (bagian 6f) |
-| `health` | kesiapan sistem di Pengaturan > Sistem > Integrasi | perintah `lir-kit:doctor` (bagian 6g) |
+| `health` | kesiapan sistem di Pengaturan > Sistem > Kesiapan Sistem | perintah `lir-kit:doctor` (bagian 6g) |
 
 Bagian yang dimatikan **tidak mendaftarkan rute dan perintah artisan** (jawabannya 404, bukan 403). Menunya hilang di starter bila Anda membagikan prop `features`
 (`'features' => fn () => \Lir\Kit\LirKit::features()` di middleware Inertia); tanpa prop itu semua menu tampil. Mode "OTP saja" yang pernah tersimpan diabaikan bila `otp` dimatikan.
@@ -486,7 +486,7 @@ LIR_API=true
 LIR_WEBHOOKS=true
 ```
 
-Layarnya di **Pengaturan > API & Webhook** (starter: `pages/settings/api.tsx`; komponen `ApiTokensCard` dan `WebhooksCard` dari `@/lir-kit/api-panel`). Yang boleh mengaturnya: config `api_ability` (bawaan `null` = `lir-kit.manage`; proyek `--fresh` memakai `lir-kit.api`). Dengan perusahaan dinyalakan, token dan webhook milik perusahaan yang sedang dipakai.
+Layarnya di **Pengaturan > API & Webhook** (starter: `pages/settings/integrations/api.tsx`, alamat `/settings/integrations/api`; komponen `ApiTokensCard` dan `WebhooksCard` dari `@/lir-kit/api-panel`). Yang boleh mengaturnya: config `api_ability` (bawaan `null` = `lir-kit.manage`; proyek `--fresh` memakai `lir-kit.api`). Dengan perusahaan dinyalakan, token dan webhook milik perusahaan yang sedang dipakai.
 
 ### Token API
 
@@ -499,6 +499,8 @@ Rute milik aplikasi dijaga middleware `lir.api`, ditaruh di `routes/api.php` ata
 ```php
 Route::middleware(['lir.api:laporan.lihat', SubstituteBindings::class])->get('api/laporan', LaporanController::class);
 ```
+
+Daftar centang pada token hanya memuat hak yang dipakai API: yang disebut di rute `lir.api:...`, **Mengelola pengguna** untuk alamat `users`, dan yang ada di config `api.abilities` (untuk hak yang Anda periksa sendiri di dalam kode). Di aplikasi tanpa `routes/api.php`, buat berkasnya lalu daftarkan di `bootstrap/app.php`: `withRouting(api: __DIR__.'/../routes/api.php', ...)`; alamatnya berawalan `/api`.
 
 Taruh `SubstituteBindings` sesudah `lir.api` agar model milik perusahaan dicari di perusahaan token. Panggilan memakai header `Authorization: Bearer lir_...`.
 
@@ -665,11 +667,11 @@ Syaratnya prop `site` dibagikan (`LirKit::site()`, lihat 6c) dan halaman memakai
 tetapi periksa sendiri warna yang sangat terang di mode terang.
 ## 6g. Kesiapan sistem
 
-**Pengaturan > Sistem > Integrasi** (`<SystemHealthCard />` dari `@/lir-kit/system-health-card`; starter: `pages/settings/integrations.tsx`) dan `php artisan lir-kit:doctor` memeriksa hal yang sama: `APP_ENV`, mode debug, HTTPS, cookie sesi aman, database dan migrasi, penyimpanan berkas, antrean dan workernya, penjadwal, serta keutuhan log audit. Perintahnya berstatus gagal bila ada pemeriksaan yang gagal, jadi bisa dipakai di skrip deploy.
+**Pengaturan > Sistem > Kesiapan Sistem** (`<SystemHealthCard />` dari `@/lir-kit/system-health-card`; starter: `pages/settings/system-health.tsx`, alamat `/settings/system-health`) dan `php artisan lir-kit:doctor` memeriksa hal yang sama: `APP_ENV`, mode debug, HTTPS, cookie sesi aman, database dan migrasi, penyimpanan berkas, antrean dan workernya, penjadwal, serta keutuhan log audit. Perintahnya berstatus gagal bila ada pemeriksaan yang gagal, jadi bisa dipakai di skrip deploy.
 
 - Yang boleh melihat: config `health_ability` (bawaan `null` = `lir-kit.manage`; setel `'lir-kit.health'` agar hanya Superadmin dan peran yang diberi hak **Melihat kesiapan sistem**).
 - Penjadwal dikenali dari detak yang dijadwalkan kit tiap menit, jadi cron `schedule:run` (atau `schedule:work`) harus berjalan. Worker antrean dikenali dari detaknya sendiri. Keduanya disimpan di cache: pakai driver cache yang dibagi antar proses (bukan `array`).
-- Integrasi milik aplikasi (SAP, penyedia AI, dan lainnya) ditambahkan sebagai kartu sendiri di halaman starter itu.
+- Integrasi milik aplikasi (SAP, OCR, AI, dan lainnya) bukan di halaman ini: tambahkan halamannya di folder **Pengaturan > Integrasi** (`folder.integrasi` pada `config/nav.ts`), satu halaman dan satu hak akses per sambungan. Bila pengaturannya per perusahaan, simpan di tabel milik aplikasi dengan trait `BelongsToTenant` dan kredensialnya ber-cast `encrypted:array`.
 
 ## 7. Sesuaikan tampilan ke aplikasi Anda: `adapters.ts`
 

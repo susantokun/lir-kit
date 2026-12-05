@@ -3,6 +3,20 @@
 Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis dengan bagian
 **Backend**, **Frontend** (apakah perlu `vendor:publish --tag=lir-kit-js --force`), dan **Upgrade** (langkah khusus).
 
+## [0.26.1] - 2026-12-05: daftar hak token dan susunan menu Pengaturan
+
+### Backend
+- Hak yang bisa dicentang pada token API kini hanya yang dipakai API: dari rute `lir.api:...`, alamat `users` bawaan, dan config baru `api.abilities`. Sebelumnya semua hak aplikasi tampil walau tidak membuka apa pun. Token lama tetap bekerja.
+
+### Frontend
+- Starter: menu Pengaturan disusun menurut cakupan. Perusahaan, Langganan, Email, Desain, dan Menu langsung di bawah Pengaturan; folder baru **Integrasi** (API & Webhook, tempat sambungan milik aplikasi); folder **Sistem** hanya berisi urusan seluruh aplikasi (Situs, Kesiapan Sistem, License). Halaman "Integrasi" lama berganti nama menjadi **Kesiapan Sistem**, dan pindah dari `/settings/integrations` ke `/settings/system-health`. API & Webhook pindah dari `/settings/api` ke `/settings/integrations/api`.
+- `SystemHealthCard` dan `CollapsibleCard` menerima `collapsible={false}`; halaman Kesiapan Sistem tidak lagi bisa dilipat. Perlu `vendor:publish --tag=lir-kit-js --force`.
+- Form token menjelaskan bila belum ada hak yang bisa dipilih, dan mengubah token lama tidak lagi terganjal hak yang sudah tidak ditawarkan. Perlu `vendor:publish --tag=lir-kit-js --force` (lalu pulihkan `adapters.ts`).
+
+### Upgrade
+- Susunan menu dan alamat baru hanya untuk yang menyalin dari starter: `config/nav.ts`, `routes/lir-kit-pages.php`, `pages/settings/system-health.tsx`, dan `pages/settings/integrations/api.tsx`; sesudah itu hapus `pages/settings/integrations.tsx` dan `pages/settings/api.tsx` yang lama. Tautan atau bookmark ke alamat lama tidak dialihkan. Bila susunan menu pernah disimpan dari layar Menu dan terlihat janggal sesudahnya, kembalikan ke bawaan.
+- Bila Anda memeriksa hak token di dalam kode (bukan lewat `lir.api:nama.hak`), daftarkan haknya di `api.abilities` pada `config/lir-kit.php`. Config yang sudah diterbitkan: tambahkan `'abilities' => [],` di bagian `api`.
+
 ## [0.26.0] - 2026-12-05: REST API, webhook, perapian migrasi dan bawaan proyek baru
 
 ### Backend
