@@ -39,13 +39,15 @@ Di kode kit, teks sumber ditulis Bahasa Indonesia (`__()` dan `t()`); terjemahan
 ## Syarat
 
 PHP 8.3+, Laravel 12/13, Inertia (React), Tailwind v4 + komponen shadcn/ui (gaya base-nova, Base UI) di `@/components/ui`:
-`alert`, `avatar`, `badge`, `breadcrumb`, `button`, `calendar`, `card`, `collapsible`, `dialog`, `dropdown-menu`, `field`, `input`, `input-group`, `kbd`, `table`, `checkbox`,
+`alert`, `attachment`, `avatar`, `badge`, `breadcrumb`, `button`, `calendar`, `card`, `collapsible`, `dialog`, `dropdown-menu`, `field`, `input`, `input-group`, `kbd`, `table`, `checkbox`,
 `popover`, `radio-group`, `scroll-area`, `separator`, `sheet`, `sidebar`, `skeleton`, `spinner`, `switch`, `textarea`, `tooltip`.
 Tambah yang belum ada dengan `npx shadcn@latest add <nama>` (`sidebar` ikut membawa `@/hooks/use-mobile`). Ikon memakai `lucide-react`.
 Paket **`@base-ui/react`** juga wajib (shadcn tidak selalu memasangnya). **shadcn berbasis Radix tidak didukung**, termasuk bawaan starter kit React Laravel:
 ikuti [panduan penerapan](docs/PENERAPAN.md) bagian A, yang sudah diuji pada starter itu. Untuk starter dengan **teams** (SaaS), ikuti bagian C.
 
 **Isian formulir.** Beri `required` atau `aria-required` pada kontrol di dalam `<Field>`: tanda `*` merah muncul di labelnya (untuk `SearchSelect` dan `DatePicker` pakai prop `required`). Tanggal memakai `DatePicker` / `DateTimePicker` (`@/lir-kit/date-picker`, nilai `yyyy-mm-dd`), dan pratinjau gambar bisa dibungkus `ImageZoom` (`@/lir-kit/image-zoom`) agar bisa diperbesar.
+
+**Notifikasi.** Lonceng di bilah atas (`NotificationBell`, dipasang starter di `headerActions`). Kit sudah mengirim notifikasi untuk undangan, keanggotaan, langganan, keamanan akun, license, dan log audit. Untuk kejadian aplikasi Anda: `LirKit::notify($userId, 'Tagihan baru', 'Tagihan :number menunggu.', '/tagihan', ['number' => 'INV-1'])`. Pengingat harian (`lir-kit:notify`) butuh scheduler (`php artisan schedule:work` atau cron). Matikan dengan `features.notifications`.
 
 ## 0. Proyek baru dari nol
 
@@ -61,7 +63,7 @@ php artisan lir-kit:install --fresh
 
 Hasilnya mengikuti playground: masuk dengan email atau username, kata sandi atau kode email, foto profil, dan huruf Geist. Pendaftaran umum tertutup: halaman masuk meminta menghubungi administrator.
 
-Lalu `composer run dev` dan buka `/login`. Saat `APP_ENV=local` ada akun demo `superadmin@example.com` / `password` (Superadmin) yang tampil di halaman masuk, serta peran awal **Admin** dan **Anggota** beserta akun contoh `admin@`, `member@`, dan `nonaktif@example.com` (kata sandi sama). **Hapus semua akun `@example.com` itu sebelum aplikasi dipakai sungguhan**; `--no-demo` bila tidak mau.
+Lalu `composer run dev` dan buka `/login`. Saat `APP_ENV=local` ada akun demo `superadmin@example.com` / `password` (Superadmin), serta peran awal **Admin** dan **Anggota** beserta akun contoh `admin@`, `member@`, dan `nonaktif@example.com` (kata sandi sama). Halaman masuk hanya menampilkan akun Admin dan Member. **Hapus semua akun `@example.com` itu sebelum aplikasi dipakai sungguhan**; `--no-demo` bila tidak mau.
 Rincian dan batasannya ada di [panduan penerapan](docs/PENERAPAN.md) bagian D. Proyek yang sudah berjalan **jangan** memakai `--fresh`.
 
 ## 1. Pasang
@@ -301,16 +303,16 @@ Daftar perusahaan seorang pengguna diambil dari `user_tenants_resolver` (mis. `f
 
 Aplikasi yang punya `LoginHooks` sendiri tetap memakai aturannya sendiri untuk konfirmasi sesi. Bila tidak ingin kit mencatat apa pun, setel `features.sessions` ke `false`.
 
-## 4c. Username dan nomor telepon (opsional)
+## 4c. Username, nomor telepon, dan ULID
 
-Keduanya mati secara bawaan. Untuk menyalakan masuk dengan username:
+Ketiganya menyala sendiri begitu kolomnya ada di tabel pengguna, tanpa isian `.env`. Untuk mematikan: `LIR_LOGIN_USERNAME=false`, `LIR_USER_PHONE=false`, atau `LIR_USER_ULID=false`. Untuk masuk dengan username:
 
 ```bash
 php artisan lir-kit:install --username     # atau manual:
 php artisan vendor:publish --tag=lir-kit-username && php artisan migrate
 ```
 
-Lalu isi `LIR_LOGIN_USERNAME=true` di `.env`, tambahkan `username` ke `$fillable` model User bila model Anda memakainya, dan dengan Fortify:
+Lalu tambahkan `username` ke `$fillable` model User bila model Anda memakainya, dan dengan Fortify:
 
 ```php
 Fortify::authenticateUsing(fn (Request $request) => \Lir\Kit\LirKit::attemptLogin(
@@ -332,7 +334,7 @@ php artisan lir-kit:usernames
 
 Akun yang dibuat di luar layar itu (halaman daftar atau SSO) belum punya username sampai perintah ini dijalankan lagi.
 
-**Nomor telepon:** `php artisan lir-kit:install --phone` (atau `vendor:publish --tag=lir-kit-phone` lalu `migrate`), kemudian `LIR_USER_PHONE=true`. Fieldnya muncul di layar Pengguna dan ikut bisa dicari.
+**Nomor telepon:** `php artisan lir-kit:install --phone` (atau `vendor:publish --tag=lir-kit-phone` lalu `migrate`). Fieldnya muncul di layar Pengguna dan ikut bisa dicari.
 
 **ULID pengguna:** yang terlihat di browser (juga id peran) diganti ULID, sedangkan database tetap berelasi lewat id angka. Aplikasi dari `--fresh` sudah memakainya. Untuk aplikasi yang sudah berjalan:
 
@@ -340,7 +342,7 @@ Akun yang dibuat di luar layar itu (halaman daftar atau SSO) belum punya usernam
 php artisan vendor:publish --tag=lir-kit-ulid && php artisan migrate
 ```
 
-Lalu isi `LIR_USER_ULID=true` di `.env`, pasang trait `\Lir\Kit\Concerns\HasLirUlid` di model User, dan di middleware Inertia bagikan `'id' => LirKit::userId($user)` sebagai `auth.user.id` (tanpa ini layar Pengguna tidak mengenali akun Anda sendiri).
+Lalu pasang trait `\Lir\Kit\Concerns\HasLirUlid` di model User, dan di middleware Inertia bagikan `'id' => LirKit::userId($user)` sebagai `auth.user.id` (tanpa ini layar Pengguna tidak mengenali akun Anda sendiri).
 Migrasinya menaruh `ulid` setelah `id` dan memindahkan `username` ke belakangnya (urutan kolom hanya di MySQL/MariaDB). Trait itu juga membuat `route()` dan route model binding untuk User memakai ULID, jadi periksa rute Anda sendiri yang masih menerima id angka.
 
 **Di halaman Profil** (starter), keduanya menjadi bagian formulir "Informasi akun" dengan satu tombol Simpan. Untuk halaman profil sendiri:
@@ -361,7 +363,7 @@ Kartu terpisah `<UsernameCard />` tetap tersedia.
 php artisan vendor:publish --tag=lir-kit-profile && php artisan migrate
 ```
 
-Lalu `LIR_USER_PROFILE=true` dan terbitkan ulang JS. Field hanya muncul bila kolomnya ada. Akun yang dinonaktifkan, diblokir, atau masih ditangguhkan ditolak oleh `LirKit::attemptLogin()`, kode email, dan SSO; sesinya diakhiri. `LoginHooks` buatan sendiri tetap memakai aturannya (pakai `\Lir\Kit\Support\AccountStatus::allows($user)`). Foto disimpan di disk `profile.disk` (bawaan `local`, tidak publik).
+Lalu terbitkan ulang JS; profil lengkap menyala sendiri karena kolomnya sudah ada (`LIR_USER_PROFILE=false` mematikannya). Field hanya muncul bila kolomnya ada. Akun yang dinonaktifkan, diblokir, atau masih ditangguhkan ditolak oleh `LirKit::attemptLogin()`, kode email, dan SSO; sesinya diakhiri. `LoginHooks` buatan sendiri tetap memakai aturannya (pakai `\Lir\Kit\Support\AccountStatus::allows($user)`). Foto disimpan di disk `profile.disk` (bawaan `local`, tidak publik).
 
 ## 4d. Sembunyikan Superadmin
 
@@ -551,7 +553,7 @@ LIR_LICENSE_ENFORCE=true                                # tanpa ini license hany
 Dengan `enforce`: tanpa license yang berlaku (belum aktif, habis lewat masa tenggang, dicabut) aplikasi baca-saja untuk rute yang memakai middleware `lir.license-writable`
 (tambahkan ke grup rute Anda; rute License kit dan `lir.otp.*` selalu terbuka, tambah lainnya di `license.exempt_routes`), batas user aktif dari license berlaku di layar Pengguna,
 dan `app(LicenseState::class)->allows('MODUL.fitur')` memeriksa modul. Bagikan `'license' => fn () => \Lir\Kit\LirKit::license()` agar starter menampilkan strip peringatan.
-Jadwalkan `Schedule::command('lir-kit:license-check --jitter=300')->daily();`. Butuh ekstensi PHP `sodium`.
+Cek harian ke portal (`lir-kit:license-check`) **dijadwalkan sendiri oleh kit** begitu alamat portal dan kunci publik terisi; server cukup menjalankan `php artisan schedule:run` tiap menit (cron). Matikan dengan `LIR_LICENSE_AUTO_CHECK=false`. Butuh ekstensi PHP `sodium`.
 
 ## 6e. Bahasa per pengguna
 

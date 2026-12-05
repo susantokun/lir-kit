@@ -3,6 +3,55 @@
 Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis dengan bagian
 **Backend**, **Frontend** (apakah perlu `vendor:publish --tag=lir-kit-js --force`), dan **Upgrade** (langkah khusus).
 
+## [0.25.0] - 2026-12-05: notifikasi, bukti bayar, dan perapian langganan
+
+### Backend
+- `LirKit::subscription()` menambah `grace_ends_at`: hari terakhir data perusahaan masih bisa diubah.
+- **Notifikasi di dalam aplikasi** (bagian baru `notifications`, menyala bawaan). Tabel baru `lir_notifications`; tabel `notifications` milik aplikasi tidak disentuh. Rute `GET /lir-kit/notifications` dan `POST /lir-kit/notifications/read/{notification?}`.
+- Yang diberi tahu: undangan ke akun yang sudah ada, undangan diterima, tingkat diubah atau dikeluarkan dari perusahaan, pengajuan perpanjangan (ke Superadmin), keputusannya (ke pengaju), langganan diubah, hampir habis, masa tenggang, atau berakhir (ke Pemilik dan Admin), kata sandi diatur ulang admin, peran diubah, masuk dari perangkat baru, serta license dan keutuhan log audit (ke Superadmin).
+- Notifikasi milik aplikasi: `LirKit::notify($userId, 'Judul', 'Pesan', '/alamat', $params)`.
+- Perintah `lir-kit:notify` (dijadwalkan sendiri tiap 07:00) mengirim pengingat langganan dan license serta menghapus notifikasi lama. Config baru `notifications.remind_days` dan `notifications.keep_days`.
+- Bukti bayar: migrasi menambah kolom pada tabel pengajuan, berkas disimpan di disk privat (`tenants.proof_disk`, bawaan `local`), dan dibaca lewat `GET /lir-kit/subscription-renewals/{renewal}/proof` oleh Superadmin serta Pemilik dan Admin perusahaan itu.
+- `GET /lir-kit/subscription-renewals` menambah `expires_at`, `extends_to`, dan `requester`.
+- Rute baru `GET /lir-kit/subscription/history` dan `GET /lir-kit/tenants/{tenant}/renewals` (Superadmin): riwayat pengajuan dengan `search`, `status`, dan `page` (10 per halaman).
+- **Username, nomor telepon, dan ULID pengguna menyala secara bawaan**: cukup kolomnya ada di tabel pengguna, tanpa `LIR_LOGIN_USERNAME`, `LIR_USER_PHONE`, atau `LIR_USER_ULID`. Id peran memakai ULID hanya bila id pengguna juga ULID.
+- **Profil pengguna lengkap** juga menyala sendiri, bila kolom `status_reason` dan `suspended_until` ada; `LIR_USER_PROFILE` hanya perlu untuk memaksa menyala atau mati.
+- **Cek license harian dijadwalkan sendiri** (`lir-kit:license-check`) begitu alamat portal dan kunci publik terisi; matikan dengan `LIR_LICENSE_AUTO_CHECK=false` (config baru `license.auto_check`). Server tetap perlu menjalankan `schedule:run`.
+
+### Frontend
+- **Perlu** `npx shadcn@latest add attachment`, lalu `vendor:publish --tag=lir-kit-js --force` (dan pulihkan `adapters.ts`). Tanpa komponen itu build gagal.
+- Lonceng notifikasi: komponen baru `shell/notification-bell.tsx` (`NotificationBell`); starter memasangnya di `headerActions`. Ia berhenti bertanya ke server bila layar ditinggal lebih dari 5 menit.
+- Tampilan gambar yang diperbesar (`ImageZoom`) hampir selayar, dengan judul dan tombol unduh.
+- **Riwayat pengajuan** punya pencarian, filter status, dan pagination.
+- Kartu di halaman Langganan bisa dilipat; **Status** dan **Ajukan perpanjangan** terbuka bawaan.
+- Halaman satu perusahaan: kartu **Langganan** (Superadmin) menampilkan **Riwayat pengajuan** perusahaan itu.
+- Pengaturan **Desain**: warna sendiri bisa dipilih dari kotak warna (komponen baru `color-picker.tsx`), selain diketik. Tanpa dependensi tambahan.
+- **Tema siap pakai** tampil dengan pratinjau mini aplikasi, warna, dan nama huruf (komponen baru `theme-card.tsx`), ditambah tiga tema: **Hutan**, **Manis**, dan **Minimal**.
+- Tema yang dipilih untuk sebuah **perusahaan** tetap bercentang setelah disimpan (sebelumnya hilang karena pengaturan halaman masuk hanya milik aplikasi).
+- Semua tema siap pakai memakai lebar isi **Penuh**.
+- Pengaturan Desain: tombol **Reset** mengembalikan pilihan ke desain yang tersimpan; **Kembalikan semua ke bawaan** tetap seperti sebelumnya.
+- Halaman License: **Cek sekarang** menampilkan notifikasi gagal bila server license tidak bisa dihubungi, atau license ditolak/dicabut (sebelumnya selalu "Pengecekan selesai").
+- Pengalih perusahaan: menunjuk ikon gerigi menyorot seluruh baris beserta nama perusahaannya.
+- Isian lama sendiri dan bukti bayar di halaman Langganan berdampingan dua kolom.
+- Bila pemilik perusahaan adalah akun tersembunyi (Superadmin), Admin tidak lagi melihat kolom **Pemilik** di daftar Perusahaan, penjelasan tingkat Pemilik, maupun sebutan Pemilik di kartu anggotanya.
+- `LicenseBanner` menerima `action` (tombol di ujung peringatan).
+- Mengajukan, menyetujui, dan menolak perpanjangan meminta konfirmasi dulu. Menolak wajib disertai **alasan**, yang tampil di riwayat dan notifikasi pengaju.
+- Komponen baru `file-upload.tsx` (`FileUpload`, memakai **Attachment shadcn**): seret-lepas, pratinjau, ukuran, dan tombol hapus merah dengan konfirmasi.
+- Setelah perpanjangan disetujui, tanggal di daftar Perusahaan dan peringatan langganan langsung ikut berubah (sebelumnya baru berubah setelah halaman dimuat ulang).
+- Pengajuan perpanjangan bisa dilampiri **bukti bayar** (JPG, PNG, WEBP, atau PDF, maksimal 5 MB).
+- Daftar pengajuan menunggu dan **Riwayat pengajuan** menjadi tabel: tanggal, pengaju, lama, tanggal berlaku lama ke baru, catatan, bukti bayar, status, dan tanggal keputusan.
+- Starter: kotak akun demo di halaman masuk menampilkan akun **Admin** dan **Member**, bukan Superadmin. Prop `demo` menerima satu akun (seperti sebelumnya) atau daftar.
+- Starter: peringatan masa tenggang menyebut **tanggal** mulai baca-saja, dan Pemilik atau Admin mendapat tombol **Ajukan perpanjangan**.
+
+### Upgrade
+- `composer update susantokun/lir-kit` (naikkan ke `^0.25`), `php artisan migrate`, lalu terbitkan ulang JS.
+- Proyek yang sudah ada: pasang lonceng di `layouts/app-layout.tsx` Anda (`headerActions={features?.notifications ? <NotificationBell /> : undefined}`), dan pastikan scheduler berjalan agar pengingat terkirim.
+- Proyek dengan daftar `features` di config: tambahkan `'notifications' => true` atau `false` (bila tidak ditulis, menyala).
+- Proyek yang sudah ada: untuk peringatan yang baru, salin bagian peringatan langganan dari starter `layouts/app-layout.tsx` (opsional).
+- **Periksa tabel pengguna Anda**: bila sudah punya kolom `username`, `phone`, atau `ulid` tetapi fiturnya sengaja tidak dipakai, setel `LIR_LOGIN_USERNAME=false`, `LIR_USER_PHONE=false`, atau `LIR_USER_ULID=false`. Config yang pernah Anda terbitkan tetap memakai nilai bawaannya yang lama.
+- Bila migrasi `lir-kit-profile` pernah dijalankan tetapi profil lengkap sengaja dimatikan, setel `LIR_USER_PROFILE=false`.
+- Hapus baris `Schedule::command('lir-kit:license-check ...')` di `routes/console.php` Anda agar cek license tidak berjalan dua kali.
+
 ## [0.24.0] - 2026-12-05: tanda wajib, kalender shadcn, tabel perusahaan
 
 ### Backend

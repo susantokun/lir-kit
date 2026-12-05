@@ -167,7 +167,7 @@ Fortify::authenticateThrough(fn () => array_filter([
 
 Halaman lupa kata sandi, atur ulang, 2FA, dan verifikasi email memakai view bawaan starter Laravel; tidak perlu diubah.
 
-**Hanya bila ingin masuk dengan username** (README 4c): jalankan `php artisan lir-kit:install --username` (pilih lagi bagian yang sama), setel `LIR_LOGIN_USERNAME=true` di `.env`,
+**Hanya bila ingin masuk dengan username** (README 4c): jalankan `php artisan lir-kit:install --username` (pilih lagi bagian yang sama), 
 pastikan `username` boleh diisi di model User, lalu tambahkan di `boot()` yang sama (`Request` adalah `Illuminate\Http\Request`):
 
 ```php
@@ -244,10 +244,10 @@ php artisan lir-kit:grant email@anda.co.id
 - [ ] SSO: daftarkan `{APP_URL}/login/sso/callback` di penyedia, lalu atur di Pengaturan > Metode Masuk atau `LIR_SSO_*` di `.env` (README 4a)
 - [ ] Satu sesi per akun: nyalakan di Pengaturan > Metode Masuk atau `LIR_SINGLE_SESSION=true` (pipeline sudah dipasang di langkah A4; README 4b)
 - [ ] Masuk dengan username: langkah A4 bagian username, lalu `php artisan lir-kit:usernames` untuk akun yang sudah ada (README 4c)
-- [ ] Nomor telepon: `lir-kit:install --phone` dan `LIR_USER_PHONE=true` (README 4c)
+- [ ] Nomor telepon: `lir-kit:install --phone` lalu `migrate` (README 4c)
 - [ ] CC email: bila aplikasi punya email berisi kode atau tautan masuk buatan sendiri, daftarkan di `lir-kit.mail_cc_except` (README 5)
 - [ ] Sembunyikan Superadmin: `LIR_HIDE_SUPERADMIN=true` (README 4d)
-- [ ] License: `LIR_LICENSE_SERVER_URL`, `LIR_LICENSE_PUBLIC_KEY`, `LIR_LICENSE_ENFORCE` di `.env`; jadwal `lir-kit:license-check --jitter=300`
+- [ ] License: `LIR_LICENSE_SERVER_URL`, `LIR_LICENSE_PUBLIC_KEY`, `LIR_LICENSE_ENFORCE` di `.env`; cron `php artisan schedule:run` tiap menit (cek license harian sudah dijadwalkan kit)
 
 ### 11. Verifikasi
 
@@ -529,7 +529,7 @@ php artisan lir-kit:install --fresh
 
 Bawaannya **semua bagian** dipasang. Ubah dengan `--only=...`; warna dengan `--color=`; `--no-demo` bila tidak mau akun demo.
 
-Pengaturannya mengikuti playground: metode masuk "kata sandi atau kode email" (`LIR_LOGIN_MODE=both`), username (`LIR_LOGIN_USERNAME`), nomor telepon (`LIR_USER_PHONE`), kolom `status` dan foto profil, huruf Geist, dan pendaftaran umum tertutup. Nilai itu ditulis ke `.env` dan juga menjadi bawaan di `config/lir-kit.php`, sehingga server yang `.env`-nya belum memuatnya berperilaku sama.
+Pengaturannya mengikuti playground: metode masuk "kata sandi atau kode email" (`LIR_LOGIN_MODE=both`), username, nomor telepon, kolom `status` dan foto profil, huruf Geist, dan pendaftaran umum tertutup. Nilai itu ditulis ke `.env` dan juga menjadi bawaan di `config/lir-kit.php`, sehingga server yang `.env`-nya belum memuatnya berperilaku sama.
 
 Semua kolom tambahan tabel `users` (ULID, username, telepon, status, foto dan profil, serta verifikasi dua langkah) ada di migrasi awalnya, `0001_01_01_000000_create_users_table.php`. Bila aplikasinya sudah terlanjur dimigrasi dan belum punya akun, migrasinya dibatalkan lalu dijalankan ulang. Jangan menjalankan `fortify:install` lagi: ia menerbitkan ulang migrasi dua langkah yang kolomnya sudah ada.
 
@@ -606,7 +606,7 @@ Aturan: hanya ubah `adapters.ts` di folder kit; sisanya dibungkus di berkas Anda
 | SSO: "Akun ini tidak bisa masuk dengan SSO" | Belum terdaftar, domain tidak diizinkan, akun tidak aktif, atau penyedia tidak mengirim email terverifikasi | Alasannya ada di log (`lir-kit: masuk SSO gagal`) |
 | Login kedua gagal dengan pesan berisi data perangkat, tanpa dialog | Halaman masuk belum memakai `SessionConflictDialog` | Tambahkan dialognya, atau matikan satu sesi per akun (README 4b) |
 | Login lagi tidak diminta konfirmasi | Satu sesi per akun mati, atau `EnsureSingleSession` belum ada di pipeline login | README 4b |
-| Masuk dengan username selalu ditolak | `LIR_LOGIN_USERNAME` belum `true`, kolom belum ada, atau `Fortify::authenticateUsing` belum dipasang | README 4c |
+| Masuk dengan username selalu ditolak | `LIR_LOGIN_USERNAME=false`, kolom belum ada, atau `Fortify::authenticateUsing` belum dipasang | README 4c |
 | SSO ditolak penyedia | Redirect URI tidak sama persis, atau Client ID/Secret salah | Salin alamat callback dari layar pengaturan; pastikan `APP_URL` benar |
 | Menu tidak ikut hak akses | `menuPermissions` belum dibagikan | Tambah ke `share()` (langkah A7) |
 | Halaman putih, console: `includes is not a function` | Prop `permissions` milik halaman menimpa daftar izin menu | Bagikan sebagai `menuPermissions`, dan pakai `app-layout.tsx` starter terbaru (bagian C) |
