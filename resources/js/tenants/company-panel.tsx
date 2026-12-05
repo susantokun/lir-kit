@@ -12,9 +12,10 @@ import { CollapsibleCard } from '../collapsible-card';
 import { PageActions } from '../layouts/page-actions';
 import { SearchSelect } from '../search-select';
 import { NoticeDialog } from '../shell/notice-dialog';
-import { CompanyIdentity, type Identity } from './company-identity';
+import type { SharedTenancy } from '../shell/tenant-switcher';
+import { CompanyIdentityFields, type Identity, draftOf, identityChanged, saveIdentity } from './company-identity';
 import { PromoteMember } from './promote-member';
-import { LEVELS, type Company, type Level, type Listing, type SubscriptionStatus, errorText, levelLabel } from './shared';
+import { LEVELS, type Company, type Level, type Listing, type SubscriptionStatus, errorText, levelHint, levelLabel } from './shared';
 
 type Member = { id: string; name: string; email: string; level: Level; is_self: boolean };
 type Invitation = { id: string; email: string; level: Level; expired: boolean };
@@ -45,12 +46,14 @@ export function CompanyPanel({
   basePath?: string;
   usersPath?: string | null;
 }) {
-  const accessOn = usePage<{ features?: Record<string, boolean> }>().props.features?.access !== false;
+  const { features, tenancy } = usePage<{ features?: Record<string, boolean>; tenancy?: SharedTenancy | null }>().props;
+  const accessOn = features?.access !== false;
   const [detail, setDetail] = useState<Detail | null>(null);
   const [missing, setMissing] = useState(false);
   const [name, setName] = useState('');
   const [address, setAddress] = useState('');
   const [active, setActive] = useState(true);
+  const [draft, setDraft] = useState(draftOf);
   const [email, setEmail] = useState('');
   const [level, setLevel] = useState<Level>('member');
   const [plan, setPlan] = useState({ package: '', expires_at: '', max_users: '' });
@@ -63,6 +66,7 @@ export function CompanyPanel({
     setName(next.company.name);
     setAddress(next.company.slug);
     setActive(next.company.is_active);
+    setDraft(draftOf(next.identity));
     setPlan({
       package: next.subscription.package ?? '',
       expires_at: next.subscription.expires_at ?? '',
@@ -153,10 +157,53 @@ export function CompanyPanel({
     }
   };
 
+  /**
+   * One button for both: the identity goes first, so a refused picture or address leaves everything as typed, then
+   * the name, slug and status.
+   */
+  const saveCompany = async () => {
+    const slug = address.replace(/-$/, '');
+    const moved = slug !== company.slug;
+    const body = { name, is_active: active, ...(moved ? { slug } : {}) };
+
+    if (detail.identity && identityChanged(detail.identity, draft)) {
+      setBusy(true);
+      setErrors({});
+
+      try {
+        await saveIdentity(company.id, draft);
+      } catch (e) {
+        const error = e as ApiError;
+        setErrors(error.errors ?? {});
+
+        if (!error.errors) {
+          notify(error.message, true);
+        }
+
+        return;
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    if (!(await send(`/tenants/${company.id}`, 'PUT', body, t('Perusahaan disimpan.')))) {
+      return;
+    }
+
+    // The old address no longer opens anything.
+    if (moved) {
+      router.visit(`${basePath}/${slug}`);
+    } else {
+      router.reload();
+    }
+  };
+
   const removeMember = async (member: Member) => {
     if (await send(`/tenants/${company.id}/members/${member.id}`, 'DELETE', undefined, t('Anggota dikeluarkan.'))) {
       if (member.is_self) {
-        router.visit(basePath);
+        // Whoever runs no other company may no longer open the list.
+        const stillRuns = tenancy?.can_create || tenancy?.items.some((item) => item.id !== company.id && item.level !== 'member');
+        router.visit(stillRuns ? basePath : '/');
       }
     }
   };
@@ -186,53 +233,44 @@ export function CompanyPanel({
         <div className="flex min-w-0 flex-col gap-4">
           <CollapsibleCard
             title={company.name}
-            description={t('Nama, slug URL, dan status.')}
+            description={detail.identity ? t('Nama, slug URL, status, dan identitas.') : t('Nama, slug URL, dan status.')}
           >
             <form
-              className="flex flex-col gap-3"
-              onSubmit={submit(() => {
-                const slug = address.replace(/-$/, '');
-                const moved = slug !== company.slug;
-                const body = { name, is_active: active, ...(moved ? { slug } : {}) };
-
-                void send(`/tenants/${company.id}`, 'PUT', body, t('Perusahaan disimpan.')).then((ok) => {
-                  if (!ok) {
-                    return;
-                  }
-
-                  // The old address no longer opens anything.
-                  if (moved) {
-                    router.visit(`${basePath}/${slug}`);
-                  } else {
-                    router.reload();
-                  }
-                });
-              })}
+              className="@container flex flex-col gap-3"
+              onSubmit={submit(() => void saveCompany())}
             >
-              <Field data-invalid={!!errors.name}>
-                <FieldLabel htmlFor="company-name">{t('Nama perusahaan')}</FieldLabel>
-                <Input id="company-name" value={name} aria-invalid={!!errors.name} onChange={(e) => setName(e.target.value)} />
-                {errors.name && <FieldError>{errors.name[0]}</FieldError>}
-              </Field>
-              <Field data-invalid={!!errors.slug}>
-                <FieldLabel htmlFor="company-slug">{t('Slug URL')}</FieldLabel>
-                <Input
-                  id="company-slug"
-                  value={address}
-                  maxLength={100}
-                  disabled={!company.can_own || company.is_main}
-                  aria-invalid={!!errors.slug}
-                  onChange={(e) => setAddress(e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-/, ''))}
-                />
-                <FieldDescription>
-                  {company.is_main
-                    ? t('Slug perusahaan utama tidak bisa diubah.')
-                    : t('Dipakai di tautan: /{slug}/… Mengubahnya memutus tautan lama.', { slug: address || company.slug })}
-                </FieldDescription>
-                {errors.slug && <FieldError>{errors.slug[0]}</FieldError>}
-              </Field>
+              <div className="grid items-start gap-3 @sm:grid-cols-2">
+                <Field data-invalid={!!errors.name}>
+                  <FieldLabel htmlFor="company-name">{t('Nama perusahaan')}</FieldLabel>
+                  <Input id="company-name" value={name} aria-invalid={!!errors.name} onChange={(e) => setName(e.target.value)} />
+                  {errors.name && <FieldError>{errors.name[0]}</FieldError>}
+                </Field>
+                <Field data-invalid={!!errors.slug}>
+                  <FieldLabel htmlFor="company-slug">{t('Slug URL')}</FieldLabel>
+                  <Input
+                    id="company-slug"
+                    value={address}
+                    maxLength={100}
+                    disabled={!company.can_own || company.is_main}
+                    aria-invalid={!!errors.slug}
+                    onChange={(e) => setAddress(e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-/, ''))}
+                  />
+                  <FieldDescription>
+                    {company.is_main
+                      ? t('Slug perusahaan utama tidak bisa diubah.')
+                      : t('Dipakai di tautan: /{slug}/… Mengubahnya memutus tautan lama.', { slug: address || company.slug })}
+                  </FieldDescription>
+                  {errors.slug && <FieldError>{errors.slug[0]}</FieldError>}
+                </Field>
+              </div>
+              {detail.identity && (
+                <CompanyIdentityFields identity={detail.identity} draft={draft} errors={errors} busy={busy} onChange={setDraft} />
+              )}
               {detail.identity_from_site && (
                 <p className="text-sm text-muted-foreground">{t('Logo dan favicon perusahaan utama mengikuti Pengaturan > Situs.')}</p>
+              )}
+              {!company.is_active && (
+                <p className="text-sm text-muted-foreground">{t('Perusahaan ini nonaktif: tidak bisa dipakai sampai diaktifkan lagi.')}</p>
               )}
               {company.can_own && !company.is_main && (
                 <label className="flex items-center gap-2 text-sm">
@@ -247,8 +285,6 @@ export function CompanyPanel({
               </div>
             </form>
           </CollapsibleCard>
-
-          {detail.identity && <CompanyIdentity<Detail> key={company.id} companyId={company.id} identity={detail.identity} onSaved={show} />}
 
           {detail.can_subscribe && (
             <CollapsibleCard
@@ -309,7 +345,16 @@ export function CompanyPanel({
             title={t('Pemilik & Admin')}
             description={t('{n} anggota di perusahaan ini.', { n: company.members_count })}
           >
-            <div className="flex flex-col gap-4">
+            <div className="@container flex flex-col gap-4">
+              <dl className="grid gap-1.5 rounded-lg border bg-muted/20 p-3 text-sm">
+                {LEVELS.map((l) => (
+                  <div key={l} className="grid gap-x-3 sm:grid-cols-[5rem_1fr]">
+                    <dt className="font-medium">{levelLabel(l)}</dt>
+                    <dd className="text-muted-foreground">{levelHint(l)}</dd>
+                  </div>
+                ))}
+              </dl>
+
               <ul className="flex flex-col gap-3">
                 {detail.members.map((member) => (
                   <li key={member.id} className="flex items-center gap-2">
@@ -388,7 +433,7 @@ export function CompanyPanel({
 
               <p className="-mb-2 border-t pt-3 text-sm text-muted-foreground">{t('Orang bergabung setelah menerima undangan lewat email.')}</p>
 
-              <form className="grid items-end gap-3 sm:grid-cols-[1fr_10rem_auto]" onSubmit={submit(() => void invite())}>
+              <form className="grid items-end gap-3 @md:grid-cols-[1fr_10rem_auto]" onSubmit={submit(() => void invite())}>
                 <Field data-invalid={!!errors.email}>
                   <FieldLabel htmlFor="invite-email">{t('Email yang diundang')}</FieldLabel>
                   <Input id="invite-email" type="email" value={email} aria-invalid={!!errors.email} onChange={(e) => setEmail(e.target.value)} />
@@ -405,7 +450,7 @@ export function CompanyPanel({
                 <Button type="submit" disabled={busy || email.trim() === ''}>
                   {t('Kirim undangan')}
                 </Button>
-                {errors.email && <FieldError className="sm:col-span-3">{errors.email[0]}</FieldError>}
+                {errors.email && <FieldError className="@md:col-span-3">{errors.email[0]}</FieldError>}
               </form>
             </div>
           </CollapsibleCard>

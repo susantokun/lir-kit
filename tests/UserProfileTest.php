@@ -100,3 +100,23 @@ it('stays as before while profiles are off', function () {
         ->assertJsonPath('supports_profile', null)
         ->assertJsonMissingPath('data.0.birthday');
 });
+
+it('lets people write their own profile, but not their status', function () {
+    $this->actingAs($this->other)->getJson('/lir-kit/username')->assertOk()
+        ->assertJsonPath('profile', ['birthday' => null, 'gender' => null, 'biodata' => null]);
+
+    $this->actingAs($this->other)
+        ->putJson('/lir-kit/username', ['birthday' => '1990-05-17', 'gender' => 'male', 'biodata' => 'Halo', 'status' => 'banned', 'status_reason' => 'x'])
+        ->assertOk()
+        ->assertJsonPath('profile.birthday', '1990-05-17')
+        ->assertJsonPath('profile.gender', 'male');
+
+    expect($this->other->refresh()->biodata)->toBe('Halo')
+        ->and($this->other->status_reason)->toBeNull()
+        ->and($this->other->status)->not->toBe('banned');
+
+    $this->actingAs($this->other)->putJson('/lir-kit/username', ['birthday' => now()->addDay()->toDateString()])->assertUnprocessable();
+
+    config(['lir-kit.profile.enabled' => false]);
+    $this->actingAs($this->other)->putJson('/lir-kit/username', ['biodata' => 'Lagi'])->assertNotFound();
+});

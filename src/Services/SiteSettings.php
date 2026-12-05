@@ -16,23 +16,14 @@ use Lir\Kit\Models\Tenant;
  * kit's own route, so they work on a private disk too. Without anything saved the name is the app's name and there are
  * no pictures.
  *
- * With separate companies each one shows its own name (the company's), the logo, line and contact saved on its page,
- * and the application's favicon while it has none. The application's settings (Pengaturan > Situs, also the default
- * company's) stay on the sign-in pages, where the company is not known yet.
+ * The pages always show the application's, whichever company is in use. A company's logo, favicon, line and contact
+ * saved on its page are its own data, read with presentFor().
  */
 class SiteSettings
 {
     public const KINDS = ['logo', 'favicon'];
 
     private const KEY = 'site';
-
-    /**
-     * The company whose identity the pages show; null for the application's.
-     */
-    public function company(): ?Tenant
-    {
-        return app(Tenancy::class)->identityCompany();
-    }
 
     /**
      * What a form that saves these settings may send.
@@ -72,13 +63,13 @@ class SiteSettings
     }
 
     /**
-     * What the pages show: the identity of the company in use, or the application's.
+     * What the pages show: the application's identity.
      *
      * @return array{name: string, tagline: ?string, contact_email: ?string, logo: ?string, favicon: ?string}
      */
     public function present(): array
     {
-        return $this->presentFor($this->company());
+        return $this->presentFor(null);
     }
 
     /**

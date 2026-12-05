@@ -35,7 +35,8 @@ const APP_IN_MAIN = ['/settings/mail', '/settings/design'];
 
 /**
  * With companies on, the pages of a company (and the Akses and Pengaturan pages) get its slug in front. The Langganan
- * page is for whoever runs the company; the pages about the whole application are for the superadmin, as is the Email
+ * page is for whoever runs the company, and Perusahaan for whoever runs any company or may make one; the pages about
+ * the whole application are for the superadmin, as is the Email
  * page of the default company, whose server carries the whole application's email.
  */
 function forCompany(groups: KitNavGroup[], tenancy?: SharedTenancy | null): KitNavGroup[] {
@@ -45,10 +46,14 @@ function forCompany(groups: KitNavGroup[], tenancy?: SharedTenancy | null): KitN
     return groups;
   }
 
-  const runs = current.level === 'owner' || current.level === 'admin';
+  const runsIt = (level: string) => level === 'owner' || level === 'admin';
+  const runs = runsIt(current.level);
+  // An ordinary member has nothing to do on the Perusahaan page.
+  const companies = tenancy?.can_create === true || (tenancy?.items.some((item) => runsIt(item.level)) ?? false);
   const platform = tenancy?.platform !== false;
   const shown = (href: string) =>
     (runs || href !== '/settings/subscription') &&
+    (companies || href !== '/settings/companies') &&
     (platform || !(PLATFORM_PAGES.includes(href) || (APP_IN_MAIN.includes(href) && current.slug === 'main')));
   const address = (href: string) => {
     const owned =

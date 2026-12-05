@@ -35,6 +35,14 @@ export const LEVELS: Level[] = ['owner', 'admin', 'member'];
 
 export const levelLabel = (level: Level) => ({ owner: t('Pemilik'), admin: t('Admin'), member: t('Anggota') })[level];
 
+/** What each level may do with the company; what a person may do in the application follows their roles. */
+export const levelHint = (level: Level) =>
+  ({
+    owner: t('Semua hak Admin, ditambah menetapkan Pemilik, mengganti slug URL, dan menonaktifkan perusahaan.'),
+    admin: t('Mengurus data perusahaan, pengguna, dan undangan. Tidak bisa mengubah Pemilik.'),
+    member: t('Hanya memakai aplikasi di perusahaan ini; menu yang bisa dibuka mengikuti perannya.'),
+  })[level];
+
 export const errorText = (e: unknown) => {
   const error = e as ApiError;
 

@@ -60,8 +60,9 @@ export function ProfileCard({
     });
 
   return (
-    <Card>
-      <CardContent className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
+    // As tall as what it holds: beside a long form it would otherwise be mostly empty space.
+    <Card className="h-fit">
+      <CardContent className="flex flex-col items-center gap-3 text-center">
         {avatarUrl ? (
           <ImagePicker
             stacked

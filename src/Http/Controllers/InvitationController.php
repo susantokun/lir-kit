@@ -63,7 +63,7 @@ class InvitationController extends Controller
             'background' => $look['auth_background'] ?? 'dots',
             'appLogo' => $site->pictureUrl('logo'),
             'companyLogo' => $company === null || $company->isMain() ? null : $site->pictureUrl('logo', $company),
-            'favicon' => ($company === null || $company->isMain() ? null : $site->pictureUrl('favicon', $company)) ?? $site->pictureUrl('favicon'),
+            'favicon' => $site->pictureUrl('favicon'),
             'accent' => $accent,
             'accentText' => ThemeColor::textOn($accent),
         ]);

@@ -215,5 +215,7 @@
     "Sebagai": "As",
     "Berlaku sampai": "Valid until",
     "Butuh bantuan?": "Need help?",
-    "Slug perusahaan utama tidak bisa diubah.": "The default company's slug cannot be changed."
+    "Slug perusahaan utama tidak bisa diubah.": "The default company's slug cannot be changed.",
+    "Perusahaan ini sedang dinonaktifkan.": "This company is switched off.",
+    "Hanya Pemilik atau Admin perusahaan yang bisa membuka halaman ini.": "Only an owner or admin of the company may open this page."
 }

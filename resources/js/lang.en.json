@@ -766,10 +766,6 @@
     "Server SMTP dan alamat pengirim milik {company}, untuk email yang dikirim dari halamannya. Kode masuk dan undangan tetap lewat server aplikasi. Bila dimatikan, server aplikasi yang dipakai.": "The SMTP server and sender address of {company}, for email sent from its pages. Sign-in codes and invitations still go through the application's server. Switched off, the application's server is used.",
     "Slug URL": "URL slug",
     "Dipakai di tautan: /{slug}/… Kosongkan untuk mengikuti nama.": "Used in links: /{slug}/… Leave empty to follow the name.",
-    "Identitas": "Identity",
-    "Identitas disimpan.": "Identity saved.",
-    "Tampil di halaman perusahaan ini. Tanpa favicon, dipakai favicon aplikasi.": "Shown on this company's pages. Without a favicon the application's is used.",
-    "Simpan identitas": "Save identity",
     "Slug perusahaan utama tidak bisa diubah.": "The default company's slug cannot be changed.",
     "Dipakai di tautan: /{slug}/… Mengubahnya memutus tautan lama.": "Used in links: /{slug}/… Changing it breaks old links.",
     "Logo dan favicon perusahaan utama mengikuti Pengaturan > Situs.": "The default company's logo and favicon follow Settings > Site.",
@@ -782,5 +778,13 @@
     "Jadikan Pemilik atau Admin": "Make someone an owner or admin",
     "Cari nama atau email anggota…": "Search a member by name or email…",
     "Tidak ada anggota biasa yang cocok.": "No ordinary member matches.",
-    "Jadikan {level}": "Make {level}"
+    "Jadikan {level}": "Make {level}",
+    "Data diri": "Personal details",
+    "Tidak wajib diisi.": "Optional.",
+    "Perusahaan ini nonaktif: tidak bisa dipakai sampai diaktifkan lagi.": "This company is switched off: it cannot be used until it is switched on again.",
+    "Nama, slug URL, status, dan identitas.": "Name, URL slug, status and identity.",
+    "Semua hak Admin, ditambah menetapkan Pemilik, mengganti slug URL, dan menonaktifkan perusahaan.": "Everything an Admin may do, plus naming Owners, changing the URL slug and switching the company off.",
+    "Mengurus data perusahaan, pengguna, dan undangan. Tidak bisa mengubah Pemilik.": "Looks after the company details, users and invitations. Cannot change Owners.",
+    "Hanya memakai aplikasi di perusahaan ini; menu yang bisa dibuka mengikuti perannya.": "Only uses the application in this company; which menus open follows their roles.",
+    "Data milik perusahaan ini. Logo dan nama aplikasi tetap mengikuti Pengaturan > Situs.": "This company's own details. The application's logo and name still follow Settings > Site."
 }

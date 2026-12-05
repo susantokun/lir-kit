@@ -158,6 +158,7 @@ return [
     /*
     | Profil lengkap di layar Pengguna: foto, tanggal lahir, jenis kelamin, biodata, kata sandi, status
     | (aktif, dinonaktifkan, ditangguhkan sampai tanggal tertentu, dilarang) beserta alasannya. Mati secara bawaan.
+    | Tanggal lahir, jenis kelamin, dan biodata juga bisa diisi sendiri di halaman Profil.
     | Tiap isian muncul bila kolomnya ada:
     |   php artisan vendor:publish --tag=lir-kit-profile && php artisan migrate
     |   avatar_column : kolom foto (`avatar_path` juga dikenali)    disk : disk tempat foto disimpan

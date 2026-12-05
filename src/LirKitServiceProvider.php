@@ -29,6 +29,7 @@ use Lir\Kit\Console\InstallCommand;
 use Lir\Kit\Console\LicenseCheckCommand;
 use Lir\Kit\Console\VerifyAuditCommand;
 use Lir\Kit\Http\Middleware\ApplyLocale;
+use Lir\Kit\Http\Middleware\EnsureCompanyManager;
 use Lir\Kit\Http\Middleware\EnsureLicenseWritable;
 use Lir\Kit\Support\Licensing\LicenseState;
 use Lir\Kit\Contracts\LoginHooks;
@@ -73,6 +74,7 @@ class LirKitServiceProvider extends ServiceProvider
         $this->app['router']->aliasMiddleware('lir.locale', ApplyLocale::class);
         $this->app['router']->aliasMiddleware('lir.single-session', EnsureSingleSession::class);
         $this->app['router']->aliasMiddleware('lir.tenant', EnsureTenant::class);
+        $this->app['router']->aliasMiddleware('lir.company-manager', EnsureCompanyManager::class);
         $this->app['router']->aliasMiddleware('lir.platform', EnsurePlatform::class);
         $this->app['router']->aliasMiddleware('lir.company-writable', EnsureCompanyWritable::class);
 

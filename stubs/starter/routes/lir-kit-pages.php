@@ -51,7 +51,12 @@ if (! Tenancy::enabled()) {
 
 Route::middleware(['auth', 'lir.tenant'])->prefix('{company}')->group(function () use ($routes) {
     foreach ($routes as $uri => $component) {
-        Route::inertia($uri, $component);
+        $route = Route::inertia($uri, $component);
+
+        // Anggota biasa tidak punya urusan di halaman Perusahaan.
+        if (str_starts_with($uri, 'settings/companies')) {
+            $route->middleware('lir.company-manager');
+        }
     }
 });
 

@@ -16,6 +16,7 @@ use Lir\Kit\Notifications\TenantInvitationNotification;
 use Lir\Kit\Services\Access;
 use Lir\Kit\Services\DesignSettings;
 use Lir\Kit\Services\MailSettings;
+use Lir\Kit\Services\SiteSettings;
 use Lir\Kit\Services\Tenancy;
 use Lir\Kit\Tests\TestCase;
 use Lir\Kit\Tests\TestUser;
@@ -118,7 +119,7 @@ it('keeps what every company shares for the superadmin', function (string $metho
     ['POST', '/lir-kit/audit-log/verify'],
 ]);
 
-it('keeps a name, pictures and colour of its own for each company', function () {
+it('keeps the identity of the application on the pages, and a colour of its own for each company', function () {
     Storage::fake('local');
     config(['lir-kit.disk' => 'local']);
 
@@ -126,13 +127,13 @@ it('keeps a name, pictures and colour of its own for each company', function () 
     inside($this, $this->root, $this->main)->post('/lir-kit/site', ['name' => 'Aplikasiku', 'favicon' => UploadedFile::fake()->image('f.png')], ['Accept' => 'application/json'])->assertOk();
     inside($this, $this->root, $this->main)->putJson('/lir-kit/design', ['color' => '#111111', 'auth_layout' => 'centered'])->assertOk();
 
-    // Until it saves something: its own name, no logo, and the application's colour.
+    // Until it saves something: no pictures, and the application's colour.
     $identity = "/lir-kit/tenants/{$this->alpha->ulid}";
     inside($this, $this->boss, $this->alpha)->getJson($identity)->assertOk()
         ->assertJsonPath('identity.logo', null)->assertJsonPath('identity.favicon', null);
-    // The pages of the company borrow the application's favicon.
+    // The pages of the company show the application's name and pictures.
     $shared = fn () => app(Tenancy::class)->actingAs($this->alpha->id, fn () => LirKit::site());
-    expect($shared()['name'])->toBe('Alpha')->and($shared()['favicon'])->toStartWith('/lir-kit/site/favicon');
+    expect($shared()['name'])->toBe('Aplikasiku')->and($shared()['favicon'])->toStartWith('/lir-kit/site/favicon')->not->toContain('company=');
     inside($this, $this->boss, $this->alpha)->getJson('/lir-kit/design')->assertOk()->assertJsonPath('design.color', '#111111');
 
     $logo = inside($this, $this->boss, $this->alpha)->post("{$identity}/identity", ['tagline' => 'Cabang pertama', 'logo' => UploadedFile::fake()->image('b.png')], ['Accept' => 'application/json'])
@@ -140,7 +141,11 @@ it('keeps a name, pictures and colour of its own for each company', function () 
     inside($this, $this->boss, $this->alpha)->putJson('/lir-kit/design', ['color' => '#222222', 'auth_layout' => 'split'])->assertOk()
         ->assertJsonPath('design.color', '#222222')->assertJsonPath('design.auth_layout', 'centered');
 
-    expect($logo)->toContain('company='.$this->alpha->ulid)->and($shared()['logo'])->toBe($logo);
+    // Saved as the company's own data, without replacing what the pages show.
+    expect($logo)->toContain('company='.$this->alpha->ulid)
+        ->and($shared()['logo'])->not->toBe($logo)->not->toContain('company=')
+        ->and($shared()['tagline'])->toBeNull()
+        ->and(app(SiteSettings::class)->presentFor($this->alpha))->toMatchArray(['name' => 'Alpha', 'tagline' => 'Cabang pertama', 'logo' => $logo]);
     $this->get($logo)->assertOk();
 
     inside($this, $this->rival, $this->beta)->getJson("/lir-kit/tenants/{$this->beta->ulid}")->assertJsonPath('identity.logo', null);

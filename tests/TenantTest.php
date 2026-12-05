@@ -358,3 +358,32 @@ it('shows only the owners and admins on the page of a company, and finds the res
     $this->actingAs($this->owner)->getJson("{$url}/members?search=%25%25")->assertOk()->assertJsonCount(0, 'data');
     $this->actingAs($this->owner)->getJson("{$url}/members?search=a")->assertUnprocessable();
 });
+
+it('leaves a way back to a company that was switched off', function () {
+    Illuminate\Support\Facades\Route::middleware(['web', 'auth', 'lir.tenant'])->get('{company}/halaman/{slug}', fn () => 'ok');
+    app(Access::class)->syncRoles($this->platform->id, [app(Access::class)->superadminRole()->id]);
+    $this->alpha->update(['is_active' => false]);
+
+    // The superadmin is sent to the same page from another company, where it can be switched on again.
+    $to = $this->actingAs($this->platform)->get('alpha/halaman/alpha?tab=1')->assertRedirect()->headers->get('Location');
+    expect($to)->toEndWith('/halaman/alpha?tab=1')->not->toContain('/alpha/halaman');
+
+    $this->actingAs($this->member)->get('alpha/halaman/alpha')->assertForbidden()->assertSee(__('Perusahaan ini sedang dinonaktifkan.'));
+    $this->actingAs($this->stranger)->get('alpha/halaman/alpha')->assertForbidden()->assertDontSee(__('Perusahaan ini sedang dinonaktifkan.'));
+});
+
+it('keeps the company pages from ordinary members, also when the address is typed', function () {
+    Illuminate\Support\Facades\Route::middleware(['web', 'auth', 'lir.company-manager'])->group(function () {
+        Illuminate\Support\Facades\Route::get('daftar', fn () => 'ok');
+        Illuminate\Support\Facades\Route::get('daftar/{slug}', fn () => 'ok');
+    });
+
+    $this->actingAs($this->member)->get('daftar')->assertForbidden();
+    $this->actingAs($this->member)->get('daftar/alpha')->assertForbidden();
+    $this->actingAs($this->admin)->get('daftar')->assertOk();
+    $this->actingAs($this->admin)->get('daftar/alpha')->assertOk();
+    $this->actingAs($this->admin)->get('daftar/beta')->assertForbidden();
+
+    app(Access::class)->syncRoles($this->platform->id, [app(Access::class)->superadminRole()->id]);
+    $this->actingAs($this->platform)->get('daftar/beta')->assertOk();
+});
