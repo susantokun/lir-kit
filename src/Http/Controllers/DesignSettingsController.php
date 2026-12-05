@@ -45,15 +45,15 @@ class DesignSettingsController extends Controller
     }
 
     /**
-     * A company's admins change their own look; the application's is not for them.
+     * A company's admins change their own look. The default company's look is the application's: whoever holds the
+     * ability there changes it, and their change stays in that company's audit log. The superadmin's change of the
+     * application's look belongs to no company's log.
      */
     private function authorizeManage(Request $request): void
     {
         Gate::authorize(Access::designAbility());
 
-        if ($this->design->company() === null) {
-            abort_unless(app(Tenancy::class)->runsPlatform($request->user()), 403);
-            // The audit log records no company for a change that concerns them all.
+        if ($this->design->company() === null && app(Tenancy::class)->runsPlatform($request->user())) {
             $request->attributes->set('lir_platform', true);
         }
     }

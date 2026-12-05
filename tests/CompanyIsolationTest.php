@@ -179,16 +179,46 @@ it('lets an owner move a company to another address, but not the main one', func
         ->assertJsonValidationErrors('slug');
 });
 
-it('does not let anyone but the superadmin change the identity of the application', function (string $method, string $path) {
+it('lets an admin of the default company run the application\'s sign-in and identity', function (string $method, string $path) {
+    app(Tenancy::class)->add($this->main, $this->boss->id, 'admin');
+
+    inside($this, $this->boss, $this->main)->json($method, $path)->assertSuccessful();
+})->with([
+    ['GET', '/lir-kit/site'],
+    ['GET', '/lir-kit/login-method'],
+    ['GET', '/lir-kit/login-code-email'],
+    ['GET', '/lir-kit/sso'],
+    ['GET', '/lir-kit/session-policy'],
+]);
+
+it('keeps the license, the readiness checks and the audit log check for the superadmin, also in the default company', function (string $method, string $path) {
     app(Tenancy::class)->add($this->main, $this->boss->id, 'admin');
 
     inside($this, $this->boss, $this->main)->json($method, $path)->assertForbidden();
 })->with([
-    ['GET', '/lir-kit/site'],
-    ['POST', '/lir-kit/site'],
-    ['GET', '/lir-kit/design'],
-    ['PUT', '/lir-kit/design'],
+    ['GET', '/lir-kit/license'],
+    ['GET', '/lir-kit/health'],
+    ['POST', '/lir-kit/audit-log/verify'],
 ]);
+
+it('keeps the default company\'s change of the site in its own audit log', function () {
+    app(Tenancy::class)->add($this->main, $this->boss->id, 'admin');
+
+    inside($this, $this->boss, $this->main)->postJson('/lir-kit/site', ['name' => 'PT Pelanggan'])->assertOk();
+
+    inside($this, $this->root, $this->main)->getJson('/lir-kit/site')->assertJsonPath('name', 'PT Pelanggan');
+    expect(inside($this, $this->boss, $this->main)->getJson('/lir-kit/audit-log')->json('meta.total'))->toBeGreaterThan(0);
+});
+
+it('lets an admin of the default company change the look of the application', function () {
+    app(Tenancy::class)->add($this->main, $this->boss->id, 'admin');
+
+    inside($this, $this->boss, $this->main)->putJson('/lir-kit/design', ['color' => '#111111'])->assertOk()->assertJsonPath('company', null);
+
+    // A company without a look of its own follows it, and the change stays in the default company's log.
+    inside($this, $this->rival, $this->beta)->getJson('/lir-kit/design')->assertJsonPath('design.color', '#111111');
+    expect(json_encode(inside($this, $this->boss, $this->main)->getJson('/lir-kit/audit-log')->assertOk()->json('data')))->toContain('ubah_desain');
+});
 
 it('leaves the identity of a company to its owners and admins', function () {
     inside($this, $this->staff, $this->alpha)->postJson("/lir-kit/tenants/{$this->alpha->ulid}/identity", ['tagline' => 'X'])->assertForbidden();
@@ -395,11 +425,14 @@ it('uses a company\'s mail server on its own pages only', function () {
         ->and(inside($this, $this->boss, $this->alpha)->get('alpha/halaman')->getContent())->toBe('halo@alpha.test');
 });
 
-it('keeps the application\'s mail settings from a company admin of the default company', function () {
+it('lets an admin of the default company set up the application\'s sender email', function () {
     app(Tenancy::class)->add($this->main, $this->boss->id, 'admin');
 
-    inside($this, $this->boss, $this->main)->getJson('/lir-kit/mail-settings')->assertForbidden();
-    inside($this, $this->root, $this->main)->getJson('/lir-kit/mail-settings')->assertOk();
+    inside($this, $this->boss, $this->main)
+        ->putJson('/lir-kit/mail-settings', ['enabled' => true, 'host' => 'smtp.contoh.co.id', 'port' => 587, 'encryption' => 'tls', 'from_address' => 'aplikasi@contoh.co.id', 'from_name' => 'Aplikasi'])
+        ->assertOk()->assertJsonPath('company', null);
+
+    expect(inside($this, $this->root, $this->main)->getJson('/lir-kit/mail-settings')->json('host'))->toBe('smtp.contoh.co.id');
 });
 
 it('never copies an invitation link to the CC addresses', function () {

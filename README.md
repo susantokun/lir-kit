@@ -407,14 +407,15 @@ Superadmin mengelola semua perusahaan.
 
 **Semuanya per perusahaan.** Dengan perusahaan menyala (`tenants.isolate`, bawaan `true`):
 
-| Per perusahaan | Satu untuk seluruh aplikasi (hanya Superadmin) |
-|---|---|
-| daftar Pengguna, Peran dan hak akses | Metode masuk, isi email kode masuk, aturan sesi, SSO |
-| susunan Menu | Situs: identitas aplikasi, termasuk halaman masuk |
-| server dan alamat pengirim email | License, kesiapan sistem, verifikasi integritas log audit |
-| identitas (halaman detail Perusahaan) dan Desain | Desain aplikasi (diatur dari perusahaan MAIN) dan halaman masuk |
-| Log audit (hanya kejadian di perusahaan itu) | server email aplikasi (diatur dari perusahaan MAIN) |
+| Per perusahaan | Seluruh aplikasi, diatur dari MAIN | Hanya Superadmin |
+|---|---|---|
+| daftar Pengguna, Peran dan hak akses | Metode masuk, isi email kode masuk, aturan sesi, SSO | License |
+| susunan Menu | Situs: identitas aplikasi, termasuk halaman masuk | kesiapan sistem |
+| server dan alamat pengirim email | Desain aplikasi dan halaman masuk | verifikasi integritas log audit |
+| identitas (halaman detail Perusahaan) dan Desain | server email aplikasi | membuat dan menghapus perusahaan |
+| Log audit (hanya kejadian di perusahaan itu) | | |
 
+- **MAIN mewakili aplikasi.** Kolom tengah diatur Superadmin dan, di MAIN, pemegang haknya: **Kelola pengaturan** untuk metode masuk, SSO, aturan sesi, dan Situs; **Mengatur desain** / **Mengatur email** untuk desain dan email. Pemilik dan Admin MAIN memegang semuanya. Untuk pemasangan on-premise satu perusahaan, cukup pakai MAIN dan ganti namanya. Perubahan oleh selain Superadmin tercatat di log audit MAIN.
 - **Wajib `LIR_REGISTER_GATE=true`** (aplikasi `--fresh` sudah begitu). Tanpa itu peran perusahaan dan tingkat Pemilik/Admin tidak membuka ability apa pun.
 - Pemilik dan Admin perusahaan otomatis memegang ability pengaturan, pengguna, peran, menu, email, desain, dan log audit **di perusahaannya**, apa pun centang perannya. Anggota hanya mendapat yang diberikan perannya.
 - Perusahaan baru mendapat salinan peran yang dibuat di luar perusahaan (mis. dari seeder); bila tidak ada, peran **Admin** dan **Anggota** tanpa hak akses. Peran Superadmin tetap satu, dan hanya Superadmin yang bisa memberikannya.
@@ -424,7 +425,7 @@ Superadmin mengelola semua perusahaan.
 - Server email perusahaan (selain MAIN) dipakai untuk email aplikasi yang dikirim saat membuka halaman `/{perusahaan}/...`. Kode masuk, undangan, dan email dari antrean tetap lewat server aplikasi. Alamatnya harus publik, port 25, 465, 587, atau 2525.
 - Perusahaan utama MAIN mewarisi peran dan menu yang sudah ada sebelumnya, dan akun yang belum punya perusahaan dimasukkan ke sana.
 - Dari terminal: `php artisan lir-kit:grant email peran --company=slug` (tanpa `--company` memakai MAIN). Peran `superadmin` tidak memakai perusahaan.
-- **Ability milik aplikasi Anda.** Admin perusahaan memegang `lir-kit.manage` di perusahaannya, jadi jangan pakai ability itu untuk halaman yang menyangkut seluruh aplikasi. Jaga halaman seperti itu dengan middleware `lir.platform`, atau `app(\Lir\Kit\Services\Tenancy::class)->runsPlatform($user)`.
+- **Ability milik aplikasi Anda.** Admin perusahaan memegang `lir-kit.manage` di perusahaannya, jadi jangan pakai ability itu untuk halaman yang menyangkut seluruh aplikasi. Jaga halaman seperti itu dengan middleware `lir.platform` (hanya Superadmin) atau `lir.platform:main` (juga yang bekerja di MAIN), atau `app(\Lir\Kit\Services\Tenancy::class)->runsPlatform($user)` / `runsApplication($user)`.
 - Rute `/lir-kit/...` memakai perusahaan yang terakhir dibuka di sesi itu. Dua tab dengan perusahaan berbeda: muat ulang tab sebelum menyimpan.
 - `LIR_TENANTS_ISOLATE=false` mengembalikan satu daftar pengguna, peran, dan pengaturan untuk semua perusahaan. Aplikasi dengan `tenant_resolver` sendiri tidak berubah.
 

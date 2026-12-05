@@ -80,6 +80,19 @@ class Tenancy
     }
 
     /**
+     * Whether this person may change the application's sign-in, SSO, session rules and site: the superadmin, and
+     * whoever works in the default company, which stands for the application (each screen still asks its ability).
+     */
+    public function runsApplication(?Authenticatable $user): bool
+    {
+        if ($this->runsPlatform($user)) {
+            return true;
+        }
+
+        return $user !== null && $this->current($user)?->isMain() === true;
+    }
+
+    /**
      * Only a superadmin opens and removes companies. Without the kit's roles, whoever manages all stands in.
      */
     public function isSuperadmin(?Authenticatable $user): bool

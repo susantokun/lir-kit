@@ -4,7 +4,7 @@ import { t } from '@/lir-kit/adapters';
 import type { KitNavGroup } from '@/lir-kit/menu';
 import { MenuEditor } from '@/lir-kit/menu-editor';
 import type { SharedTenancy } from '@/lir-kit/shell/tenant-switcher';
-import { APP_IN_MAIN, buildNav, PLATFORM_PAGES } from '@/config/nav';
+import { buildNav, MAIN_PAGES, PLATFORM_PAGES } from '@/config/nav';
 import SettingsPage from '@/layouts/settings-page';
 
 /** The built-in menu without the pages this person can never open, so only the superadmin arranges those. */
@@ -14,7 +14,7 @@ function arrangeable(groups: KitNavGroup[], tenancy?: SharedTenancy | null): Kit
   }
 
   const main = tenancy.items.find((item) => item.id === tenancy.current)?.slug === 'main';
-  const hidden = main ? [...PLATFORM_PAGES, ...APP_IN_MAIN] : PLATFORM_PAGES;
+  const hidden = main ? PLATFORM_PAGES : [...PLATFORM_PAGES, ...MAIN_PAGES];
 
   const walk = <T extends { href: string; children?: T[] }>(entries: T[]): T[] =>
     entries.flatMap((entry) => {

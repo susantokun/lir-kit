@@ -63,8 +63,8 @@ class Access
     /**
      * The groups the role editor offers: groups() without the checkboxes that would change nothing. With separate
      * companies the readiness checks are for the superadmin alone, and once menu, audit log, sender email and design
-     * each have an ability of their own, so is everything still under the general one. keys() keeps them all, so the
-     * superadmin goes on passing them.
+     * each have an ability of their own, so is everything still under the general one, except in the default company,
+     * where it opens sign-in, SSO, session rules and site. keys() keeps them all, so the superadmin goes on passing them.
      *
      * @return list<array{label: string, permissions: list<array{key: string, label: string}>}>
      */
@@ -85,7 +85,9 @@ class Access
             $needed[] = config('lir-kit.api_ability');
         }
 
-        if (! in_array(null, $needed, true)) {
+        $inMain = auth()->check() && app(Tenancy::class)->current()?->isMain() === true;
+
+        if (! $inMain && ! in_array(null, $needed, true)) {
             $idle[] = config('lir-kit.ability');
         }
 

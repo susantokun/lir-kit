@@ -16,7 +16,7 @@ use Lir\Kit\Services\Tenancy;
 
 /**
  * The outgoing mail server and sender address: of the whole installation, or of the company in use when companies are
- * separate (the default company's are the installation's, for the superadmin only). The password is never returned, and every
+ * separate (the default company's are the installation's). The password is never returned, and every
  * change goes to the audit hook (without it). "Test" sends a sample sign-in email through the saved settings.
  */
 class MailSettingsController extends Controller
@@ -67,16 +67,17 @@ class MailSettingsController extends Controller
         return $this->mail->all() + ['company' => $this->mail->company()?->name];
     }
 
+    /**
+     * The default company's settings are the application's: whoever holds the ability there changes them, and their
+     * change stays in that company's audit log. The superadmin's change belongs to no company's log.
+     */
     private function authorizeManage(): void
     {
         Gate::authorize(Access::mailAbility());
-        // The application's own settings are not for a company's admins.
-        if ($this->mail->isCompanyOwn()) {
-            return;
-        }
 
-        abort_unless(app(Tenancy::class)->runsPlatform(request()->user()), 403);
-        request()->attributes->set('lir_platform', true);
+        if (! $this->mail->isCompanyOwn() && app(Tenancy::class)->runsPlatform(request()->user())) {
+            request()->attributes->set('lir_platform', true);
+        }
     }
 
     /**

@@ -13,8 +13,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Pengaturan > Situs: the application's name, tagline, contact email, logo and favicon. Needs the ability in config
- * 'lir-kit.ability' and, with companies, the superadmin (middleware `lir.platform`); a company's own are set on its
- * page. The pictures themselves are public (the sign-in pages show them), so they are served without it.
+ * 'lir-kit.ability' and, with companies, the superadmin or work in the default company (middleware
+ * `lir.platform:main`); a company's own are set on its page. The pictures themselves are public (the sign-in pages show them), so they are served without it.
  */
 class SiteSettingsController extends Controller
 {

@@ -12,7 +12,7 @@ import { TenantSwitcher, type SharedTenancy } from '@/lir-kit/shell/tenant-switc
 import type { ShellUser } from '@/lir-kit/shell/user-menu';
 import { BrandHeader } from '@/lir-kit/shell/app-sidebar';
 import { APP_NAME, APP_SUBTITLE } from '@/config/brand';
-import { ACCOUNT_PAGES, APP_IN_MAIN, buildNav, COMPANY_PAGES, PLATFORM_PAGES } from '@/config/nav';
+import { ACCOUNT_PAGES, buildNav, COMPANY_PAGES, MAIN_PAGES, PLATFORM_PAGES } from '@/config/nav';
 
 type Shared = {
   auth: { user: ShellUser | null };
@@ -60,7 +60,7 @@ function forCompany(groups: KitNavGroup[], tenancy?: SharedTenancy | null): KitN
   const shown = (href: string) =>
     (runs || href !== '/settings/subscription') &&
     (companies || href !== '/settings/companies') &&
-    (platform || !(PLATFORM_PAGES.includes(href) || (APP_IN_MAIN.includes(href) && current.slug === 'main')));
+    (platform || !(PLATFORM_PAGES.includes(href) || (MAIN_PAGES.includes(href) && current.slug !== 'main')));
   const address = (href: string) => {
     const owned =
       COMPANY_PAGES.includes(href) ||

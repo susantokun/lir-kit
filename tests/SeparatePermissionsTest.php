@@ -89,6 +89,17 @@ it('leaves out of the role editor what a role could never open', function () {
         ->and(app(Access::class)->keys())->toContain('lir-kit.manage', 'lir-kit.health');
 });
 
+it('offers the general permission in the default company, where it opens sign-in and site', function () {
+    separate();
+    $main = app(Tenancy::class)->main();
+    $admin = TestUser::query()->create(['name' => 'Admin', 'email' => 'admin@contoh.co.id']);
+    app(Tenancy::class)->add($main, $admin->id, 'admin');
+
+    $offered = $this->actingAs($admin)->withSession([Tenancy::SESSION => $main->id])->getJson('/lir-kit/roles')->assertOk()->json('groups.0.permissions');
+
+    expect(array_column($offered, 'key'))->toContain('lir-kit.manage')->not->toContain('lir-kit.health');
+});
+
 it('keeps the general permission while some page still follows it', function () {
     separate();
     config(['lir-kit.mail_ability' => null]);
