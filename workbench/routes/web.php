@@ -41,7 +41,7 @@ Route::middleware(['web', HandleInertiaRequests::class])->group(function () {
             Auth::login($user);
             $request->session()->regenerate();
 
-            return redirect('/dashboard');
+            return redirect()->intended('/dashboard');
         })->middleware(['lir.password-allowed', 'lir.single-session']);
 
         Route::get('forgot-password', fn () => Inertia::render('auth/forgot-password'))->name('password.request');
