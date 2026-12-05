@@ -14,8 +14,9 @@ export const ENTER =
   'motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-3 motion-safe:duration-700 motion-safe:fill-mode-backwards';
 
 /**
- * What the branded left panel says: a headline, a tagline, up to three selling points, and a closing line. The
- * "Deskripsi singkat" of Pengaturan > Situs, once saved, is shown in place of the tagline.
+ * What the branded left panel says: a headline, a tagline, up to three selling points, and a closing line. The name,
+ * logo, and "Deskripsi singkat" of Pengaturan > Situs (the shared prop `site`) are shown in place of `name`, `logo`,
+ * and `tagline`; those stand in where the site has none.
  */
 export type AuthBrand = {
   name: string;
@@ -46,8 +47,12 @@ export function AuthSplitLayout({
   const centered = design.auth_layout === 'centered';
   const reversed = design.auth_layout === 'split-right';
   const background = design.auth_background ?? 'dots';
-  // The short description saved in Pengaturan > Situs comes first; the brand's own line stands in until there is one.
-  const { site } = usePage<{ site?: { tagline?: string | null } }>().props;
+  // The identity saved in Pengaturan > Situs comes first, like the sidebar; the brand's own values stand in for what is missing.
+  const { site } = usePage<{
+    site?: { name?: string | null; tagline?: string | null; logo?: string | null };
+  }>().props;
+  const name = site?.name || brand.name;
+  const logo = site?.logo || brand.logo;
   const tagline = site?.tagline || brand.tagline;
 
   if (centered) {
@@ -59,8 +64,8 @@ export function AuthSplitLayout({
           <LanguageSwitch className="absolute top-3 right-3" />
           <SwitchConfirm />
           <div className={`relative flex items-center gap-3 text-lg font-semibold ${ENTER}`}>
-            <BrandMark src={brand.logo} className="size-9" />
-            {brand.name}
+            <BrandMark src={logo} className="size-9" />
+            {name}
           </div>
           <div className="relative flex w-full max-w-md flex-col gap-7 rounded-2xl border bg-card p-7 shadow-lg sm:p-9">
             {children}
@@ -88,10 +93,10 @@ export function AuthSplitLayout({
             className={`relative flex items-center gap-2.5 text-lg font-semibold ${ENTER}`}
           >
             <BrandMark
-              src={brand.logo}
+              src={logo}
               className="size-9 bg-primary-foreground text-primary"
             />
-            {brand.name}
+            {name}
           </div>
 
           <div className="relative flex max-w-lg flex-col gap-8">
@@ -138,8 +143,8 @@ export function AuthSplitLayout({
             <div
               className={`flex items-center gap-3 text-lg font-semibold lg:hidden ${ENTER}`}
             >
-              <BrandMark src={brand.logo} className="size-9" />
-              {brand.name}
+              <BrandMark src={logo} className="size-9" />
+              {name}
             </div>
             {children}
           </div>

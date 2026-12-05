@@ -2,13 +2,16 @@ import { HistoryIcon, ScaleIcon, ShieldCheckIcon } from 'lucide-react';
 import type { AuthBrand } from '@/lir-kit/layouts/auth-split-layout';
 import { t } from '@/lir-kit/adapters';
 
-/** Your app's name. Used in the sidebar, the sign-out dialog and the sign-in pages. */
+/** Your app's name. The sidebar and the sign-in pages show the name saved in Pengaturan > Situs instead, when there is one. */
 export const APP_NAME = 'LIR-KIT';
 
-/** One line under the name in the sidebar. */
+/** One line under the name in the sidebar, until a short description is saved in Pengaturan > Situs. */
 export const APP_SUBTITLE = t('Starter kit');
 
-/** The left panel of the sign-in pages. Change the words, the three points and the icons to describe your app. */
+/**
+ * The left panel of the sign-in pages. Change the words, the three points and the icons to describe your app. The name,
+ * logo and tagline give way to those saved in Pengaturan > Situs.
+ */
 export const authBrand: AuthBrand = {
   name: APP_NAME,
   headline: t('Mulai proyek Laravel dengan tampilan yang sudah jadi.'),
