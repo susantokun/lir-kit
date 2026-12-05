@@ -3,6 +3,16 @@
 Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis dengan bagian
 **Backend**, **Frontend** (apakah perlu `vendor:publish --tag=lir-kit-js --force`), dan **Upgrade** (langkah khusus).
 
+## [0.27.0] - 2026-12-05: deskripsi situs di halaman masuk
+
+### Frontend
+- Halaman masuk (`AuthSplitLayout`) kini menampilkan **Deskripsi singkat** dari Pengaturan > Situs di bawah nama aplikasi. Selama deskripsi itu kosong, yang tampil tetap `tagline` dari `config/brand.ts`, jadi tampilan proyek yang belum mengisinya tidak berubah.
+- Label "Deskripsi singkat" di Pengaturan > Situs diberi keterangan tempat teksnya tampil.
+- Perlu `vendor:publish --tag=lir-kit-js --force` (lalu pulihkan `adapters.ts`).
+
+### Upgrade
+- Starter lama masih membawa kalimat contoh "Masuk, menu, dan pengaturan siap pakai." di `config/brand.ts`. Isi Deskripsi singkat di Pengaturan > Situs, atau ganti/kosongkan `tagline` di `brand.ts`. Syaratnya prop `site` dibagikan di halaman masuk (bagian 6c).
+
 ## [0.26.2] - 2026-12-05: urutan menu tetap saat admin menyimpan
 
 ### Frontend
