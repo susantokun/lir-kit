@@ -20,7 +20,7 @@ composer run dev
 Buka `/login`, masuk dengan `superadmin@example.com` / `password` (hanya saat `APP_ENV=local`; **hapus akun demo sebelum dipakai sungguhan**).
 
 - Tidak ada pertanyaan sama sekali. Tidak mau Laravel Boost: ganti `--boost` dengan `--no-boost`. Pertanyaan Boost milik `laravel new`, jadi hanya bisa dilewati dengan opsi ini.
-- Mau MySQL: setelah terpasang, isi `DB_*` di `.env`, lalu `php artisan migrate` dan `php artisan db:seed`.
+- Mau MySQL (`--database=mysql`): **buat databasenya dulu, sebelum `laravel new`**. Namanya nama folder dengan `-` menjadi `_` (proyek `nama-proyek`: `CREATE DATABASE nama_proyek`); tanpa itu muncul `Unknown database`. Setelah terpasang jalankan `php artisan db:seed`, karena data awal dari pemasangan masuk ke SQLite. Database belum sempat dibuat: buat sekarang, lalu `php artisan migrate` dan `php artisan db:seed`.
 
 Lupa perintahnya? Buka [contekan cara pakai](docs/CARA_PAKAI.md): mengembangkan kit, merilis, memasang, dan memperbarui.
 
@@ -33,6 +33,7 @@ Di kode kit, teks sumber ditulis Bahasa Indonesia (`__()` dan `t()`); terjemahan
 | Backend (rute, controller, model, migrasi, notifikasi, layanan) | `src/`, `routes/`, `database/` | otomatis (service provider + `composer update`) |
 | Konfigurasi | `config/lir-kit.php` | `vendor:publish --tag=lir-kit-config` |
 | Layout email | `resources/views/mail` | otomatis; salin bila ingin mengubah: `--tag=lir-kit-views` |
+| Pesan Laravel dan Fortify berbahasa Indonesia | `lang/id`, `lang/id.json` | `--tag=lir-kit-lang` (sudah ikut di `--fresh`) |
 | Komponen dan layout React (shell, layout auth, kartu pengaturan) | `resources/js` | disalin ke `resources/js/lir-kit` dengan `--tag=lir-kit-js` (boleh ditimpa saat update) |
 | **Starter** (halaman auth, layout aplikasi, menu, merek) | `stubs/starter` | diterbitkan **sekali** dengan `--tag=lir-kit-starter`; setelah itu milik proyek Anda |
 
@@ -61,7 +62,7 @@ composer require susantokun/lir-kit
 php artisan lir-kit:install --fresh
 ```
 
-Hasilnya mengikuti playground: masuk dengan email atau username, kata sandi atau kode email, foto profil, dan huruf Geist. Pendaftaran umum tertutup: halaman masuk meminta menghubungi administrator.
+Hasilnya mengikuti playground: masuk dengan email atau username memakai kata sandi (kode email bisa dinyalakan dari layar pengaturan), foto profil, dan huruf Geist. Pendaftaran umum tertutup: halaman masuk meminta menghubungi administrator.
 
 Lalu `composer run dev` dan buka `/login`. Saat `APP_ENV=local` ada akun demo `superadmin@example.com` / `password` (Superadmin), serta peran awal **Admin** dan **Anggota** beserta akun contoh `admin@`, `member@`, dan `nonaktif@example.com` (kata sandi sama). Halaman masuk hanya menampilkan akun Admin dan Member. **Hapus semua akun `@example.com` itu sebelum aplikasi dipakai sungguhan**; `--no-demo` bila tidak mau.
 Rincian dan batasannya ada di [panduan penerapan](docs/PENERAPAN.md) bagian D. Proyek yang sudah berjalan **jangan** memakai `--fresh`.
@@ -188,7 +189,7 @@ class AppLoginHooks implements LoginHooks
 $this->app->bind(\Lir\Kit\Contracts\LoginHooks::class, AppLoginHooks::class);
 ```
 
-Pengaturan lain di `config/lir-kit.php`: `menu_ability` (izin terpisah untuk editor menu), `user_model`, `guard`, `login_route`, `two_factor_route`, `redirect_after_login`,
+Pengaturan lain di `config/lir-kit.php`: `menu_ability`, `mail_ability`, dan `audit_ability` (izin terpisah untuk editor menu, Email, dan Log audit; aplikasi `--fresh` sudah memisahkannya, dan menaruh hak akses aplikasi di `config/permissions.php`), `user_model`, `guard`, `login_route`, `two_factor_route`, `redirect_after_login`,
 `tenant_resolver` (mis. `fn () => app(CurrentCompany::class)->id()`), dan `menu_locked`.
 
 ## 4. Pakai login OTP
@@ -379,7 +380,14 @@ Batasannya: validasi "email sudah dipakai" masih bisa menandakan bahwa sebuah al
 
 ## 4e. Perusahaan (multi-tenant / SaaS)
 
-Mati secara bawaan; aplikasi dari `--fresh` sudah menyalakannya.
+Mati secara bawaan; aplikasi dari `--fresh` sudah menyalakannya, **tanpa langganan** (`LIR_SUBSCRIPTION=false`).
+
+| Dipakai untuk | `LIR_TENANTS` | `LIR_SUBSCRIPTION` | `LIR_LICENSE_ENFORCE` |
+|---|---|---|---|
+| Cloud di server Anda (pelanggan berlangganan) | `true` | `true` | `false` |
+| Dipasang di server pelanggan (on-premise) | `true` | `false` | `true` |
+
+Dengan `LIR_SUBSCRIPTION=false` menu, halaman, dan isian Langganan hilang, dan tanggal berakhir, batas user, serta paket perusahaan yang masih tersimpan tidak diberlakukan; yang membatasi hanya license (isi `max_companies` di sana, dan hitung MAIN).
 
 **Perusahaan utama** bernama MAIN (slug `main`). Akun yang belum punya perusahaan otomatis masuk ke sana (Superadmin sebagai Pemilik); matikan dengan `tenants.join_main = false`.
 **Hanya Superadmin** yang membuat dan menghapus perusahaan (MAIN tidak bisa dihapus). `LIR_TENANTS_ALLOW_CREATE=true` membuka pembuatan untuk semua pengguna.
@@ -408,7 +416,7 @@ Superadmin mengelola semua perusahaan.
 | Log audit (hanya kejadian di perusahaan itu) | server email aplikasi (diatur dari perusahaan MAIN) |
 
 - **Wajib `LIR_REGISTER_GATE=true`** (aplikasi `--fresh` sudah begitu). Tanpa itu peran perusahaan dan tingkat Pemilik/Admin tidak membuka ability apa pun.
-- Pemilik dan Admin perusahaan otomatis memegang ability pengaturan, pengguna, peran, menu, dan log audit **di perusahaannya**. Anggota hanya mendapat yang diberikan perannya.
+- Pemilik dan Admin perusahaan otomatis memegang ability pengaturan, pengguna, peran, menu, email, desain, dan log audit **di perusahaannya**, apa pun centang perannya. Anggota hanya mendapat yang diberikan perannya.
 - Perusahaan baru mendapat salinan peran yang dibuat di luar perusahaan (mis. dari seeder); bila tidak ada, peran **Admin** dan **Anggota** tanpa hak akses. Peran Superadmin tetap satu, dan hanya Superadmin yang bisa memberikannya.
 - **Tambah pengguna** memasukkan orang ke perusahaan yang sedang dipakai. Email yang sudah punya akun tidak ditambahkan langsung, melainkan dikirimi undangan.
 - Akun yang juga dipakai perusahaan lain (atau milik Superadmin, atau tingkatnya di atas Anda) hanya bisa diatur perannya: nama, email, kata sandi, foto, status, dan riwayat masuknya tidak. "Hapus" hanya mengeluarkannya dari perusahaan.
@@ -468,6 +476,48 @@ Untuk rute: middleware `lir.tenant`, serta `can:lir-kit.tenant.admin` atau `can:
 'menuPermissions' => fn () => \Lir\Kit\LirKit::permissions($request->user()),
 'menuOverrides' => fn () => $request->user() ? \Lir\Kit\LirKit::menuOverrides() : [],
 ```
+
+## 4f. REST API dan webhook (opsional)
+
+Keduanya **mati secara bawaan**. Nyalakan yang dipakai di `.env`, lalu jalankan `php artisan migrate`:
+
+```env
+LIR_API=true
+LIR_WEBHOOKS=true
+```
+
+Layarnya di **Pengaturan > API & Webhook** (starter: `pages/settings/api.tsx`; komponen `ApiTokensCard` dan `WebhooksCard` dari `@/lir-kit/api-panel`). Yang boleh mengaturnya: config `api_ability` (bawaan `null` = `lir-kit.manage`; proyek `--fresh` memakai `lir-kit.api`). Dengan perusahaan dinyalakan, token dan webhook milik perusahaan yang sedang dipakai.
+
+### Token API
+
+- Token bertindak sebagai **pembuatnya**, di perusahaan tempat ia dibuat, dengan hak yang dicentang saja, dan tidak pernah lebih dari hak pembuatnya saat itu. Token berhenti bila kedaluwarsa, dicabut, akun pembuatnya nonaktif atau dikeluarkan, atau perusahaannya dimatikan.
+- Nilainya bisa dilihat lagi dan disalin oleh pembuatnya atau Superadmin (tersimpan terenkripsi dengan `APP_KEY`; pencariannya lewat hash). Pemegang hak lain hanya bisa melihat daftar dan mencabut. Setiap kali dibuka tercatat di log audit.
+- Bawaan kit: `GET /lir-api/v1/me` dan `GET /lir-api/v1/users` (perlu hak **Mengelola pengguna** pada token). Awalan: `LIR_API_PREFIX`; batas per token per menit: `LIR_API_RATE_LIMIT` (60).
+
+Rute milik aplikasi dijaga middleware `lir.api`, ditaruh di `routes/api.php` atau rute lain **tanpa session dan CSRF**:
+
+```php
+Route::middleware(['lir.api:laporan.lihat', SubstituteBindings::class])->get('api/laporan', LaporanController::class);
+```
+
+Taruh `SubstituteBindings` sesudah `lir.api` agar model milik perusahaan dicari di perusahaan token. Panggilan memakai header `Authorization: Bearer lir_...`.
+
+### Webhook
+
+- Kejadian bawaan: `user.created`, `user.updated`, `user.deleted` (dari layar Pengguna; Superadmin tidak pernah dikirim). Kejadian aplikasi didaftarkan di config, lalu dikirim sendiri:
+
+```php
+// config/lir-kit.php
+'webhooks' => [..., 'events' => ['invoice.paid' => 'Tagihan lunas']],
+
+// di kode Anda
+LirKit::webhook('invoice.paid', ['number' => 'INV-1']);          // perusahaan yang sedang dipakai
+LirKit::webhook('invoice.paid', ['number' => 'INV-1'], $tenantId); // dari job atau command
+```
+
+- Isi: `{"id", "event", "created_at", "data"}`. Header `X-Lir-Signature: t=<waktu>,v1=<HMAC-SHA256 dari "waktu.isi">` memakai rahasia webhook itu; penerima sebaiknya menolak `t` yang sudah lama. `X-Lir-Delivery` sama di setiap percobaan ulang.
+- Hanya alamat `https` publik, tanpa mengikuti pengalihan. Untuk development: `LIR_WEBHOOKS_ALLOW_PRIVATE=true`.
+- Pakai antrean sungguhan (`QUEUE_CONNECTION` selain `sync`, dengan worker): gagal dicoba lagi sampai lima kali. Dengan `sync` hanya sekali, sesudah jawaban terkirim ke pengguna.
 
 ## 5. Pakai layar pengaturan
 

@@ -529,7 +529,7 @@ php artisan lir-kit:install --fresh
 
 Bawaannya **semua bagian** dipasang. Ubah dengan `--only=...`; warna dengan `--color=`; `--no-demo` bila tidak mau akun demo.
 
-Pengaturannya mengikuti playground: metode masuk "kata sandi atau kode email" (`LIR_LOGIN_MODE=both`), username, nomor telepon, kolom `status` dan foto profil, huruf Geist, dan pendaftaran umum tertutup. Nilai itu ditulis ke `.env` dan juga menjadi bawaan di `config/lir-kit.php`, sehingga server yang `.env`-nya belum memuatnya berperilaku sama.
+Pengaturannya mengikuti playground: metode masuk kata sandi (`LIR_LOGIN_MODE=password`; `otp` atau `both` untuk kode email), username, nomor telepon, kolom `status` dan foto profil, huruf Geist, dan pendaftaran umum tertutup. Nilai itu ditulis ke `.env` dan juga menjadi bawaan di `config/lir-kit.php`, sehingga server yang `.env`-nya belum memuatnya berperilaku sama.
 
 Semua kolom tambahan tabel `users` (ULID, username, telepon, status, foto dan profil, serta verifikasi dua langkah) ada di migrasi awalnya, `0001_01_01_000000_create_users_table.php`. Bila aplikasinya sudah terlanjur dimigrasi dan belum punya akun, migrasinya dibatalkan lalu dijalankan ulang. Jangan menjalankan `fortify:install` lagi: ia menerbitkan ulang migrasi dua langkah yang kolomnya sudah ada.
 
@@ -557,9 +557,9 @@ Repo kerangka `susantokun/lir-starter` (Laravel polos yang menjalankan `--fresh`
 
 ### Batasan
 
-- Tanpa passkeys. Pembagian akses memakai pengguna, peran, dan hak akses bawaan kit; perusahaan (README bagian 4e) aktif: perusahaan utama MAIN, pengguna, peran, menu, dan pengaturan per perusahaan di `/{perusahaan}/...`, undangan lewat email, dan langganan per perusahaan. Matikan dengan `LIR_TENANTS=false`. Tabel kit dibuat tanpa awalan `lir_`.
+- Tanpa passkeys. Pembagian akses memakai pengguna, peran, dan hak akses bawaan kit; perusahaan (README bagian 4e) aktif: perusahaan utama MAIN, pengguna, peran, menu, dan pengaturan per perusahaan di `/{perusahaan}/...`, dan undangan lewat email. Langganan per perusahaan mati (`LIR_SUBSCRIPTION=false`); nyalakan untuk layanan cloud berlangganan. Matikan perusahaan dengan `LIR_TENANTS=false` sebelum ada data; menggantinya setelah aplikasi berisi data membuat data aplikasi perlu diisi `tenant_id`-nya. License diberlakukan (`LIR_LICENSE_ENFORCE=true`) terhadap portal penerbit. Tabel kit dibuat tanpa awalan `lir_`.
 - Halaman pengaturan hanya memeriksa sudah masuk; **datanya** yang dijaga hak akses (jawaban 403). Menu menyembunyikan yang tidak boleh dibuka.
-- Pesan validasi Laravel dan Fortify tetap berbahasa Inggris sampai Anda menambahkan berkas bahasa Indonesia.
+- Pesan validasi Laravel dan Fortify berbahasa Indonesia lewat `lang/id` yang ikut dipasang. Nama isian milik aplikasi Anda ditambahkan di `attributes` pada `lang/id/validation.php`.
 
 ---
 

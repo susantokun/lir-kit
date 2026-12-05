@@ -3,6 +3,49 @@
 Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis dengan bagian
 **Backend**, **Frontend** (apakah perlu `vendor:publish --tag=lir-kit-js --force`), dan **Upgrade** (langkah khusus).
 
+## [0.26.0] - 2026-12-05: REST API, webhook, perapian migrasi dan bawaan proyek baru
+
+### Backend
+- **REST API (opsional, mati secara bawaan: `LIR_API`).** Token untuk aplikasi luar yang bertindak sebagai pembuatnya, di perusahaannya, tidak pernah melebihi hak pembuatnya. Middleware `lir.api:nama.hak` untuk rute aplikasi; bawaan `GET /lir-api/v1/me` dan `/users`. Tanpa dependensi baru.
+- **Webhook keluar (opsional, mati secara bawaan: `LIR_WEBHOOKS`).** Kejadian pengguna bawaan dan kejadian aplikasi lewat `LirKit::webhook()`, bertanda tangan HMAC, hanya ke alamat https publik, dengan riwayat pengiriman dan percobaan ulang.
+- **Isi tabel pengaturan (`settings`) kini terenkripsi** dengan `APP_KEY`, begitu juga salinannya di cache. Migrasi baru mengenkripsi baris yang sudah ada; baris lama yang belum dimigrasikan tetap terbaca.
+- Config baru `api`, `webhooks`, `api_ability`, tabel `api_tokens`, `webhooks`, `webhook_deliveries` (migrasi baru). `LirKit::features()` memuat `api` dan `webhooks` hanya saat dinyalakan.
+- Sakelar baru `LIR_SUBSCRIPTION` (config `lir-kit.tenants.subscription`, bawaan `true`): `false` mematikan langganan sambil perusahaan tetap jalan, untuk pemasangan di server pelanggan. Rute langganan tidak didaftarkan, tanggal berakhir, batas user, dan paket tidak diberlakukan, pengingat tidak dikirim, dan `LirKit::features()` memuat `subscription => false`. Proyek baru (`--fresh`) memakai `false`.
+- Pesan validasi, masuk, dan reset kata sandi dari Laravel dan Fortify kini tersedia dalam Bahasa Indonesia, termasuk nama isiannya ("Alamat pengirim harus berupa alamat email yang valid."). Ikut terpasang di `--fresh`; tag publish baru `lir-kit-lang`.
+- Config baru `mail_ability`: Pengaturan > Email bisa diberi hak aksesnya sendiri (kosong = tetap `ability`). Proyek baru (`--fresh`) memisahkan Kelola menu, Melihat log audit, dan Mengatur email.
+- Layar Peran tidak lagi menawarkan centang yang tidak berpengaruh (dengan perusahaan terpisah: kesiapan sistem, dan Kelola pengaturan bila semua halamannya sudah punya hak akses sendiri).
+- Proyek baru: hak akses aplikasi ditulis di `config/permissions.php`; peran Admin bawaan tercentang semua yang bisa dipegang admin, dan peran awal dibuat juga di luar `APP_ENV=local`.
+- Proyek baru (`--fresh`): license diarahkan ke portal penerbit dengan kunci publiknya serta `LIR_LICENSE_ENFORCE=true`. Ditulis ke `.env` dan menjadi bawaan config proyek. Proyek yang sudah ada tidak berubah.
+- Proyek baru kini masuk dengan **kata sandi saja** (`LIR_LOGIN_MODE=password`), bukan `both`. Kode email dinyalakan dari layar pengaturan atau `.env`.
+- Pemasang `--fresh` mengingatkan, di awal dan di akhir, untuk membuat database MySQL lebih dulu (nama folder dengan `-` menjadi `_`) dan mengisi akun demo di sana.
+- Kolom bukti bayar (`proof_path`, `proof_name`) kini bagian dari migrasi tabel perusahaan; migrasi `add_proof_to_lir_subscription_renewals_table` dihapus.
+- Migrasi log audit berganti nama menjadi `2026_03_01_000001_create_lir_kit_audit_tables`, seragam dengan yang lain. Isi tabelnya tidak berubah.
+
+### Frontend
+- Layar baru **API & Webhook**: komponen `api-panel.tsx`, halaman starter `pages/settings/api.tsx`, menu dan rutenya. Token dan rahasia webhook bisa dilihat lagi, disalin, diubah, dan dibuat ulang. Perlu `vendor:publish --tag=lir-kit-js --force` (lalu pulihkan `adapters.ts`).
+- Editor menu tidak lagi memperlihatkan halaman khusus Superadmin kepada admin, dan menyimpan tidak membuang susunan yang sudah dibuat untuk halaman itu.
+- Label di samping checkbox tidak bisa lagi terblok saat diklik.
+- Pengaturan SSO: tombol penyedia (Google, Microsoft, Keycloak, Okta) yang sedang dipakai kini ditandai warna utama, dibaca dari alamat issuer.
+- Daftar hak akses di dialog peran mengikuti tinggi layar, tidak lagi menggulir padahal ruangnya masih ada.
+- Kolom Langganan di daftar perusahaan hanya tampil bila ada datanya. Perlu `vendor:publish --tag=lir-kit-js --force` (lalu pulihkan `adapters.ts`).
+- Starter: `config/nav.ts` dan `routes/lir-kit-pages.php` mengikuti `LIR_SUBSCRIPTION`.
+- Starter: `pages/settings/menu.tsx` menyaring halaman khusus Superadmin; `APP_IN_MAIN` pindah ke `config/nav.ts` (dipakai juga `layouts/app-layout.tsx`).
+- Starter: menu Log Audit, Email, dan Menu kini meminta `lir-kit.audit`, `lir-kit.mail`, dan `lir-kit.menu`. Tanpa ability terpisah, pemegang `lir-kit.manage` tetap melihatnya.
+
+### Upgrade
+- **Simpan `APP_KEY` baik-baik.** Sesudah migrasi, pengaturan hanya terbaca dengan kunci itu. Bila diganti tanpa `APP_PREVIOUS_KEYS`, pengaturan kembali ke bawaan `.env`/config dan harus diisi ulang. Server yang berbagi satu database harus memakai `APP_KEY` yang sama.
+- Kode aplikasi yang membaca tabel `settings` langsung (`DB::table`) kini mendapat teks terenkripsi: pakai `Lir\Kit\Models\Setting`.
+- `php artisan migrate` membuat tabel API dan webhook. Tanpa `LIR_API` / `LIR_WEBHOOKS` tidak ada yang berubah. Untuk memakainya: nyalakan di `.env`; bila config sudah diterbitkan, salin bagian `api`, `webhooks`, `api_ability` hanya jika ingin mengubah bawaannya; salin `pages/settings/api.tsx` serta perubahan `config/nav.ts` dan `routes/lir-kit-pages.php` dari starter.
+- Pesan berbahasa Indonesia di proyek lama: `php artisan vendor:publish --tag=lir-kit-lang` (berkas yang sudah ada tidak ditimpa).
+- Langganan tetap aktif tanpa perubahan apa pun. Untuk mematikannya di proyek lama: tambahkan `'subscription' => env('LIR_SUBSCRIPTION', true),` di bagian `tenants` pada `config/lir-kit.php` yang sudah diterbitkan, isi `LIR_SUBSCRIPTION=false` di `.env`, lalu salin perubahan `config/nav.ts` dan `routes/lir-kit-pages.php` dari starter.
+
+**Memecah kompatibilitas untuk database yang sudah ada.** Pemasangan baru tidak perlu apa-apa. Database pengembangan paling mudah dibuat ulang dengan `php artisan migrate:fresh`. Bila datanya harus dipertahankan, sebelum `php artisan migrate`:
+- Pernah migrate di 0.3.0 sampai 0.25.0: beri tahu Laravel nama barunya, kalau tidak `migrate` gagal dengan "table already exists".
+  ```sql
+  update migrations set migration = '2026_03_01_000001_create_lir_kit_audit_tables' where migration = '2026_03_01_000001_create_lir_audit_tables';
+  ```
+- Pernah migrate di 0.17.0 sampai 0.24.0 (belum menjalankan 0.25.0): tambahkan sendiri kolom `proof_path` dan `proof_name` (string, boleh kosong) ke tabel pengajuan perpanjangan.
+
 ## [0.25.0] - 2026-12-05: notifikasi, bukti bayar, dan perapian langganan
 
 ### Backend
