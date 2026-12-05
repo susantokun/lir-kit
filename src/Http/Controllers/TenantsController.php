@@ -77,6 +77,7 @@ class TenantsController extends Controller
     {
         $company = $this->find($request, $tenant);
         $this->authorizeLevel($request, $company, [Tenant::OWNER, Tenant::ADMIN]);
+        $this->guardWritable($request, $company);
         $data = $request->validate(['name' => ['required', 'string', 'max:120'], 'is_active' => ['sometimes', 'boolean']]);
 
         $before = ['name' => $company->name, 'is_active' => $company->is_active];
@@ -167,6 +168,7 @@ class TenantsController extends Controller
     {
         $company = $this->find($request, $tenant);
         $this->authorizeLevel($request, $company, [Tenant::OWNER, Tenant::ADMIN]);
+        $this->guardWritable($request, $company);
         $data = $request->validate([
             'email' => ['required', 'email', 'max:255'],
             'level' => ['required', Rule::in(Tenant::LEVELS)],
@@ -191,6 +193,7 @@ class TenantsController extends Controller
     public function resendInvitation(Request $request, TenantInvitations $invitations, string $tenant, string $invitation): JsonResponse
     {
         [$company, $pending] = $this->invitation($request, $tenant, $invitation);
+        $this->guardWritable($request, $company);
         $invitations->send($company, $pending->email, $pending->level, $request->user());
 
         return response()->json($this->detail($request, $company));
@@ -209,6 +212,7 @@ class TenantsController extends Controller
     {
         $company = $this->find($request, $tenant);
         $this->authorizeLevel($request, $company, [Tenant::OWNER, Tenant::ADMIN]);
+        $this->guardWritable($request, $company);
         $data = $request->validate(['level' => ['required', Rule::in(Tenant::LEVELS)]]);
         [$key, $current] = $this->member($request, $company, $user);
         $this->guardOwnership($request, $company, $data['level'], $current);
@@ -280,6 +284,19 @@ class TenantsController extends Controller
         $level = $this->tenancy->levelOf($request->user()->getAuthIdentifier(), $company);
 
         abort_unless(in_array($level, $levels, true) && ($company->is_active || $level === Tenant::OWNER), 403);
+    }
+
+    /**
+     * A company whose subscription has ended can only be read. Removing people and cancelling invitations stay open,
+     * and so does everything for the superadmin.
+     */
+    private function guardWritable(Request $request, Tenant $company): void
+    {
+        abort_unless(
+            $this->tenancy->isSuperadmin($request->user()) || $this->subscription->isWritable($company),
+            403,
+            __('Langganan perusahaan ini sudah berakhir: data hanya bisa dibaca.'),
+        );
     }
 
     /**

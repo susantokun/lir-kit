@@ -36,37 +36,37 @@ Route::middleware(config('lir-kit.routes.api_middleware'))->prefix(config('lir-k
 
     if (Features::enabled(Features::MAIL)) {
         Route::get('mail-settings', [MailSettingsController::class, 'show'])->name('mail-settings.show');
-        Route::put('mail-settings', [MailSettingsController::class, 'update'])->name('mail-settings.update');
-        Route::post('mail-settings/test', [MailSettingsController::class, 'test'])->middleware('throttle:10,1')->name('mail-settings.test');
+        Route::put('mail-settings', [MailSettingsController::class, 'update'])->middleware('lir.company-writable')->name('mail-settings.update');
+        Route::post('mail-settings/test', [MailSettingsController::class, 'test'])->middleware('throttle:10,1')->middleware('lir.company-writable')->name('mail-settings.test');
     }
 
     if (Features::enabled(Features::MENU)) {
         Route::get('menu', [MenuController::class, 'show'])->name('menu.show');
-        Route::put('menu', [MenuController::class, 'update'])->name('menu.update');
-        Route::delete('menu', [MenuController::class, 'destroy'])->name('menu.destroy');
+        Route::put('menu', [MenuController::class, 'update'])->middleware('lir.company-writable')->name('menu.update');
+        Route::delete('menu', [MenuController::class, 'destroy'])->middleware('lir.company-writable')->name('menu.destroy');
     }
 
     if (Features::enabled(Features::ACCESS)) {
         Route::get('users', [UsersController::class, 'index'])->name('users.index');
-        Route::post('users', [UsersController::class, 'store'])->middleware('throttle:30,1')->name('users.store');
-        Route::put('users/{user}', [UsersController::class, 'update'])->name('users.update');
+        Route::post('users', [UsersController::class, 'store'])->middleware('throttle:30,1')->middleware('lir.company-writable')->name('users.store');
+        Route::put('users/{user}', [UsersController::class, 'update'])->middleware('lir.company-writable')->name('users.update');
         Route::delete('users/{user}', [UsersController::class, 'destroy'])->name('users.destroy');
-        Route::post('users/{user}/invite', [UsersController::class, 'invite'])->middleware('throttle:10,1')->name('users.invite');
-        Route::post('users/{user}/reset-password', [UsersController::class, 'resetPassword'])->middleware('throttle:10,1')->name('users.reset-password');
+        Route::post('users/{user}/invite', [UsersController::class, 'invite'])->middleware('throttle:10,1')->middleware('lir.company-writable')->name('users.invite');
+        Route::post('users/{user}/reset-password', [UsersController::class, 'resetPassword'])->middleware('throttle:10,1')->middleware('lir.company-writable')->name('users.reset-password');
 
         Route::get('users/{user}/avatar', [UserAvatarController::class, 'show'])->name('users.avatar.show');
-        Route::post('users/{user}/avatar', [UserAvatarController::class, 'store'])->middleware('throttle:30,1')->name('users.avatar.store');
-        Route::delete('users/{user}/avatar', [UserAvatarController::class, 'destroy'])->name('users.avatar.destroy');
+        Route::post('users/{user}/avatar', [UserAvatarController::class, 'store'])->middleware('throttle:30,1')->middleware('lir.company-writable')->name('users.avatar.store');
+        Route::delete('users/{user}/avatar', [UserAvatarController::class, 'destroy'])->middleware('lir.company-writable')->name('users.avatar.destroy');
 
         Route::get('positions', [PositionsController::class, 'index'])->name('positions.index');
-        Route::post('positions', [PositionsController::class, 'store'])->name('positions.store');
-        Route::put('positions/{position}', [PositionsController::class, 'update'])->name('positions.update');
-        Route::delete('positions/{position}', [PositionsController::class, 'destroy'])->name('positions.destroy');
+        Route::post('positions', [PositionsController::class, 'store'])->middleware('lir.company-writable')->name('positions.store');
+        Route::put('positions/{position}', [PositionsController::class, 'update'])->middleware('lir.company-writable')->name('positions.update');
+        Route::delete('positions/{position}', [PositionsController::class, 'destroy'])->middleware('lir.company-writable')->name('positions.destroy');
 
         Route::get('roles', [RolesController::class, 'index'])->name('roles.index');
-        Route::post('roles', [RolesController::class, 'store'])->name('roles.store');
-        Route::put('roles/{role}', [RolesController::class, 'update'])->name('roles.update');
-        Route::delete('roles/{role}', [RolesController::class, 'destroy'])->name('roles.destroy');
+        Route::post('roles', [RolesController::class, 'store'])->middleware('lir.company-writable')->name('roles.store');
+        Route::put('roles/{role}', [RolesController::class, 'update'])->middleware('lir.company-writable')->name('roles.update');
+        Route::delete('roles/{role}', [RolesController::class, 'destroy'])->middleware('lir.company-writable')->name('roles.destroy');
     }
 
     if (Tenancy::enabled()) {

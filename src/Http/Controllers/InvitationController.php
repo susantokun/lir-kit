@@ -16,6 +16,7 @@ use Illuminate\Validation\Rules\Password;
 use Lir\Kit\Contracts\LoginHooks;
 use Lir\Kit\Contracts\UserDirectory;
 use Lir\Kit\Models\TenantInvitation;
+use Lir\Kit\Services\Subscription;
 use Lir\Kit\Services\Tenancy;
 use Lir\Kit\Services\UsernameLogin;
 use Lir\Kit\Support\Licensing\LicenseState;
@@ -65,6 +66,8 @@ class InvitationController extends Controller
 
         $state = $this->state($invitation);
         abort_unless($state === 'accept' || $state === 'register', 403);
+        // Nobody joins a company that can only be read.
+        abort_unless(app(Subscription::class)->isWritable($invitation->tenant), 403, __('Langganan perusahaan ini sudah berakhir: data hanya bisa dibaca.'));
 
         if ($state === 'register') {
             $data = $request->validate([

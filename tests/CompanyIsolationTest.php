@@ -374,6 +374,51 @@ it('lists accounts that existed before companies in the default one', function (
         ->and(app(Tenancy::class)->levelOf($this->rival->id, $this->main))->toBeNull();
 });
 
+it('lets nothing be written in a company whose subscription has ended', function (string $method, string $path) {
+    $this->alpha->update(['subscription_expires_at' => now()->subMonth()]);
+
+    inside($this, $this->boss, $this->alpha)->json($method, str_replace(['{id}', '{company}'], [(string) $this->staff->id, $this->alpha->ulid], $path))
+        ->assertForbidden()->assertJsonPath('message', __('Langganan perusahaan ini sudah berakhir: data hanya bisa dibaca.'));
+})->with([
+    ['POST', '/lir-kit/users'],
+    ['PUT', '/lir-kit/users/{id}'],
+    ['POST', '/lir-kit/users/{id}/invite'],
+    ['POST', '/lir-kit/users/{id}/reset-password'],
+    ['POST', '/lir-kit/roles'],
+    ['PUT', '/lir-kit/menu'],
+    ['DELETE', '/lir-kit/menu'],
+    ['POST', '/lir-kit/positions'],
+    ['PUT', '/lir-kit/mail-settings'],
+    ['PUT', '/lir-kit/tenants/{company}'],
+    ['POST', '/lir-kit/tenants/{company}/invitations'],
+    ['PUT', '/lir-kit/tenants/{company}/members/{id}'],
+]);
+
+it('still reads, removes people and asks for a renewal once the subscription has ended', function () {
+    $this->alpha->update(['subscription_expires_at' => now()->subMonth()]);
+
+    inside($this, $this->boss, $this->alpha)->getJson('/lir-kit/users')->assertOk();
+    inside($this, $this->boss, $this->alpha)->postJson('/lir-kit/subscription', ['months' => 1])->assertCreated();
+    inside($this, $this->boss, $this->alpha)->deleteJson("/lir-kit/users/{$this->staff->id}")->assertOk();
+    inside($this, $this->boss, $this->alpha)->deleteJson("/lir-kit/tenants/{$this->alpha->ulid}/members/{$this->both->id}")->assertOk();
+});
+
+it('lets the superadmin write in an expired company', function () {
+    $this->alpha->update(['subscription_expires_at' => now()->subMonth()]);
+
+    inside($this, $this->root, $this->alpha)->postJson('/lir-kit/roles', ['name' => 'Penagih'])->assertCreated();
+});
+
+it('adds nobody through an invitation to an expired company', function () {
+    $guest = account('Tamu');
+    TenantInvitation::query()->create(['tenant_id' => $this->alpha->id, 'email' => $guest->email, 'level' => 'member', 'token_hash' => hash('sha256', 'rahasia'), 'expires_at' => now()->addDay()]);
+    $this->alpha->update(['subscription_expires_at' => now()->subMonth()]);
+
+    $this->actingAs($guest)->post(route('lir-kit.invitation.accept', 'rahasia'))->assertForbidden();
+
+    expect(app(Tenancy::class)->levelOf($guest->id, $this->alpha))->toBeNull();
+});
+
 it('keeps one set of users and roles when isolation is switched off', function () {
     config(['lir-kit.tenants.isolate' => false]);
     app(Access::class)->syncRoles($this->boss->id, [app(Access::class)->superadminRole()->id]);
