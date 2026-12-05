@@ -5,7 +5,7 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-} from '@/components/ui/card';
+} from '../ui/card';
 import { t } from '../adapters';
 import { useAppearance } from '../hooks/use-appearance';
 import { APPEARANCES, askForAppearance } from './theme-toggle';

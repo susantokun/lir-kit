@@ -1,23 +1,23 @@
 import { router } from '@inertiajs/react';
 import { RotateCcwIcon, SparklesIcon, Undo2Icon } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button } from './ui/button';
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from '@/components/ui/card';
+} from './ui/card';
 import {
   Field,
   FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
-} from '@/components/ui/field';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Spinner } from '@/components/ui/spinner';
+} from './ui/field';
+import { Skeleton } from './ui/skeleton';
+import { Spinner } from './ui/spinner';
 import { ApiError, api, notify, t } from './adapters';
 import { previewDesign, type Design } from './design';
 import {

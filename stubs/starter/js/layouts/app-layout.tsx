@@ -1,7 +1,7 @@
 import { router, usePage } from '@inertiajs/react';
 import { PaletteIcon, ShieldCheckIcon, UserRoundIcon } from 'lucide-react';
 import { useEffect, useMemo, type ReactNode } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/lir-kit/ui/button';
 import { t } from '@/lir-kit/adapters';
 import { formatDate } from '@/lir-kit/dates';
 import { AppShell } from '@/lir-kit/layouts/app-shell';

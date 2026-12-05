@@ -1,7 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
 import { InfoIcon, TriangleAlertIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button } from '../ui/button';
 import {
   Dialog,
   DialogContent,
@@ -9,8 +9,8 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog';
-import { Spinner } from '@/components/ui/spinner';
+} from '../ui/dialog';
+import { Spinner } from '../ui/spinner';
 import { cn } from '@/lib/utils';
 import { t } from '../adapters';
 

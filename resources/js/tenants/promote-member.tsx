@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
+import { Button } from '../ui/button';
+import { Field, FieldDescription, FieldLabel } from '../ui/field';
+import { Input } from '../ui/input';
 import { api, notify, t } from '../adapters';
 import { type Level, errorText, levelLabel } from './shared';
 

@@ -1,26 +1,26 @@
 import { usePage } from '@inertiajs/react';
 import { CopyIcon, PlugZapIcon, TriangleAlertIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
+import { Alert, AlertDescription } from './ui/alert';
+import { Button } from './ui/button';
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from '@/components/ui/card';
+} from './ui/card';
 import {
   Field,
   FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
-} from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Spinner } from '@/components/ui/spinner';
-import { Switch } from '@/components/ui/switch';
+} from './ui/field';
+import { Input } from './ui/input';
+import { Skeleton } from './ui/skeleton';
+import { Spinner } from './ui/spinner';
+import { Switch } from './ui/switch';
 import { ApiError, api, notify, t } from './adapters';
 import { HelpLabel } from './help-label';
 

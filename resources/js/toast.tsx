@@ -1,7 +1,7 @@
 import { CheckIcon, TriangleAlertIcon, XIcon } from 'lucide-react';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Button } from '@/components/ui/button';
+import { Button } from './ui/button';
 
 type Toast = {
   id: number;

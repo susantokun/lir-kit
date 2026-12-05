@@ -1,5 +1,5 @@
 import type { FormEvent, ReactNode } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button } from './ui/button';
 import {
   Sheet,
   SheetContent,
@@ -7,8 +7,8 @@ import {
   SheetFooter,
   SheetHeader,
   SheetTitle,
-} from '@/components/ui/sheet';
-import { Spinner } from '@/components/ui/spinner';
+} from './ui/sheet';
+import { Spinner } from './ui/spinner';
 import { t } from './adapters';
 
 /**

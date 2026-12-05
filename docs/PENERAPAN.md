@@ -11,9 +11,8 @@ Kit punya dua lapis:
 
 - [ ] PHP 8.3+, Laravel 12/13, Inertia (React), Tailwind v4
 - [ ] `lucide-react` terpasang
-- [ ] shadcn memakai **Base UI** (`"style": "base-nova"`) dan paket `@base-ui/react` terpasang. **Radix tidak didukung** (lihat A0)
-- [ ] Komponen shadcn (base-nova) ada di `@/components/ui`: `alert`, `avatar`, `badge`, `breadcrumb`, `button`, `card`, `collapsible`, `dialog`, `dropdown-menu`, `field`, `input`, `input-group`, `kbd`, `table`, `checkbox`, `popover`, `radio-group`, `scroll-area`, `separator`, `sheet`, `sidebar`, `skeleton`, `spinner`, `switch`, `textarea`, `tooltip`
-  - Yang kurang: `npx shadcn@latest add <nama>` (`sidebar` ikut membawa `@/hooks/use-mobile`)
+- [ ] Paket npm `@base-ui/react`, `class-variance-authority`, `clsx`, `tailwind-merge`, `react-day-picker`, dan `cn()` di `@/lib/utils` (lihat A0)
+  - Komponen dasar (button, card, field, sidebar, dan lainnya) dibawa kit sendiri di `@/lir-kit/ui/*`; `@/components/ui` milik proyek tidak dipakai kit
 - [ ] Ekstensi PHP `sodium` bila memakai License
 - [ ] Tag versi terbaru sudah terbit di Packagist dan `CHANGELOG.md` mencakup fitur yang ingin dipakai
 
@@ -56,16 +55,15 @@ Kerjakan berurutan, dan **commit dulu** sebelum mulai supaya perubahannya bisa d
 
 Starter kit Laravel memakai shadcn berbasis **Radix**. Kit hanya bekerja dengan **Base UI**. Dengan Radix, build tetap lolos tetapi menu sidebar rusak dan tautannya tidak bisa diklik.
 
-1. Di `components.json`, ubah `"style"` menjadi `"base-nova"`.
-2. Pasang ulang semua komponen yang dipakai kit, lalu pasang paket Base UI (shadcn tidak selalu memasangnya):
+Sejak 0.30.0 kit membawa komponen dasarnya sendiri (`@/lir-kit/ui/*`, Base UI), jadi layar kit tidak lagi bergantung pada komponen shadcn milik proyek.
+Yang wajib hanya paketnya:
 
 ```powershell
-npx shadcn@latest add alert avatar badge breadcrumb button card checkbox collapsible dialog dropdown-menu field input input-group kbd popover radio-group scroll-area separator sheet sidebar skeleton spinner switch table textarea tooltip --overwrite
+npm install @base-ui/react class-variance-authority clsx tailwind-merge react-day-picker
 ```
 
-```powershell
-npm install @base-ui/react
-```
+Agar halaman aplikasi memakai komponen yang sama dengan kit, ganti impor `@/components/ui/<nama>` menjadi `@/lir-kit/ui/<nama>`. Mengganti `"style"` di
+`components.json` menjadi `"base-nova"` tetap disarankan untuk komponen shadcn yang Anda pasang sendiri.
 
 > **shadcn memakai pnpm padahal proyek Anda memakai npm?** (muncul `pnpm-lock.yaml`, dan `node_modules` berubah susunan.) Pada uji coba, ini terjadi di proyek yang berisi `pnpm-workspace.yaml` bawaan starter.
 > Pindahkan sementara berkas itu sebelum `shadcn add`, lalu kembalikan. Bila sudah telanjur: hapus `pnpm-lock.yaml`, lalu jalankan `npm ci`.
@@ -538,7 +536,7 @@ Semua kolom tambahan tabel `users` (ULID, username, telepon, status, foto dan pr
 1. Memasang `laravel/fortify` dan menjalankan `fortify:install`.
 2. Menulis ulang `vite.config`, `package.json` (paket frontend), `routes/web.php`, model `User`, `FortifyServiceProvider`, tata letak Blade, dan `app.tsx`; menambah middleware Inertia di `bootstrap/app.php`; kolom dua langkah milik Fortify digabung ke migrasi tabel pengguna.
 3. Menghapus yang tidak terpakai: `welcome.blade.php`, `app.js`, `bootstrap.js`, `vite.config.js`, `ExampleTest.php`, dan migrasi passkeys.
-4. Memasang paket npm dan komponen shadcn, lalu kit beserta halaman starternya, kemudian build.
+4. Memasang paket npm, lalu kit beserta komponen UI-nya (`@/lir-kit/ui`) dan halaman starternya, kemudian build. Komponen shadcn tidak diambil dari registry.
 
 Setelah itu semua berkas **milik proyek**: installer tidak memperbaruinya lagi. Pembaruan kit tetap lewat Composer seperti biasa.
 
@@ -593,9 +591,9 @@ Aturan: hanya ubah `adapters.ts` di folder kit; sisanya dibungkus di berkas Anda
 | Gejala | Penyebab | Solusi |
 |---|---|---|
 | Layar pengaturan 403 | Gate `lir-kit.manage` belum didefinisikan | Definisikan Gate (langkah A5/B3) |
-| Komponen kit error impor | Komponen shadcn belum ada | `npx shadcn@latest add <nama>` |
+| Komponen kit error impor | Paket npm belum ada, atau komponen kit belum diterbitkan ulang | `npm install` paket di Prasyarat, lalu `vendor:publish --tag=lir-kit-js --force` |
 | Sebagian halaman starter masih tampilan lama | Berkas sudah ada sehingga dilewati | Lihat peringatan di langkah A1 |
-| Cek tipe gagal pada prop `render`, atau menu sidebar berantakan dan tidak bisa diklik | Komponen shadcn berbasis Radix | Langkah A0 |
+| Cek tipe gagal pada prop `render`, atau menu sidebar berantakan dan tidak bisa diklik | Kit versi lama (sebelum 0.30.0) memakai komponen shadcn Radix milik proyek | Perbarui kit dan terbitkan ulang `lir-kit-js` |
 | Build gagal: `@base-ui/react/...` tidak ditemukan | Paket Base UI belum terpasang | `npm install @base-ui/react` |
 | Halaman tergencet atau punya dua sidebar | Layout bawaan `app.tsx` membungkus halaman lagi | Langkah A2 |
 | Halaman pengaturan 404 | Rute halaman belum didaftarkan | Langkah A3 |

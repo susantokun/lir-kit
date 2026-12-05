@@ -9,7 +9,7 @@ import {
   AttachmentMedia,
   AttachmentTitle,
   AttachmentTrigger,
-} from '@/components/ui/attachment';
+} from './ui/attachment';
 import { cn } from '@/lib/utils';
 import { notify, t } from './adapters';
 import { ImageZoom } from './image-zoom';

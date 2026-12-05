@@ -1,15 +1,15 @@
 import { router } from '@inertiajs/react';
 import { CornerDownLeftIcon, SearchIcon, type LucideIcon } from 'lucide-react';
 import { Fragment, useEffect, useMemo, useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button } from '../ui/button';
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogTitle,
-} from '@/components/ui/dialog';
-import { Kbd } from '@/components/ui/kbd';
-import { ScrollArea } from '@/components/ui/scroll-area';
+} from '../ui/dialog';
+import { Kbd } from '../ui/kbd';
+import { ScrollArea } from '../ui/scroll-area';
 import { t } from '../adapters';
 import type { KitNavGroup } from '../menu';
 import { flattenNav } from '../nav';

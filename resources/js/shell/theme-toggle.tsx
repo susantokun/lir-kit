@@ -1,12 +1,12 @@
 import { MonitorIcon, MoonIcon, SunIcon } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button } from '../ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+} from '../ui/dropdown-menu';
 import { t } from '../adapters';
 import { useAppearance, type Appearance } from '../hooks/use-appearance';
 import { askToSwitch } from './switch-confirm';

@@ -1,14 +1,14 @@
 import { router } from '@inertiajs/react';
 import { Building2Icon, CheckIcon, ChevronsUpDownIcon, PlusIcon, SettingsIcon } from 'lucide-react';
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button } from '../ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+} from '../ui/dropdown-menu';
 import { ApiError, api, notify, t } from '../adapters';
 import { FormDrawer } from '../form-drawer';
 import { NewCompanyFields } from '../tenants/new-company-fields';

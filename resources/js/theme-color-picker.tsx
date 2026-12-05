@@ -1,6 +1,6 @@
 import { CheckIcon } from 'lucide-react';
 import { useState } from 'react';
-import { Input } from '@/components/ui/input';
+import { Input } from './ui/input';
 import { t } from './adapters';
 import { ColorPicker } from './color-picker';
 import { HEX_COLOR, THEME_PRESETS, themeShades } from './theme-color';

@@ -4,16 +4,16 @@ import { useEffect, useMemo, useState } from 'react';
 import { OtpCodeInput } from './otp-code-input';
 import { SessionConflictDialog } from './session-conflict-dialog';
 import type { SessionConflict } from './session-conflict-dialog';
-import { Button } from '@/components/ui/button';
+import { Button } from './ui/button';
 import {
   Field,
   FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
-} from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
-import { Spinner } from '@/components/ui/spinner';
+} from './ui/field';
+import { Input } from './ui/input';
+import { Spinner } from './ui/spinner';
 import { t } from './adapters';
 
 type Props = {

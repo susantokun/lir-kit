@@ -3,21 +3,17 @@
 namespace Lir\Kit\Support;
 
 /**
- * What the installer looks at in the application before the starter can work: the shadcn components the kit's React
- * files are built on, and the routes the account pages have to post to.
+ * What the installer looks at in the application before the starter can work: the npm packages the kit's own
+ * components (resources/js/ui, built on shadcn with Base UI) need, and the routes the account pages have to post to.
  */
 final class StarterSetup
 {
     /**
-     * The shadcn components the kit imports from "@/components/ui".
+     * The npm packages the kit's components import. clsx and tailwind-merge are for cn() in "@/lib/utils".
      *
      * @var list<string>
      */
-    public const COMPONENTS = [
-        'alert', 'attachment', 'avatar', 'badge', 'breadcrumb', 'button', 'calendar', 'card', 'checkbox', 'collapsible', 'dialog', 'dropdown-menu',
-        'field', 'input', 'input-group', 'kbd', 'popover', 'radio-group', 'scroll-area', 'separator', 'sheet', 'sidebar',
-        'skeleton', 'spinner', 'switch', 'table', 'textarea', 'tooltip',
-    ];
+    public const PACKAGES = ['@base-ui/react', 'class-variance-authority', 'clsx', 'lucide-react', 'react-day-picker', 'tailwind-merge'];
 
     /**
      * What stands in the way of the React side in this application; empty when nothing was found. An application
@@ -32,29 +28,16 @@ final class StarterSetup
         }
 
         $problems = [];
-        $shadcn = is_file("{$basePath}/components.json") ? json_decode((string) file_get_contents("{$basePath}/components.json"), true) : null;
-        $style = is_array($shadcn) ? (string) ($shadcn['style'] ?? '') : '';
-        $overwrite = '';
-
-        if (! str_starts_with($style, 'base-')) {
-            $problems[] = 'shadcn belum memakai Base UI (components.json: style "'.($style === '' ? 'tidak ada' : $style).'"). '
-                .'Kit tidak bekerja dengan komponen Radix: ubah style menjadi "base-nova", lalu pasang ulang komponennya dengan --overwrite.';
-            $overwrite = ' --overwrite';
-        }
-
-        $missing = array_values(array_filter(self::COMPONENTS, fn (string $name) => ! is_file("{$basePath}/resources/js/components/ui/{$name}.tsx")));
-
-        if ($overwrite !== '') {
-            $problems[] = 'Pasang komponen: npx shadcn@latest add '.implode(' ', self::COMPONENTS).$overwrite;
-        } elseif ($missing !== []) {
-            $problems[] = 'Komponen shadcn belum ada: npx shadcn@latest add '.implode(' ', $missing);
-        }
-
         $package = json_decode((string) file_get_contents("{$basePath}/package.json"), true);
         $installed = is_array($package) ? ($package['dependencies'] ?? []) + ($package['devDependencies'] ?? []) : [];
+        $missing = array_values(array_filter(self::PACKAGES, fn (string $name) => ! isset($installed[$name])));
 
-        if (! isset($installed['@base-ui/react'])) {
-            $problems[] = 'Paket @base-ui/react belum ada (shadcn tidak selalu memasangnya): npm install @base-ui/react';
+        if ($missing !== []) {
+            $problems[] = 'Paket yang dipakai komponen kit belum ada: npm install '.implode(' ', $missing);
+        }
+
+        if (! is_file("{$basePath}/resources/js/lib/utils.ts")) {
+            $problems[] = 'resources/js/lib/utils.ts (fungsi cn) belum ada: jalankan npx shadcn@latest init dengan Base UI.';
         }
 
         return $problems;

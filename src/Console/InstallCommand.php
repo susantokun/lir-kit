@@ -189,11 +189,8 @@ class InstallCommand extends Command
         $color = ThemeColor::normalize($this->option('color'));
         $install = "{$php} artisan lir-kit:install --only={$only} --starter --no-steps --no-interaction".($color === null ? '' : " --color=\"{$color}\"");
 
-        foreach ([
-            'npm install',
-            'npx --yes shadcn@latest add '.implode(' ', StarterSetup::COMPONENTS).' --yes --overwrite',
-            $install,
-        ] as $command) {
+        // The kit brings its own components (resources/js/lir-kit/ui), so nothing is taken from the shadcn registry.
+        foreach (['npm install', $install] as $command) {
             if (! $this->shell($command)) {
                 return self::FAILURE;
             }

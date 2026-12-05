@@ -6,11 +6,11 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-} from '@/components/ui/card';
-import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Spinner } from '@/components/ui/spinner';
-import { Switch } from '@/components/ui/switch';
+} from './ui/card';
+import { Field, FieldDescription, FieldLabel } from './ui/field';
+import { Skeleton } from './ui/skeleton';
+import { Spinner } from './ui/spinner';
+import { Switch } from './ui/switch';
 import { ApiError, api, notify, t } from './adapters';
 import { NoticeDialog } from './shell/notice-dialog';
 

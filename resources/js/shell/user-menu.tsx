@@ -1,12 +1,12 @@
 import { router } from '@inertiajs/react';
 import { LogOutIcon, type LucideIcon } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuSeparator,
-} from '@/components/ui/dropdown-menu';
+} from '../ui/dropdown-menu';
 import { t } from '../adapters';
 import { LanguageMenuItems, useLanguage } from './language';
 import { NoticeDialog } from './notice-dialog';

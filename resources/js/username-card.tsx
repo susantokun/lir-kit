@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Field, FieldError, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
+import { Field, FieldError, FieldLabel } from './ui/field';
+import { Input } from './ui/input';
 import { ApiError, api, notify, t } from './adapters';
 import { FormCard } from './layouts/form-card';
 import { HelpLabel } from './help-label';

@@ -1,5 +1,5 @@
 import { ConstructionIcon } from 'lucide-react';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent } from '@/lir-kit/ui/card';
 import AppLayout from '@/layouts/app-layout';
 import { PageHeader } from '@/lir-kit/layouts/page-header';
 

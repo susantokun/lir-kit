@@ -5,44 +5,34 @@ use Illuminate\Support\Facades\Route;
 use Inertia\ServiceProvider as InertiaServiceProvider;
 use Lir\Kit\Support\StarterSetup;
 
-function frontendApp(array $components, array $package, ?string $style): string
+function frontendApp(array $package, bool $utils = true): string
 {
     $path = sys_get_temp_dir().'/lir-kit-setup-'.bin2hex(random_bytes(6));
-    (new Filesystem)->ensureDirectoryExists("{$path}/resources/js/components/ui");
+    (new Filesystem)->ensureDirectoryExists("{$path}/resources/js/lib");
     file_put_contents("{$path}/package.json", json_encode(['dependencies' => $package]));
 
-    if ($style !== null) {
-        file_put_contents("{$path}/components.json", json_encode(['style' => $style]));
-    }
-
-    foreach ($components as $name) {
-        file_put_contents("{$path}/resources/js/components/ui/{$name}.tsx", '');
+    if ($utils) {
+        file_put_contents("{$path}/resources/js/lib/utils.ts", '');
     }
 
     return $path;
 }
 
 it('finds nothing to report when the application has what the kit needs', function () {
-    $path = frontendApp(StarterSetup::COMPONENTS, ['@base-ui/react' => '^1.0.0'], 'base-nova');
+    $path = frontendApp(array_fill_keys(StarterSetup::PACKAGES, '*'));
 
     expect(StarterSetup::frontendProblems($path))->toBe([]);
 
     (new Filesystem)->deleteDirectory($path);
 });
 
-it('warns about Radix components, and asks to reinstall all of them', function () {
-    $path = frontendApp(StarterSetup::COMPONENTS, [], 'new-york');
-    $report = implode("\n", StarterSetup::frontendProblems($path));
+it('names the packages and the cn helper that are missing', function () {
+    $path = frontendApp(array_fill_keys(array_diff(StarterSetup::PACKAGES, ['@base-ui/react', 'react-day-picker']), '*'), utils: false);
 
-    expect($report)->toContain('Radix', 'new-york', '--overwrite', 'npm install @base-ui/react');
-
-    (new Filesystem)->deleteDirectory($path);
-});
-
-it('names only the components that are missing on Base UI', function () {
-    $path = frontendApp(array_values(array_diff(StarterSetup::COMPONENTS, ['field', 'table'])), ['@base-ui/react' => '^1.0.0'], 'base-nova');
-
-    expect(StarterSetup::frontendProblems($path))->toBe(['Komponen shadcn belum ada: npx shadcn@latest add field table']);
+    expect(StarterSetup::frontendProblems($path))->toBe([
+        'Paket yang dipakai komponen kit belum ada: npm install @base-ui/react react-day-picker',
+        'resources/js/lib/utils.ts (fungsi cn) belum ada: jalankan npx shadcn@latest init dengan Base UI.',
+    ]);
 
     (new Filesystem)->deleteDirectory($path);
 });
@@ -51,20 +41,19 @@ it('says nothing about an application without a front end', function () {
     expect(StarterSetup::frontendProblems(sys_get_temp_dir().'/tidak-ada'))->toBe([]);
 });
 
-it('lists every shadcn component the kit imports', function () {
-    $used = [];
+it('builds the kit and the starter on the kit\'s own components only', function () {
+    $files = [...(new Filesystem)->allFiles(__DIR__.'/../resources/js'), ...(new Filesystem)->allFiles(__DIR__.'/../stubs/starter/js'), ...(new Filesystem)->allFiles(__DIR__.'/../stubs/fresh/resources/js')];
+    $packages = [];
 
-    foreach ((new Filesystem)->allFiles(__DIR__.'/../resources/js') as $file) {
-        preg_match_all("#@/components/ui/([a-z-]+)'#", $file->getContents(), $matches);
-        $used = [...$used, ...$matches[1]];
+    foreach ($files as $file) {
+        expect($file->getContents())->not->toContain('@/components/ui/', '@/hooks/', '@/components/help-tip');
+
+        preg_match_all("#from ['\"](@[a-z-]+/[a-z-]+|[a-z][a-z-]*)[/'\"]#", $file->getContents(), $matches);
+        $packages = [...$packages, ...$matches[1]];
     }
 
-    foreach ((new Filesystem)->allFiles(__DIR__.'/../stubs/starter/js') as $file) {
-        preg_match_all("#@/components/ui/([a-z-]+)'#", $file->getContents(), $matches);
-        $used = [...$used, ...$matches[1]];
-    }
-
-    expect(array_values(array_diff(array_unique($used), StarterSetup::COMPONENTS)))->toBe([]);
+    // Besides what every React and Inertia application has, only what the installer checks.
+    expect(array_values(array_diff(array_unique($packages), ['react', 'react-dom', '@inertiajs/react', ...StarterSetup::PACKAGES])))->toBe([]);
 });
 
 it('points the account pages at the routes the application has', function (array $routes, array $expected) {

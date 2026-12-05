@@ -1,20 +1,20 @@
 import { Link, useForm } from '@inertiajs/react';
 import { ArrowLeftIcon, EyeIcon, EyeOffIcon } from 'lucide-react';
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/lir-kit/ui/button';
 import {
   Field,
   FieldError,
   FieldGroup,
   FieldLabel,
-} from '@/components/ui/field';
+} from '@/lir-kit/ui/field';
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput,
-} from '@/components/ui/input-group';
-import { Spinner } from '@/components/ui/spinner';
+} from '@/lir-kit/ui/input-group';
+import { Spinner } from '@/lir-kit/ui/spinner';
 import { t } from '@/lir-kit/adapters';
 import {
   AuthSplitLayout,

@@ -1,16 +1,16 @@
 import { CheckIcon, ChevronsUpDownIcon, SearchIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button } from './ui/button';
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
-} from '@/components/ui/input-group';
+} from './ui/input-group';
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from '@/components/ui/popover';
+} from './ui/popover';
 import { t } from './adapters';
 
 export type SearchOption = {

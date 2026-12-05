@@ -1,24 +1,24 @@
 import { RefreshCwIcon, UploadIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Alert, AlertDescription } from './ui/alert';
+import { Badge } from './ui/badge';
+import { Button } from './ui/button';
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from '@/components/ui/card';
+} from './ui/card';
 import {
   Field,
   FieldDescription,
   FieldGroup,
   FieldLabel,
-} from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Spinner } from '@/components/ui/spinner';
+} from './ui/field';
+import { Input } from './ui/input';
+import { Skeleton } from './ui/skeleton';
+import { Spinner } from './ui/spinner';
 import { ApiError, KIT_API, api, notify, t } from './adapters';
 import { PageActions } from './layouts/page-actions';
 

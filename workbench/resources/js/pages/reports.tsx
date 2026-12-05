@@ -1,11 +1,11 @@
 import { DownloadIcon, FileSpreadsheetIcon, PrinterIcon, ReceiptTextIcon, SearchIcon, ShoppingCartIcon, TrendingUpIcon, WalletIcon, type LucideIcon } from 'lucide-react';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { DateRangePicker } from '@/lir-kit/date-range-picker';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
-import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Badge } from '@/lir-kit/ui/badge';
+import { Button } from '@/lir-kit/ui/button';
+import { Card, CardContent } from '@/lir-kit/ui/card';
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/lir-kit/ui/input-group';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/lir-kit/ui/table';
 import { CATEGORIES, STATUSES, rangeEndingToday, rupiah, rupiahFull, salesBetween, type Status } from '@/lib/dummy';
 import AppLayout from '@/layouts/app-layout';
 import { notify } from '@/lir-kit/adapters';

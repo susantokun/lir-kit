@@ -31,6 +31,7 @@ final class FreshSetup
         'laravel-vite-plugin' => '^3.1',
         'lucide-react' => '^1.72.0',
         'react' => '^19.2.0',
+        'react-day-picker' => '^10.0.2',
         'react-dom' => '^19.2.0',
         'shadcn' => '^4.23.0',
         'tailwind-merge' => '^3.0.1',

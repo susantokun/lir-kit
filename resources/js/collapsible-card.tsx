@@ -1,11 +1,11 @@
 import { ChevronDownIcon } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
-import { Card } from '@/components/ui/card';
+import { Card } from './ui/card';
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
-} from '@/components/ui/collapsible';
+} from './ui/collapsible';
 
 /**
  * A card whose header (icon, title, one line of help, optional badge) opens and closes its body, closed by default.

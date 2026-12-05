@@ -1,6 +1,6 @@
 import { GlobeIcon, ImageIcon } from 'lucide-react';
-import { Field, FieldError, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
+import { Field, FieldError, FieldLabel } from '../ui/field';
+import { Input } from '../ui/input';
 import { t } from '../adapters';
 import { ImagePicker } from '../image-picker';
 import { postForm } from '../multipart';

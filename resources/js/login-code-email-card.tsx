@@ -1,21 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button } from './ui/button';
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from '@/components/ui/card';
+} from './ui/card';
 import {
   Field,
   FieldGroup,
   FieldLabel,
-} from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Spinner } from '@/components/ui/spinner';
-import { Textarea } from '@/components/ui/textarea';
+} from './ui/field';
+import { Input } from './ui/input';
+import { Skeleton } from './ui/skeleton';
+import { Spinner } from './ui/spinner';
+import { Textarea } from './ui/textarea';
 import { ApiError, api, notify, t } from './adapters';
 import { NoticeDialog } from './shell/notice-dialog';
 import { HelpLabel } from './help-label';

@@ -1,8 +1,8 @@
 import { Link, useForm } from '@inertiajs/react';
-import { Button } from '@/components/ui/button';
-import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
-import { Spinner } from '@/components/ui/spinner';
+import { Button } from '@/lir-kit/ui/button';
+import { Field, FieldError, FieldGroup, FieldLabel } from '@/lir-kit/ui/field';
+import { Input } from '@/lir-kit/ui/input';
+import { Spinner } from '@/lir-kit/ui/spinner';
 import { t } from '@/lir-kit/adapters';
 import { AuthSplitLayout, ENTER, enter } from '@/lir-kit/layouts/auth-split-layout';
 import { authBrand } from '@/config/brand';

@@ -1,6 +1,6 @@
 import { PipetteIcon } from 'lucide-react';
 import { useState, type KeyboardEvent, type PointerEvent } from 'react';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { t } from './adapters';
 import { HEX_COLOR } from './theme-color';
 

@@ -1,13 +1,14 @@
 import { router, usePage } from '@inertiajs/react';
 import { ArrowLeftIcon, SendIcon, Trash2Icon, UsersIcon, XIcon } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Badge } from '../ui/badge';
+import { Button } from '../ui/button';
+import { Checkbox } from '../ui/checkbox';
+import { Field, FieldError, FieldLabel } from '../ui/field';
+import { Input } from '../ui/input';
+import { Skeleton } from '../ui/skeleton';
 import { DatePicker } from '../date-picker';
+import { HelpLabel } from '../help-label';
 import { ApiError, api, notify, t } from '../adapters';
 import { CollapsibleCard } from '../collapsible-card';
 import { PageActions } from '../layouts/page-actions';
@@ -250,7 +251,16 @@ export function CompanyPanel({
                   {errors.name && <FieldError>{errors.name[0]}</FieldError>}
                 </Field>
                 <Field data-invalid={!!errors.slug}>
-                  <FieldLabel htmlFor="company-slug">{t('Slug URL')}</FieldLabel>
+                  <HelpLabel
+                    htmlFor="company-slug"
+                    help={
+                      company.is_main
+                        ? t('Slug perusahaan utama tidak bisa diubah.')
+                        : t('Dipakai di tautan: /{slug}/… Mengubahnya memutus tautan lama.', { slug: address || company.slug })
+                    }
+                  >
+                    {t('Slug URL')}
+                  </HelpLabel>
                   <Input
                     id="company-slug"
                     aria-required={company.can_own && !company.is_main}
@@ -260,11 +270,6 @@ export function CompanyPanel({
                     aria-invalid={!!errors.slug}
                     onChange={(e) => setAddress(e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-/, ''))}
                   />
-                  <FieldDescription>
-                    {company.is_main
-                      ? t('Slug perusahaan utama tidak bisa diubah.')
-                      : t('Dipakai di tautan: /{slug}/… Mengubahnya memutus tautan lama.', { slug: address || company.slug })}
-                  </FieldDescription>
                   {errors.slug && <FieldError>{errors.slug[0]}</FieldError>}
                 </Field>
               </div>

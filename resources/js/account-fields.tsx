@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Field, FieldError, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
+import { Field, FieldError, FieldLabel } from './ui/field';
+import { Input } from './ui/input';
+import { Textarea } from './ui/textarea';
 import { DatePicker } from './date-picker';
 import { toIso } from './dates';
 import { ApiError, api, notify, t } from './adapters';

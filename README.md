@@ -39,12 +39,20 @@ Di kode kit, teks sumber ditulis Bahasa Indonesia (`__()` dan `t()`); terjemahan
 
 ## Syarat
 
-PHP 8.3+, Laravel 12/13, Inertia (React), Tailwind v4 + komponen shadcn/ui (gaya base-nova, Base UI) di `@/components/ui`:
-`alert`, `attachment`, `avatar`, `badge`, `breadcrumb`, `button`, `calendar`, `card`, `collapsible`, `dialog`, `dropdown-menu`, `field`, `input`, `input-group`, `kbd`, `table`, `checkbox`,
-`popover`, `radio-group`, `scroll-area`, `separator`, `sheet`, `sidebar`, `skeleton`, `spinner`, `switch`, `textarea`, `tooltip`.
-Tambah yang belum ada dengan `npx shadcn@latest add <nama>` (`sidebar` ikut membawa `@/hooks/use-mobile`). Ikon memakai `lucide-react`.
-Paket **`@base-ui/react`** juga wajib (shadcn tidak selalu memasangnya). **shadcn berbasis Radix tidak didukung**, termasuk bawaan starter kit React Laravel:
-ikuti [panduan penerapan](docs/PENERAPAN.md) bagian A, yang sudah diuji pada starter itu. Untuk starter dengan **teams** (SaaS), ikuti bagian C.
+PHP 8.3+, Laravel 12/13, Inertia (React), Tailwind v4, paket npm `@base-ui/react`, `class-variance-authority`, `clsx`, `tailwind-merge`, `lucide-react`,
+dan `react-day-picker`, serta `cn()` di `@/lib/utils` (bawaan `shadcn init`). `php artisan lir-kit:install` menyebut yang belum ada.
+
+**Komponen UI milik kit.** Kit membawa komponen dasarnya sendiri di `@/lir-kit/ui/*` (`button`, `card`, `field`, `input`, `dropdown-menu`, `dialog`, `sidebar`, `table`,
+`calendar`, `help-tip`, dan lainnya): berbasis shadcn/ui Base UI (base-nova) dengan ukuran dan gaya yang sudah disesuaikan. Layar kit, halaman starter, dan halaman aplikasi
+memakai komponen yang sama, jadi tampilannya seragam:
+
+```tsx
+import { Button } from '@/lir-kit/ui/button';
+import { Field, FieldLabel } from '@/lir-kit/ui/field';
+```
+
+Komponen ini ikut diperbarui lewat `vendor:publish --tag=lir-kit-js --force`. `@/components/ui` milik proyek tidak dipakai kit; komponen shadcn yang belum ada di kit
+(mis. `select`) tetap bisa dipasang ke sana dengan `npx shadcn@latest add <nama>`. Untuk starter dengan **teams** (SaaS), ikuti [panduan penerapan](docs/PENERAPAN.md) bagian C.
 
 **Isian formulir.** Beri `required` atau `aria-required` pada kontrol di dalam `<Field>`: tanda `*` merah muncul di labelnya (untuk `SearchSelect` dan `DatePicker` pakai prop `required`). Tanggal memakai `DatePicker` / `DateTimePicker` (`@/lir-kit/date-picker`, nilai `yyyy-mm-dd`), dan pratinjau gambar bisa dibungkus `ImageZoom` (`@/lir-kit/image-zoom`) agar bisa diperbesar.
 
@@ -409,13 +417,13 @@ Superadmin mengelola semua perusahaan.
 
 | Per perusahaan | Seluruh aplikasi, diatur dari MAIN | Hanya Superadmin |
 |---|---|---|
-| daftar Pengguna, Peran dan hak akses | Metode masuk, isi email kode masuk, aturan sesi, SSO | License |
-| susunan Menu | Situs: identitas aplikasi, termasuk halaman masuk | kesiapan sistem |
-| server dan alamat pengirim email | Desain aplikasi dan halaman masuk | verifikasi integritas log audit |
-| identitas (halaman detail Perusahaan) dan Desain | server email aplikasi | membuat dan menghapus perusahaan |
-| Log audit (hanya kejadian di perusahaan itu) | | |
+| daftar Pengguna, Peran dan hak akses | Metode masuk, isi email kode masuk, aturan sesi, SSO | kesiapan sistem |
+| susunan Menu | Situs: identitas aplikasi, termasuk halaman masuk | verifikasi integritas log audit |
+| server dan alamat pengirim email | Desain aplikasi dan halaman masuk | membuat dan menghapus perusahaan |
+| identitas (halaman detail Perusahaan) dan Desain | server email aplikasi | |
+| Log audit (hanya kejadian di perusahaan itu) | License | |
 
-- **MAIN mewakili aplikasi.** Kolom tengah diatur Superadmin dan, di MAIN, pemegang haknya: **Kelola pengaturan** untuk metode masuk, SSO, aturan sesi, dan Situs; **Mengatur desain** / **Mengatur email** untuk desain dan email. Pemilik dan Admin MAIN memegang semuanya. Untuk pemasangan on-premise satu perusahaan, cukup pakai MAIN dan ganti namanya. Perubahan oleh selain Superadmin tercatat di log audit MAIN.
+- **MAIN mewakili aplikasi.** Kolom tengah diatur Superadmin dan, di MAIN, pemegang haknya: **Kelola pengaturan** untuk metode masuk, SSO, aturan sesi, Situs, dan License; **Mengatur desain** / **Mengatur email** untuk desain dan email. Pemilik dan Admin MAIN memegang semuanya. Untuk pemasangan on-premise satu perusahaan, cukup pakai MAIN dan ganti namanya. Perubahan oleh selain Superadmin tercatat di log audit MAIN.
 - **Wajib `LIR_REGISTER_GATE=true`** (aplikasi `--fresh` sudah begitu). Tanpa itu peran perusahaan dan tingkat Pemilik/Admin tidak membuka ability apa pun.
 - Pemilik dan Admin perusahaan otomatis memegang ability pengaturan, pengguna, peran, menu, email, desain, dan log audit **di perusahaannya**, apa pun centang perannya. Anggota hanya mendapat yang diberikan perannya.
 - Perusahaan baru mendapat salinan peran yang dibuat di luar perusahaan (mis. dari seeder); bila tidak ada, peran **Admin** dan **Anggota** tanpa hak akses. Peran Superadmin tetap satu, dan hanya Superadmin yang bisa memberikannya.

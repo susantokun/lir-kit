@@ -1,21 +1,21 @@
 import { Link, useForm, usePage } from '@inertiajs/react';
 import { EyeIcon, EyeOffIcon, MailIcon, TriangleAlertIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/lir-kit/ui/button';
 import {
   Field,
   FieldError,
   FieldGroup,
   FieldLabel,
-} from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
+} from '@/lir-kit/ui/field';
+import { Input } from '@/lir-kit/ui/input';
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput,
-} from '@/components/ui/input-group';
-import { Spinner } from '@/components/ui/spinner';
+} from '@/lir-kit/ui/input-group';
+import { Spinner } from '@/lir-kit/ui/spinner';
 import { t } from '@/lir-kit/adapters';
 import {
   AuthSplitLayout,

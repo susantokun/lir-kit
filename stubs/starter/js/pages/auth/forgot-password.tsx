@@ -1,14 +1,14 @@
 import { Link, useForm, usePage } from '@inertiajs/react';
 import { ArrowLeftIcon, MailCheckIcon } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/lir-kit/ui/button';
 import {
   Field,
   FieldError,
   FieldGroup,
   FieldLabel,
-} from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
-import { Spinner } from '@/components/ui/spinner';
+} from '@/lir-kit/ui/field';
+import { Input } from '@/lir-kit/ui/input';
+import { Spinner } from '@/lir-kit/ui/spinner';
 import { t } from '@/lir-kit/adapters';
 import {
   AuthSplitLayout,

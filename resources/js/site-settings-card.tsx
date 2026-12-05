@@ -1,23 +1,23 @@
 import { router } from '@inertiajs/react';
 import { GlobeIcon, ImageIcon, MailIcon, XIcon } from 'lucide-react';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button } from './ui/button';
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from '@/components/ui/card';
+} from './ui/card';
 import {
   Field,
   FieldError,
   FieldGroup,
   FieldLabel,
-} from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Spinner } from '@/components/ui/spinner';
+} from './ui/field';
+import { Input } from './ui/input';
+import { Skeleton } from './ui/skeleton';
+import { Spinner } from './ui/spinner';
 import { ApiError, KIT_API, notify, t } from './adapters';
 import { ImagePicker } from './image-picker';
 import { postForm } from './multipart';

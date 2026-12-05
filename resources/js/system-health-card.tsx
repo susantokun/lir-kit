@@ -1,7 +1,7 @@
 import { ActivityIcon, CircleCheckIcon, TriangleAlertIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Badge } from '@/components/ui/badge';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Badge } from './ui/badge';
+import { Skeleton } from './ui/skeleton';
 import { api, t } from './adapters';
 import { CollapsibleCard } from './collapsible-card';
 import { TONES } from './tones';

@@ -1,6 +1,6 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent } from '../ui/card';
 import { notify, t } from '../adapters';
 import { ImagePicker } from '../image-picker';
 import { ImageZoom } from '../image-zoom';

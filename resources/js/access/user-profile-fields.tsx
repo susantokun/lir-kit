@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { Field, FieldError, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
+import { Button } from '../ui/button';
+import { Field, FieldError, FieldLabel } from '../ui/field';
+import { Input } from '../ui/input';
+import { Textarea } from '../ui/textarea';
 import { DatePicker, DateTimePicker } from '../date-picker';
 import { toIso } from '../dates';
 import { KIT_API, notify, t } from '../adapters';

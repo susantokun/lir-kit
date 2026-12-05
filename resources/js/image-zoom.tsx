@@ -1,7 +1,7 @@
 import { DownloadIcon, XIcon } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
-import { Button } from '@/components/ui/button';
-import { Dialog, DialogClose, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { Button } from './ui/button';
+import { Dialog, DialogClose, DialogContent, DialogTitle } from './ui/dialog';
 import { cn } from '@/lib/utils';
 import { t } from './adapters';
 

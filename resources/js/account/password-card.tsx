@@ -1,6 +1,6 @@
 import { useForm } from '@inertiajs/react';
-import { Field, FieldError, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
+import { Field, FieldError, FieldLabel } from '../ui/field';
+import { Input } from '../ui/input';
 import { t } from '../adapters';
 import { FormCard, FormGrid } from '../layouts/form-card';
 import { SavedNote, type Endpoint } from './saved-note';

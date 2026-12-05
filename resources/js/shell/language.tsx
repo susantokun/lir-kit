@@ -1,21 +1,21 @@
 import { usePage } from '@inertiajs/react';
 import { CheckIcon, LanguagesIcon } from 'lucide-react';
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button } from '../ui/button';
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from '@/components/ui/card';
+} from '../ui/card';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { Spinner } from '@/components/ui/spinner';
+} from '../ui/dropdown-menu';
+import { Spinner } from '../ui/spinner';
 import { ApiError, api, notify, t } from '../adapters';
 import type { KitLocale } from '../i18n';
 import { askToSwitch } from './switch-confirm';

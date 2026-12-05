@@ -1,5 +1,5 @@
-import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
+import { Field, FieldDescription, FieldError, FieldLabel } from '../ui/field';
+import { Input } from '../ui/input';
 import { t } from '../adapters';
 
 /** What the server makes of a name; it adds a number when the slug is taken. */

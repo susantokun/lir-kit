@@ -1,6 +1,6 @@
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent } from './ui/card';
 
 const ACCENTS = {
   blue: { card: 'from-sky-500/15 via-sky-500/5 to-transparent ring-sky-500/20', icon: 'bg-sky-500' },

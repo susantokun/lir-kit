@@ -26,19 +26,19 @@ import {
   type KitNavItem,
   type MenuOverride,
 } from './menu';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { Field, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
+import { Badge } from './ui/badge';
+import { Button } from './ui/button';
+import { Card } from './ui/card';
+import { Field, FieldLabel } from './ui/field';
+import { Input } from './ui/input';
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from '@/components/ui/popover';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Spinner } from '@/components/ui/spinner';
-import { Switch } from '@/components/ui/switch';
+} from './ui/popover';
+import { Skeleton } from './ui/skeleton';
+import { Spinner } from './ui/spinner';
+import { Switch } from './ui/switch';
 import { MENU_ICONS } from './menu-icons';
 import { SaveBar } from './save-bar';
 import { TONES } from './tones';

@@ -1,7 +1,7 @@
 import { createInertiaApp } from '@inertiajs/react';
 import type { ComponentType } from 'react';
 import { createRoot } from 'react-dom/client';
-import { TooltipProvider } from '@/components/ui/tooltip';
+import { TooltipProvider } from '@/lir-kit/ui/tooltip';
 
 const appName = import.meta.env.VITE_APP_NAME || 'LIR-KIT';
 // Each page is loaded when it is first opened.

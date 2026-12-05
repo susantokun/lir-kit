@@ -1,7 +1,7 @@
 import { ImageUpIcon, Trash2Icon } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
+import { Button } from './ui/button';
+import { Spinner } from './ui/spinner';
 import { notify, t } from './adapters';
 import { ImageZoom } from './image-zoom';
 import { PREVIEW_TONE, PreviewBadge } from './preview';

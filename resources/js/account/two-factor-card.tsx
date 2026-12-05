@@ -1,7 +1,7 @@
 import { router, useForm } from '@inertiajs/react';
 import { ShieldCheckIcon, ShieldOffIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button } from '../ui/button';
 import {
   Card,
   CardContent,
@@ -9,10 +9,10 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-} from '@/components/ui/card';
-import { Field, FieldError } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
-import { Spinner } from '@/components/ui/spinner';
+} from '../ui/card';
+import { Field, FieldError } from '../ui/field';
+import { Input } from '../ui/input';
+import { Spinner } from '../ui/spinner';
 import { t } from '../adapters';
 import { NoticeDialog } from '../shell/notice-dialog';
 

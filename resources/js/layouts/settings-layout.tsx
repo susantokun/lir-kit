@@ -1,6 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
-import { Separator } from '@/components/ui/separator';
+import { Separator } from '../ui/separator';
 import { t } from '../adapters';
 import type { KitNavGroup, KitNavLeaf } from '../menu';
 import { leavesOf } from '../nav';

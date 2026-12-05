@@ -1,13 +1,13 @@
 import { EyeIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { Badge } from '@/components/ui/badge';
+import { Badge } from './ui/badge';
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from '@/components/ui/card';
+} from './ui/card';
 import { cn } from '@/lib/utils';
 import { t } from './adapters';
 

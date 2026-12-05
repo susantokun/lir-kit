@@ -1,16 +1,16 @@
 import { useForm } from '@inertiajs/react';
 import { KeyRoundIcon, SmartphoneIcon } from 'lucide-react';
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/lir-kit/ui/button';
 import {
   Field,
   FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
-} from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
-import { Spinner } from '@/components/ui/spinner';
+} from '@/lir-kit/ui/field';
+import { Input } from '@/lir-kit/ui/input';
+import { Spinner } from '@/lir-kit/ui/spinner';
 import { t } from '@/lir-kit/adapters';
 import {
   AuthSplitLayout,
