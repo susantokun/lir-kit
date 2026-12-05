@@ -563,6 +563,7 @@ Menyimpan mode OTP ditolak di server produksi bila email belum bisa terkirim (ma
    <MenuEditor base={buildMyNav(ALL_PERMISSIONS)} onSaved={() => router.reload({ only: ['menuOverrides'] })} />
    ```
    `base` adalah menu bawaan **lengkap** (semua izin dianggap ada) supaya editor melihat semua entri.
+   Bila `base` sengaja menyembunyikan halaman dari orang tertentu (starter: halaman khusus Superadmin bagi admin perusahaan), kirim juga menu lengkapnya sebagai `fullMenu`: saat ia menyimpan, halaman yang tidak ia lihat tetap di urutannya.
 
 Di editor, **Tambah bagian** membuat bagian menu baru (disimpan sebagai baris `kind: group`, tanpa migrasi). Isinya tautan dan folder buatan sendiri
 (tetap sampai tiga level); menu bawaan tidak bisa dipindah ke sana. Bagian kosong tidak tampil di sidebar, dan hanya bagian buatan sendiri yang bisa dihapus.

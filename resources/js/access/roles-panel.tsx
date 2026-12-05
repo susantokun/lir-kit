@@ -207,7 +207,8 @@ export function RolesPanel() {
                 </Field>
               </>
             )}
-            <div className="flex max-h-[50dvh] flex-col gap-4 overflow-y-auto rounded-lg border p-3">
+            {/* Fills what the drawer has left; below this height the drawer scrolls instead. */}
+            <div className="flex min-h-40 flex-col gap-4 overflow-y-auto rounded-lg border p-3">
               {groups.map((group) => (
                 <div key={group.label} className="flex flex-col gap-2">
                   <span className="text-xs font-medium text-muted-foreground uppercase">{group.label}</span>

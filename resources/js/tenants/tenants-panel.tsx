@@ -1,4 +1,4 @@
-import { router } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import { ArrowRightIcon, Building2Icon, CheckIcon, HourglassIcon, PlusIcon, SearchIcon, Settings2Icon, XIcon } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
@@ -27,6 +27,8 @@ import { type Company, type Listing, type Renewal, errorText, levelLabel, termLa
  * with its own page. A superadmin also opens new ones here and answers requests to extend a subscription.
  */
 export function TenantsPanel({ basePath = '/settings/companies' }: { basePath?: string }) {
+  // Without subscriptions (LIR_SUBSCRIPTION=false) there are no renewals, nor a route to ask for them.
+  const subscriptionOn = usePage<{ features?: Record<string, boolean> }>().props.features?.subscription !== false;
   const [listing, setListing] = useState<Listing | null>(null);
   const [pending, setPending] = useState<Renewal[]>([]);
   const [adding, setAdding] = useState(false);
@@ -46,13 +48,17 @@ export function TenantsPanel({ basePath = '/settings/companies' }: { basePath?: 
       notify(errorText(e), true);
     }
 
+    if (!subscriptionOn) {
+      return;
+    }
+
     // Only the superadmin may see them; anyone else is told no, which is not an error here.
     try {
       setPending((await api<{ data: Renewal[] }>('/subscription-renewals')).data);
     } catch {
       setPending([]);
     }
-  }, []);
+  }, [subscriptionOn]);
 
   useEffect(() => {
     void load();

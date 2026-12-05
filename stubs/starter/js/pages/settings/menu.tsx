@@ -34,7 +34,8 @@ function arrangeable(groups: KitNavGroup[], tenancy?: SharedTenancy | null): Kit
 export default function Menu() {
   const { features, tenancy } = usePage<{ features?: Record<string, boolean>; tenancy?: SharedTenancy | null }>().props;
   // Memoised: the editor starts over whenever its base changes.
-  const base = useMemo(() => arrangeable(buildNav(undefined, features), tenancy), [features, tenancy]);
+  const fullMenu = useMemo(() => buildNav(undefined, features), [features]);
+  const base = useMemo(() => arrangeable(fullMenu, tenancy), [fullMenu, tenancy]);
 
   return (
     <SettingsPage
@@ -43,6 +44,7 @@ export default function Menu() {
     >
       <MenuEditor
         base={base}
+        fullMenu={fullMenu}
         onSaved={() => router.reload({ only: ['menuOverrides'] })}
       />
     </SettingsPage>

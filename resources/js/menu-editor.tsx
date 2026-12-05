@@ -263,7 +263,7 @@ function SidebarPreview({ tree }: { tree: ArrGroup[] }) {
     >
       <nav
         aria-label={t('Pratinjau menu samping')}
-        className="max-h-[60vh] overflow-y-auto rounded-xl border bg-card p-2"
+        className="max-h-[60vh] overflow-y-auto rounded-xl border bg-card p-2 @5xl:max-h-[calc(100dvh-14rem)]"
       >
         {groups.length === 0 && (
           <p className="px-2 py-4 text-center text-sm text-muted-foreground">
@@ -540,34 +540,117 @@ function Row({
   );
 }
 
-/**
- * What was saved for entries this editor does not show (base left them out for this person), kept as it was: saving
- * replaces the whole menu, and must not undo what someone else arranged there.
- */
-function withUnshown(rows: MenuOverride[], saved: MenuOverride[]): MenuOverride[] {
-  const shown = new Set(rows.map((row) => row.key));
+/** The keys under every section and folder, in order; '' holds the sections themselves. */
+function siblingLists(tree: ArrGroup[]): Map<string, string[]> {
+  const lists = new Map<string, string[]>([['', tree.map((g) => g.key)]]);
+  const walk = (parent: string, nodes: ArrNode[]) => {
+    lists.set(parent, nodes.map((n) => n.key));
+    nodes.forEach((n) => n.children && walk(n.key, n.children));
+  };
 
-  return [
-    ...rows,
-    ...saved.filter(
+  tree.forEach((g) => walk(g.key, g.items));
+
+  return lists;
+}
+
+/** Every key of an arranged menu. */
+function keysOf(tree: ArrGroup[]): Set<string> {
+  return new Set([...siblingLists(tree).values()].flat());
+}
+
+/**
+ * The rows to save: the editor's tree, plus what was saved for entries this editor does not show (base left them out
+ * for this person), kept as it was. Saving replaces the whole menu, and must not undo what someone else arranged there.
+ *
+ * With `fullMenu` (the built-in menu with nothing left out), the entries left out also keep their place among the
+ * ones shown: in each list, the shown entries take the places they had, in their new order, around the others.
+ */
+function withUnshown(
+  tree: ArrGroup[],
+  saved: MenuOverride[],
+  base: KitNavGroup[],
+  fullMenu?: KitNavGroup[],
+): MenuOverride[] {
+  const rows = overridesFromTree(tree);
+  const shown = new Set(rows.map((row) => row.key));
+  const kept = saved
+    .filter(
       (o) =>
         !shown.has(o.key) &&
         // Own entries are only missing when the built-in folder or section holding them is not shown.
         (!o.key.startsWith('custom.') ||
           (!!o.parent_key && !o.parent_key.startsWith('custom.') && !shown.has(o.parent_key))),
-    ),
-  ];
+    )
+    .map((o) => ({ ...o }));
+
+  if (!fullMenu) {
+    return [...rows, ...kept];
+  }
+
+  const full = arrangeNav(fullMenu, saved);
+  const offered = keysOf(arrangeNav(base, saved));
+  const leftOut = new Set([...keysOf(full)].filter((key) => !offered.has(key)));
+  const before = siblingLists(full);
+  const rowOf = new Map([...rows, ...kept].map((row) => [row.key, row]));
+  const added: MenuOverride[] = [];
+
+  siblingLists(tree).forEach((keys, parent) => {
+    const old = before.get(parent) ?? [];
+
+    if (!old.some((key) => leftOut.has(key))) {
+      return;
+    }
+
+    const next = [...keys];
+    const merged: string[] = [];
+
+    old.forEach((key) => {
+      if (leftOut.has(key)) {
+        merged.push(key);
+      } else if (keys.includes(key)) {
+        merged.push(next.shift() as string);
+      }
+    });
+    merged.push(...next);
+
+    merged.forEach((key, i) => {
+      const row = rowOf.get(key);
+
+      if (row) {
+        row.order_column = i;
+      } else {
+        // Left out and never saved: written now, so it stays where it was.
+        added.push({
+          key,
+          title: null,
+          icon: null,
+          is_visible: true,
+          order_column: i,
+          parent_key: null,
+          kind: null,
+          url: null,
+          new_tab: false,
+        });
+      }
+    });
+  });
+
+  return [...rows, ...kept, ...added];
 }
 
 /**
  * The sidebar editor. Pass your built-in menu (what your own nav code builds with every entry visible) as `base`,
  * and `onSaved` to refresh the menu the sidebar shows (e.g. router.reload({ only: ['menuOverrides'] })).
+ * When `base` leaves out entries this person may not arrange, pass the whole built-in menu as `fullMenu`: saving then
+ * keeps those entries where they were among the others.
  */
 export function MenuEditor({
   base,
+  fullMenu,
   onSaved,
 }: {
   base: KitNavGroup[];
+  fullMenu?: KitNavGroup[];
   onSaved?: () => void;
 }) {
   const [overrides, setOverrides] = useState<MenuOverride[] | null>(null);
@@ -850,7 +933,7 @@ export function MenuEditor({
     try {
       const saved = await api<{ items: MenuOverride[] }>('/menu', {
         method: 'PUT',
-        body: { items: withUnshown(overridesFromTree(tree), overrides ?? []) },
+        body: { items: withUnshown(tree, overrides ?? [], base, fullMenu) },
       });
       setOverrides(saved.items);
       onSaved?.();
