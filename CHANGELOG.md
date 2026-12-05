@@ -3,6 +3,31 @@
 Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis dengan bagian
 **Backend**, **Frontend** (apakah perlu `vendor:publish --tag=lir-kit-js --force`), dan **Upgrade** (langkah khusus).
 
+## [0.30.0] - 2026-12-05: komponen UI milik kit, License untuk Admin MAIN
+
+### Frontend
+- **Kit kini membawa komponen dasarnya sendiri** di `@/lir-kit/ui/*` (30 komponen: `button`, `card`, `field`, `input`, `dropdown-menu`, `dialog`, `sidebar`, `table`, `calendar`, dan lainnya, plus `help-tip`). Isinya shadcn/ui Base UI yang sudah disesuaikan, sama dengan playground. Sebelumnya kit memakai `@/components/ui` milik proyek, sehingga proyek yang memasang komponen standar shadcn tampil lebih rapat daripada playground (tombol, menu dropdown, kartu).
+- Semua komponen kit dan halaman starter memakai `@/lir-kit/ui/*`. `@/components/ui` dan `@/hooks/use-mobile` milik proyek tidak lagi dipakai kit.
+- `HelpTip` pindah ke `ui/help-tip.tsx`; `@/lir-kit/help-label` tetap mengekspornya.
+- Keterangan slug di halaman Perusahaan kini berupa ikon "?" di label, tidak lagi teks di bawah isian.
+- Perbaikan: kartu Webhook (dan Token API) di halaman API & Webhook tidak lagi muncul dan tertahan di skeleton saat bagiannya dimatikan (`LIR_WEBHOOKS=false`) sementara yang lain menyala.
+- Starter: License pindah dari `PLATFORM_PAGES` ke `MAIN_PAGES` di `config/nav.ts`, jadi menunya tampil di MAIN bagi pemegang **Kelola pengaturan**.
+- Perlu `vendor:publish --tag=lir-kit-js --force` (lalu pulihkan `adapters.ts`).
+
+### Backend
+- **Admin MAIN kini bisa membuka License** (lihat, aktifkan, unggah berkas, periksa ulang), sama seperti metode masuk dan Situs: rutenya memakai `lir.platform:main` dan hak **Kelola pengaturan**. Yang tetap khusus Superadmin: kesiapan sistem, verifikasi integritas log audit, membuat dan menghapus perusahaan.
+- `lir-kit:install --fresh` tidak lagi mengambil komponen dari registry shadcn; `react-day-picker` masuk paket yang dipasang.
+- Pemeriksaan frontend pemasang kini memeriksa paket npm yang dipakai komponen kit (`StarterSetup::PACKAGES`) dan `@/lib/utils`, bukan daftar komponen shadcn. `StarterSetup::COMPONENTS` dihapus.
+
+### Upgrade
+- `composer update susantokun/lir-kit`, lalu `php artisan vendor:publish --tag=lir-kit-js --force` dan pulihkan `adapters.ts`. Pastikan paket `@base-ui/react`, `class-variance-authority`, `clsx`, `tailwind-merge`, `lucide-react`, dan `react-day-picker` ada (proyek yang sudah memasang komponen shadcn kit biasanya sudah punya semuanya).
+- Halaman starter dan halaman aplikasi Anda: ganti impor `@/components/ui/<nama>` menjadi `@/lir-kit/ui/<nama>` agar memakai komponen yang sama dengan kit. Tanpa itu tetap jalan, hanya tampilannya mengikuti komponen shadcn milik proyek. Di PowerShell, dari root proyek:
+  ```powershell
+  Get-ChildItem resources/js -Recurse -Include *.ts,*.tsx | Where-Object { $_.FullName -notmatch '\\(lir-kit|components\\ui)\\' } | ForEach-Object { $c = Get-Content $_ -Raw; $n = $c -replace '@/components/ui/', '@/lir-kit/ui/'; if ($n -ne $c) { Set-Content $_ $n -NoNewline -Encoding utf8 } }
+  ```
+- `@/components/ui` milik proyek boleh dibiarkan untuk komponen shadcn yang tidak dibawa kit.
+- Menu License untuk Admin MAIN di proyek yang menyalin starter: di `config/nav.ts` pindahkan `'/settings/license'` dari `PLATFORM_PAGES` ke `MAIN_PAGES`. Bila License harus tetap hanya untuk Superadmin, jangan beri tingkat Pemilik/Admin MAIN atau hak Kelola pengaturan di MAIN kepada orang lain.
+
 ## [0.29.0] - 2026-12-05: MAIN mewakili aplikasi
 
 ### Backend
