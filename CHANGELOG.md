@@ -3,6 +3,18 @@
 Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis dengan bagian
 **Backend**, **Frontend** (apakah perlu `vendor:publish --tag=lir-kit-js --force`), dan **Upgrade** (langkah khusus).
 
+## [0.26.2] - 2026-12-05: urutan menu tetap saat admin menyimpan
+
+### Frontend
+- Editor menu: admin perusahaan yang menyimpan menu tidak lagi menggeser urutan halaman yang hanya terlihat oleh Superadmin. Sebelumnya, sesudah admin menyimpan (walau tanpa mengubah urutan), Superadmin bisa melihat mis. Menu pindah ke atas Desain. Prop opsional baru `fullMenu` pada `MenuEditor`: menu bawaan lengkap, dipakai bila `base` menyembunyikan sebagian halaman. Tanpa prop itu perilakunya sama seperti sebelumnya.
+- Dialog Peran: daftar hak akses kini mengisi sisa tinggi laci, tidak lagi menggulir sementara di bawahnya masih ada ruang kosong. Di layar yang sangat pendek, lacinya yang menggulir.
+- Pratinjau di editor menu (layar lebar) memakai tinggi layar yang tersisa, bukan 60% layar.
+- Halaman Perusahaan tidak lagi meminta daftar perpanjangan langganan saat langganan dimatikan (`LIR_SUBSCRIPTION=false`), yang dulu berakhir 404 di konsol.
+- Perlu `vendor:publish --tag=lir-kit-js --force` (lalu pulihkan `adapters.ts`).
+
+### Upgrade
+- Starter: salin perubahan `pages/settings/menu.tsx` (mengirim `fullMenu={buildNav(undefined, features)}` ke `MenuEditor`). Tanpa itu perbaikan urutan menu tidak berlaku. Urutan yang terlanjur bergeser bisa dirapikan sekali dari layar Menu sebagai Superadmin.
+
 ## [0.26.1] - 2026-12-05: daftar hak token dan susunan menu Pengaturan
 
 ### Backend
