@@ -99,7 +99,14 @@ export function ApiTokensCard() {
     setErrors({});
     setForm(
       row
-        ? { id: row.id, name: row.name, abilities: row.abilities, days: '', forever: row.expires_at === null }
+        ? {
+            id: row.id,
+            name: row.name,
+            // A permission no API address asks for any more cannot be saved again.
+            abilities: row.abilities.filter((key) => options.some((option) => option.key === key)),
+            days: '',
+            forever: row.expires_at === null,
+          }
         : { id: null, name: '', abilities: [], days: '', forever: true },
     );
   };
@@ -239,6 +246,7 @@ export function ApiTokensCard() {
             </Field>
             <Choices
               label={t('Hak akses token')}
+              empty={t('Belum ada alamat API yang meminta hak akses.')}
               options={options}
               chosen={form.abilities}
               onChange={(abilities) => setForm({ ...form, abilities })}
@@ -614,17 +622,20 @@ function Choices({
   chosen,
   onChange,
   error,
+  empty,
 }: {
   label: string;
   options: Option[];
   chosen: string[];
   onChange: (chosen: string[]) => void;
   error?: string;
+  empty?: string;
 }) {
   return (
     <Field data-invalid={!!error}>
       <FieldLabel>{label}</FieldLabel>
       <div className="flex max-h-[40dvh] flex-col gap-2 overflow-y-auto rounded-lg border p-3">
+        {options.length === 0 && <p className="text-sm text-muted-foreground">{empty}</p>}
         {options.map((option) => (
           <label key={option.key} className="flex items-center gap-2 text-sm select-none">
             <Checkbox

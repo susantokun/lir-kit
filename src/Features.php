@@ -54,7 +54,7 @@ final class Features
         self::DESIGN => 'Desain aplikasi (warna, huruf, tata letak)',
         self::SSO => 'Masuk dengan SSO (OpenID Connect)',
         self::SESSIONS => 'Riwayat login, sesi aktif, dan satu sesi per akun',
-        self::HEALTH => 'Kesiapan sistem (halaman Integrasi dan lir-kit:doctor)',
+        self::HEALTH => 'Kesiapan sistem (halaman Kesiapan Sistem dan lir-kit:doctor)',
         self::NOTIFICATIONS => 'Notifikasi di dalam aplikasi (lonceng)',
     ];
 

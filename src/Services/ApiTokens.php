@@ -3,8 +3,12 @@
 namespace Lir\Kit\Services;
 
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Routing\Route as RoutingRoute;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
+use Lir\Kit\Features;
+use Lir\Kit\Http\Middleware\AuthenticateApiToken;
 use Lir\Kit\LirKit;
 use Lir\Kit\Models\ApiToken;
 
@@ -33,18 +37,41 @@ class ApiTokens
     }
 
     /**
-     * What this person may put on a token: the permissions they hold, except the one that makes tokens.
+     * What this person may put on a token: the permissions they hold that some API address asks for, except the one
+     * that makes tokens. A tick that opens nothing is not offered.
      *
      * @return list<array{key: string, label: string}>
      */
     public function grantable(Authenticatable $user): array
     {
-        $held = LirKit::permissions($user);
+        $held = array_intersect(LirKit::permissions($user), $this->usedByApi());
 
         return collect($this->access->groups())
             ->flatMap(fn (array $group) => $group['permissions'])
             ->filter(fn (array $permission) => in_array($permission['key'], $held, true) && $permission['key'] !== Access::apiAbility())
             ->unique('key')
+            ->values()
+            ->all();
+    }
+
+    /**
+     * The permissions the API asks for: those named on a route behind `lir.api:...`, the one of the kit's own users
+     * address, and those in config 'lir-kit.api.abilities' (checked inside the application's code instead).
+     *
+     * @return list<string>
+     */
+    public function usedByApi(): array
+    {
+        $onRoutes = collect(Route::getRoutes()->getRoutes())
+            ->flatMap(fn (RoutingRoute $route) => (array) $route->middleware())
+            ->filter(fn (mixed $middleware) => is_string($middleware)
+                && (str_starts_with($middleware, 'lir.api:') || str_starts_with($middleware, AuthenticateApiToken::class.':')))
+            ->flatMap(fn (string $middleware) => explode(',', Str::after($middleware, ':')));
+
+        return $onRoutes
+            ->merge(Features::enabled(Features::ACCESS) ? [Access::usersAbility()] : [])
+            ->merge((array) config('lir-kit.api.abilities', []))
+            ->unique()
             ->values()
             ->all();
     }

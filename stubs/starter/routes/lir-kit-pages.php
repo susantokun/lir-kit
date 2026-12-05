@@ -23,14 +23,14 @@ $pages = [
     Features::MAIL => ['settings/mail' => 'settings/mail'],
     Features::MENU => ['settings/menu' => 'settings/menu'],
     Features::LICENSE => ['settings/license' => 'settings/license'],
-    Features::HEALTH => ['settings/integrations' => 'settings/integrations'],
+    Features::HEALTH => ['settings/system-health' => 'settings/system-health'],
 ];
 
 $routes = [];
 
 // REST API dan webhook mati secara bawaan: halamannya hanya ada bila salah satunya dinyalakan.
 if (ApiTokens::enabled() || Webhooks::enabled()) {
-    $pages['api'] = ['settings/api' => 'settings/api'];
+    $pages['api'] = ['settings/integrations/api' => 'settings/integrations/api'];
 }
 
 if (Tenancy::enabled()) {

@@ -11,7 +11,7 @@ return [
     |   locale  : pilihan bahasa per pengguna            design : desain aplikasi
     |   sso     : masuk dengan SSO (tetap tersembunyi sampai diatur)
     |   sessions : riwayat login, sesi aktif, satu sesi per akun
-    |   health   : kesiapan sistem (halaman Integrasi dan `lir-kit:doctor`)
+    |   health   : kesiapan sistem (halaman Kesiapan Sistem dan `lir-kit:doctor`)
     | Tabel `lir_*` tetap dibuat oleh migrasi walau bagiannya dimatikan (kosong dan tidak berbahaya).
     */
     'features' => [
@@ -229,7 +229,7 @@ return [
     // Ability untuk Pengaturan > Desain. Null = memakai 'ability'. Dengan 'lir-kit.design' hanya Superadmin (dan peran yang diberi) yang bisa.
     'design_ability' => null,
 
-    // Ability untuk Pengaturan > Sistem > Integrasi (kesiapan sistem). Null = memakai 'ability'. Dengan 'lir-kit.health' hanya Superadmin (dan peran yang diberi) yang bisa.
+    // Ability untuk Pengaturan > Sistem > Kesiapan Sistem. Null = memakai 'ability'. Dengan 'lir-kit.health' hanya Superadmin (dan peran yang diberi) yang bisa.
     'health_ability' => null,
 
     /*
@@ -253,11 +253,14 @@ return [
     | middleware 'lir.api:nama.hak' (tanpa session dan CSRF, mis. di routes/api.php).
     |   prefix     : awalan alamat bawaan kit (me, users)
     |   rate_limit : permintaan per menit untuk tiap token
+    |   abilities  : hak yang bisa dicentang pada token selain yang dipakai di rute 'lir.api:...', bila Anda
+    |                memeriksanya sendiri di dalam kode, mis. ['laporan.lihat']
     */
     'api' => [
         'enabled' => env('LIR_API', false),
         'prefix' => env('LIR_API_PREFIX', 'lir-api/v1'),
         'rate_limit' => env('LIR_API_RATE_LIMIT', 60),
+        'abilities' => [],
     ],
 
     /*

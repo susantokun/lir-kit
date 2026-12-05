@@ -9,7 +9,7 @@ use Lir\Kit\Services\Access;
 use Lir\Kit\Services\SystemHealth;
 
 /**
- * Pengaturan > Sistem > Integrasi: readiness of this installation. Needs the ability in config 'lir-kit.health_ability' (or 'ability').
+ * Pengaturan > Sistem > Kesiapan Sistem: readiness of this installation. Needs the ability in config 'lir-kit.health_ability' (or 'ability').
  */
 class SystemHealthController extends Controller
 {

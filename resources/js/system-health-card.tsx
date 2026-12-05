@@ -19,8 +19,11 @@ const TILE: Record<Check['status'], string> = {
   fail: 'border-destructive/30 bg-destructive/5',
 };
 
-/** Readiness of the installation: the same checks as `php artisan lir-kit:doctor`. */
-export function SystemHealthCard({ defaultOpen = true }: { defaultOpen?: boolean }) {
+/**
+ * Readiness of the installation: the same checks as `php artisan lir-kit:doctor`. Pass `collapsible={false}` where it
+ * is the only thing on the page.
+ */
+export function SystemHealthCard({ defaultOpen = true, collapsible = true }: { defaultOpen?: boolean; collapsible?: boolean }) {
   const [checks, setChecks] = useState<Check[] | null>(null);
   const [error, setError] = useState('');
 
@@ -36,6 +39,7 @@ export function SystemHealthCard({ defaultOpen = true }: { defaultOpen?: boolean
   return (
     <CollapsibleCard
       defaultOpen={defaultOpen}
+      collapsible={collapsible}
       icon={<ActivityIcon className="size-4" />}
       title={t('Kesiapan sistem')}
       description={t('Pemeriksaan konfigurasi, antrean, penjadwal, dan integritas log untuk production.')}

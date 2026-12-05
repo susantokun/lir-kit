@@ -143,6 +143,24 @@ it('guards the routes an application adds, inside the company of the token', fun
     callApi($this, $token, '/api/penjualan')->assertOk()->assertJsonPath('company', $this->alpha->id);
 });
 
+it('offers only the permissions some API address asks for', function () {
+    asInAlpha($this, $this->owner)->getJson('/lir-kit/api-tokens')->assertOk()->assertJsonPath('abilities.*.key', ['lir-kit.users']);
+    $this->postJson('/lir-kit/api-tokens', ['name' => 'X', 'abilities' => ['lir-kit.menu']])->assertJsonValidationErrors('abilities.0');
+});
+
+it('also offers what a route of the application asks for, or what config names', function (string $how) {
+    config(['lir-kit.menu_ability' => 'lir-kit.menu']);
+
+    match ($how) {
+        'route' => Route::middleware('lir.api:lir-kit.menu')->get('api/menu', fn () => []),
+        'config' => config(['lir-kit.api.abilities' => ['lir-kit.menu']]),
+    };
+
+    $keys = asInAlpha($this, $this->owner)->getJson('/lir-kit/api-tokens')->assertOk()->json('abilities.*.key');
+
+    expect($keys)->toContain('lir-kit.users', 'lir-kit.menu')->toHaveCount(2);
+})->with(['route', 'config']);
+
 it('does not let anyone put on a token what they do not hold', function () {
     $this->actingAs($this->owner)->withSession([Tenancy::SESSION => $this->alpha->id])
         ->postJson('/lir-kit/api-tokens', ['name' => 'X', 'abilities' => ['sales.view']])

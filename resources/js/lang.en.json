@@ -920,5 +920,9 @@
     "Cabut token API": "Revoke API token",
     "Hapus webhook": "Delete webhook",
     "Lihat rahasia webhook": "View webhook secret",
-    "Buat ulang rahasia webhook": "Regenerate webhook secret"
+    "Buat ulang rahasia webhook": "Regenerate webhook secret",
+    "Belum ada alamat API yang meminta hak akses.": "No API address asks for a permission yet.",
+    "Kesiapan Sistem": "System readiness",
+    "Apakah server aplikasi ini siap dipakai.": "Whether the server of this application is ready.",
+    "Atur perusahaan, email, desain, menu, sambungan ke layanan lain, dan sistem aplikasi.": "Set up companies, email, design, the menu, connections to other services, and the application itself."
 }

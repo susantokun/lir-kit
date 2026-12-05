@@ -1,4 +1,5 @@
 import {
+  ActivityIcon,
   BadgeCheckIcon,
   Building2Icon,
   CalendarClockIcon,
@@ -24,7 +25,7 @@ import { setLockedKeys, type KitNavGroup } from '@/lir-kit/menu';
 import { t } from '@/lir-kit/adapters';
 
 /** Entries that cannot be hidden in the menu editor (same list as config/lir-kit.php 'menu_locked'). */
-setLockedKeys(['/dashboard', '/settings/menu', 'folder.pengaturan', 'folder.sistem']);
+setLockedKeys(['/dashboard', '/settings/menu', 'folder.pengaturan']);
 
 /**
  * Pages that belong to a company: with companies on they live under "/{company}/...", and the layout adds the slug of
@@ -36,7 +37,7 @@ export const COMPANY_PAGES = ['/dashboard'];
 export const ACCOUNT_PAGES = ['/settings/profile', '/settings/security', '/settings/appearance'];
 
 /** Pages about the whole application: left out for whoever may not change it (companies on, not the superadmin). */
-export const PLATFORM_PAGES = ['/settings/login-method', '/settings/site', '/settings/integrations', '/settings/license'];
+export const PLATFORM_PAGES = ['/settings/login-method', '/settings/site', '/settings/system-health', '/settings/license'];
 
 /** In the default company these pages set up the whole application, so only the superadmin gets them there. */
 export const APP_IN_MAIN = ['/settings/mail', '/settings/design'];
@@ -50,11 +51,11 @@ const REQUIRES: Record<string, string> = {
   '/settings/login-method': 'lir-kit.manage',
   '/settings/site': 'lir-kit.manage',
   '/settings/design': 'lir-kit.design',
-  '/settings/integrations': 'lir-kit.health',
+  '/settings/system-health': 'lir-kit.health',
   '/settings/mail': 'lir-kit.mail',
   '/settings/license': 'lir-kit.manage',
   '/settings/menu': 'lir-kit.menu',
-  '/settings/api': 'lir-kit.api',
+  '/settings/integrations/api': 'lir-kit.api',
 };
 
 /** The part of the kit a page belongs to (config 'lir-kit.features'). A page whose part is off is left out of the menu. */
@@ -65,7 +66,7 @@ const FEATURE: Record<string, string> = {
   '/settings/login-method': 'otp',
   '/settings/site': 'site',
   '/settings/design': 'design',
-  '/settings/integrations': 'health',
+  '/settings/system-health': 'health',
   '/settings/mail': 'mail',
   '/settings/menu': 'menu',
   '/settings/license': 'license',
@@ -91,7 +92,7 @@ export function buildNav(
   // Companies are off unless the server says they are on, also in the menu editor.
   // So are the API and webhooks.
   const featureOn = (href: string) => {
-    if (href === '/settings/api') {
+    if (href === '/settings/integrations/api') {
       return features?.api === true || features?.webhooks === true;
     }
 
@@ -139,24 +140,32 @@ export function buildNav(
           key: 'folder.pengaturan',
           href: '/settings/site',
           label: t('Pengaturan'),
-          description: t('Atur perusahaan, identitas situs, desain, email pengirim, menu, dan lisensi aplikasi.'),
+          description: t('Atur perusahaan, email, desain, menu, sambungan ke layanan lain, dan sistem aplikasi.'),
           icon: SettingsIcon,
+          // Pages of a company first; what is about the whole application sits under Sistem.
           children: [
-            { href: '/settings/site', label: t('Situs'), icon: GlobeIcon },
             { href: '/settings/companies', label: t('Perusahaan'), icon: Building2Icon },
+            { href: '/settings/subscription', label: t('Langganan'), icon: CalendarClockIcon },
             { href: '/settings/mail', label: t('Email'), icon: MailIcon },
-            { href: '/settings/api', label: t('API & Webhook'), icon: WebhookIcon },
+            { href: '/settings/design', label: t('Desain'), icon: PaintbrushIcon },
+            { href: '/settings/menu', label: t('Menu'), icon: MenuIcon },
+            {
+              key: 'folder.integrasi',
+              href: '/settings/integrations/api',
+              label: t('Integrasi'),
+              icon: PlugIcon,
+              // Add your own connections here (/settings/integrations/sap, ...), one page each with its own permission.
+              children: [{ href: '/settings/integrations/api', label: t('API & Webhook'), icon: WebhookIcon }],
+            },
             {
               key: 'folder.sistem',
-              href: '/settings/menu',
+              href: '/settings/site',
               label: t('Sistem'),
               icon: ServerCogIcon,
               children: [
-                { href: '/settings/menu', label: t('Menu'), icon: MenuIcon },
-                { href: '/settings/design', label: t('Desain'), icon: PaintbrushIcon },
-                { href: '/settings/integrations', label: t('Integrasi'), icon: PlugIcon },
+                { href: '/settings/site', label: t('Situs'), icon: GlobeIcon },
+                { href: '/settings/system-health', label: t('Kesiapan Sistem'), icon: ActivityIcon },
                 { href: '/settings/license', label: t('License'), icon: BadgeCheckIcon },
-                { href: '/settings/subscription', label: t('Langganan'), icon: CalendarClockIcon },
               ],
             },
           ],
