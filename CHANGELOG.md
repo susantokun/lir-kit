@@ -3,6 +3,17 @@
 Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis dengan bagian
 **Backend**, **Frontend** (apakah perlu `vendor:publish --tag=lir-kit-js --force`), dan **Upgrade** (langkah khusus).
 
+## [0.28.1] - 2026-12-05: migrasi enkripsi pengaturan dihapus
+
+### Backend
+- Migrasi `2026_12_05_000020_encrypt_lir_kit_settings` dihapus. Isinya hanya mengenkripsi baris pengaturan lama, jadi di pemasangan baru tidak berbuat apa-apa. Baris yang ditulis sebelum 0.26.0 tetap terbaca dan terenkripsi saat disimpan lagi dari layar. Kata sandi SMTP dan Client Secret SSO sudah terenkripsi sejak awal.
+
+### Upgrade
+- Tidak ada langkah wajib. Catatan migrasi lama di tabel `migrations` boleh dibiarkan (`migrate:rollback` hanya menulis "Migration not found") atau dihapus:
+  ```sql
+  delete from migrations where migration = '2026_12_05_000020_encrypt_lir_kit_settings';
+  ```
+
 ## [0.28.0] - 2026-12-05: nama dan logo situs di halaman masuk
 
 ### Frontend
