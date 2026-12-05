@@ -3,6 +3,23 @@
 Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis dengan bagian
 **Backend**, **Frontend** (apakah perlu `vendor:publish --tag=lir-kit-js --force`), dan **Upgrade** (langkah khusus).
 
+## [0.22.0] - 2026-12-05: tombol pengaturan per perusahaan, daftar jadi list
+
+### Frontend
+- **Perlu** `vendor:publish --tag=lir-kit-js --force` (lalu pulihkan `adapters.ts`).
+- Di pemilih perusahaan, tiap perusahaan yang Anda miliki atau kelola (Pemilik, Admin, Superadmin) punya **tombol pengaturan** di samping namanya. Tombol itu membuka halaman perusahaan tersebut sekaligus memakainya.
+- Berpindah perusahaan saat berada di halaman detail perusahaan sekarang membuka halaman perusahaan yang dipilih, bukan tetap menampilkan yang lama.
+- Daftar di halaman Perusahaan menjadi list satu kolom, satu baris per perusahaan.
+- Form **Perusahaan baru** di pemilih perusahaan sekarang punya isian Slug URL, sama dengan Tambah perusahaan (berkas baru `tenants/new-company-fields.tsx`).
+- Pilihan di menu dropdown dan daftar pilihan memakai kursor tangan (`css/lir-kit-starter.css`).
+- Kartu anggota di halaman detail Perusahaan menjadi **Pemilik & Admin**: hanya mereka yang dimuat, sehingga perusahaan dengan ribuan anggota tetap ringan. Anggota biasa dicari lewat nama atau email untuk diangkat, atau diatur di layar Pengguna (berkas baru `tenants/promote-member.tsx`; `CompanyPanel` menerima `usersPath`).
+- `members` pada jawaban halaman perusahaan kini hanya berisi Pemilik dan Admin; jumlah seluruhnya ada di `company.members_count`. `GET /lir-kit/tenants/{tenant}/members` tetap mengirim semua, dan menerima `?search=` (paling banyak 10 anggota biasa).
+- `TenantSwitcher` menerima `settingsPath` (bawaan `/settings/companies`; `null` untuk menyembunyikan tombolnya).
+
+### Upgrade
+- `composer update susantokun/lir-kit` (naikkan ke `^0.22`), lalu terbitkan ulang JS.
+- Proyek yang sudah ada: salin aturan kursor dari `vendor/susantokun/lir-kit/stubs/starter/css/lir-kit-starter.css` ke `resources/css/lir-kit-starter.css` (opsional).
+
 ## [0.21.1] - 2026-12-05: "Slug URL", bukan "Alamat"
 
 ### Backend

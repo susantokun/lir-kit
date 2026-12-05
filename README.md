@@ -389,6 +389,8 @@ Pengalih di sidebar hanya menampilkan nama bila orang itu cuma punya satu perusa
 
 Superadmin mengelola semua perusahaan.
 
+**Anggota.** Halaman perusahaan hanya menampilkan Pemilik dan Admin. Anggota biasa dicari di sana untuk diangkat, atau diatur di Akses > Pengguna.
+
 **Undangan.** Anggota baru diundang lewat email dari halaman perusahaan (`/settings/companies/{slug}`). Tautannya berlaku `invite_days` hari (bawaan 7), dan orang itu baru menjadi anggota setelah menerimanya; yang belum punya akun membuatnya di halaman itu. Jawaban untuk email terdaftar dan tidak terdaftar sama. Perlu email yang bisa terkirim.
 
 **Semuanya per perusahaan.** Dengan perusahaan menyala (`tenants.isolate`, bawaan `true`):
