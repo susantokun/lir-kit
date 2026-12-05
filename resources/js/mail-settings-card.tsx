@@ -129,6 +129,7 @@ export function MailSettingsCard() {
                 <FieldLabel htmlFor="mail-host">{t('Server SMTP')}</FieldLabel>
                 <Input
                   id="mail-host"
+                  aria-required={form.enabled}
                   placeholder="smtp.perusahaan.co.id"
                   value={form.host}
                   onChange={(e) => set('host', e.target.value)}
@@ -138,6 +139,7 @@ export function MailSettingsCard() {
                 <FieldLabel htmlFor="mail-port">{t('Port')}</FieldLabel>
                 <Input
                   id="mail-port"
+                  aria-required
                   type="number"
                   min={1}
                   max={65535}
@@ -151,6 +153,7 @@ export function MailSettingsCard() {
                 </FieldLabel>
                 <SearchSelect
                   id="mail-encryption"
+                  required
                   value={form.encryption}
                   onChange={(v) => set('encryption', v as Mail['encryption'])}
                   options={[
@@ -188,6 +191,7 @@ export function MailSettingsCard() {
                 </FieldLabel>
                 <Input
                   id="mail-from"
+                  aria-required={!form.company || form.enabled}
                   type="email"
                   placeholder="no-reply@perusahaan.co.id"
                   value={form.from_address}
@@ -200,6 +204,7 @@ export function MailSettingsCard() {
                 </FieldLabel>
                 <Input
                   id="mail-from-name"
+                  aria-required
                   value={form.from_name}
                   onChange={(e) => set('from_name', e.target.value)}
                 />

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { notify, t } from '../adapters';
 import { ImagePicker } from '../image-picker';
+import { ImageZoom } from '../image-zoom';
 import { UserAvatar, type ShellUser } from '../shell/user-menu';
 
 /**
@@ -77,7 +78,9 @@ export function ProfileCard({
             fallback={<UserAvatar user={user} className="size-full text-2xl" />}
           />
         ) : (
-          <UserAvatar user={user} className="size-28 text-2xl" />
+          <ImageZoom src={user?.avatar} alt={user?.name} className="size-28 rounded-full">
+            <UserAvatar user={user} className="size-28 text-2xl" />
+          </ImageZoom>
         )}
         <div className="flex w-full min-w-0 flex-col gap-0.5 border-t pt-3">
           <span className="truncate text-lg font-semibold">{user?.name}</span>

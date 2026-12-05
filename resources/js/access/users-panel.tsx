@@ -112,7 +112,7 @@ type Listing = {
   supports_username?: boolean;
   supports_phone?: boolean;
   supports_activity?: boolean;
-  supports_verification?: boolean;
+  supports_verification?: boolean; supports_reset_link?: boolean;
   supports_profile?: ProfileSupport | null;
   statuses?: UserStatus[];
   stats: { total: number; active: number | null; inactive: number | null };
@@ -212,6 +212,7 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
   const [reactivating, setReactivating] = useState<UserRow | null>(null);
   /** The person about to get an invitation again: it is a real email, so it is asked about first. */
   const [inviting, setInviting] = useState<UserRow | null>(null);
+  const [linking, setLinking] = useState<UserRow | null>(null);
   const [sending, setSending] = useState(false);
   /** The person whose password is being set. */
   const [resetting, setResetting] = useState<UserRow | null>(null);
@@ -394,6 +395,20 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
     } finally {
       setSending(false);
       setInviting(null);
+    }
+  };
+
+  const sendResetLink = async (user: UserRow) => {
+    setSending(true);
+
+    try {
+      await api(`/users/${user.id}/reset-link`, { method: 'POST' });
+      notify(t('Tautan reset kata sandi dikirim ke {email}.', { email: user.email }));
+    } catch (e) {
+      notify((e as ApiError).message, true);
+    } finally {
+      setSending(false);
+      setLinking(null);
     }
   };
 
@@ -699,6 +714,12 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
                             )}
                             {user.id !== currentUserId && (
                               <>
+                                {user.managed !== false && listing.supports_reset_link && (
+                                  <DropdownMenuItem onClick={() => setLinking(user)}>
+                                    <MailIcon className="text-muted-foreground" />
+                                    {t('Kirim email reset kata sandi')}
+                                  </DropdownMenuItem>
+                                )}
                                 {user.managed !== false && (
                                   <DropdownMenuItem onClick={() => askPassword(user)}>
                                     <KeyRoundIcon className="text-muted-foreground" />
@@ -833,6 +854,7 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
                   <FieldLabel htmlFor="u-name">{t('Nama')}</FieldLabel>
                   <Input
                     id="u-name"
+                    aria-required
                     value={form.name}
                     aria-invalid={!!error('name')}
                     onChange={(e) => setForm({ ...form, name: e.target.value })}
@@ -843,6 +865,7 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
                   <FieldLabel htmlFor="u-email">{t('Email')}</FieldLabel>
                   <Input
                     id="u-email"
+                    aria-required
                     type="email"
                     value={form.email}
                     aria-invalid={!!error('email')}
@@ -978,6 +1001,7 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
           </HelpLabel>
           <Input
             id="u-password"
+            aria-required
             type="password"
             autoComplete="new-password"
             value={password}
@@ -1019,6 +1043,21 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
         busy={sending}
         onConfirm={() => inviting && void invite(inviting)}
         onCancel={() => setInviting(null)}
+        dismissible
+      />
+
+      <NoticeDialog
+        open={linking !== null}
+        tone="info"
+        icon={MailIcon}
+        title={t('Kirim reset kata sandi ke {nama}?', { nama: linking?.name })}
+        description={t('Tautan untuk membuat kata sandi baru dikirim ke {email}. Kata sandi lamanya tetap berlaku sampai diganti.', {
+          email: linking?.email,
+        })}
+        confirmLabel={t('Ya, kirim')}
+        busy={sending}
+        onConfirm={() => linking && void sendResetLink(linking)}
+        onCancel={() => setLinking(null)}
         dismissible
       />
 

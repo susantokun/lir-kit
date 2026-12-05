@@ -7,6 +7,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
+import { DatePicker } from '../date-picker';
 import { ApiError, api, notify, t } from '../adapters';
 import { CollapsibleCard } from '../collapsible-card';
 import { PageActions } from '../layouts/page-actions';
@@ -242,13 +243,14 @@ export function CompanyPanel({
               <div className="grid items-start gap-3 @sm:grid-cols-2">
                 <Field data-invalid={!!errors.name}>
                   <FieldLabel htmlFor="company-name">{t('Nama perusahaan')}</FieldLabel>
-                  <Input id="company-name" value={name} aria-invalid={!!errors.name} onChange={(e) => setName(e.target.value)} />
+                  <Input id="company-name" aria-required value={name} aria-invalid={!!errors.name} onChange={(e) => setName(e.target.value)} />
                   {errors.name && <FieldError>{errors.name[0]}</FieldError>}
                 </Field>
                 <Field data-invalid={!!errors.slug}>
                   <FieldLabel htmlFor="company-slug">{t('Slug URL')}</FieldLabel>
                   <Input
                     id="company-slug"
+                    aria-required={company.can_own && !company.is_main}
                     value={address}
                     maxLength={100}
                     disabled={!company.can_own || company.is_main}
@@ -321,7 +323,13 @@ export function CompanyPanel({
                   )}
                   <Field data-invalid={!!errors.expires_at}>
                     <FieldLabel htmlFor="plan-expires">{t('Berlaku sampai')}</FieldLabel>
-                    <Input id="plan-expires" type="date" value={plan.expires_at} onChange={(e) => setPlan({ ...plan, expires_at: e.target.value })} />
+                    <DatePicker
+                      id="plan-expires"
+                      value={plan.expires_at}
+                      invalid={!!errors.expires_at}
+                      placeholder={t('Tanpa batas')}
+                      onChange={(expires_at) => setPlan({ ...plan, expires_at })}
+                    />
                     {errors.expires_at && <FieldError>{errors.expires_at[0]}</FieldError>}
                   </Field>
                   <Field data-invalid={!!errors.max_users}>
@@ -436,12 +444,13 @@ export function CompanyPanel({
               <form className="grid items-end gap-3 @md:grid-cols-[1fr_10rem_auto]" onSubmit={submit(() => void invite())}>
                 <Field data-invalid={!!errors.email}>
                   <FieldLabel htmlFor="invite-email">{t('Email yang diundang')}</FieldLabel>
-                  <Input id="invite-email" type="email" value={email} aria-invalid={!!errors.email} onChange={(e) => setEmail(e.target.value)} />
+                  <Input id="invite-email" aria-required type="email" value={email} aria-invalid={!!errors.email} onChange={(e) => setEmail(e.target.value)} />
                 </Field>
                 <Field>
                   <FieldLabel htmlFor="invite-level">{t('Tingkat')}</FieldLabel>
                   <SearchSelect
                     id="invite-level"
+                    required
                     value={level}
                     options={levels.map((l) => ({ value: l, label: levelLabel(l) }))}
                     onChange={(value) => setLevel(value as Level)}

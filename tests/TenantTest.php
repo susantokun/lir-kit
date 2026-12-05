@@ -387,3 +387,11 @@ it('keeps the company pages from ordinary members, also when the address is type
     app(Access::class)->syncRoles($this->platform->id, [app(Access::class)->superadminRole()->id]);
     $this->actingAs($this->platform)->get('daftar/beta')->assertOk();
 });
+
+it('lists the owners and the rest of the row only to whoever runs the company', function () {
+    $row = fn ($who) => collect($this->actingAs($who)->getJson('/lir-kit/tenants')->assertOk()->json('data'))->firstWhere('slug', 'alpha');
+
+    expect($row($this->admin))->toHaveKeys(['owners', 'contact_email', 'logo', 'created_at', 'subscription'])
+        ->and($row($this->admin)['owners'])->toBe([$this->owner->name])
+        ->and($row($this->member))->not->toHaveKeys(['owners', 'contact_email', 'subscription']);
+});

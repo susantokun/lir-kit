@@ -21,6 +21,7 @@ import {
 } from '@/components/ui/sidebar';
 import { t } from '../adapters';
 import { useDesign } from '../design';
+import '../form.css';
 import { useSidebarChoice } from '../hooks/use-sidebar-choice';
 import type { KitNavGroup } from '../menu';
 import { breadcrumbTrail } from '../nav';

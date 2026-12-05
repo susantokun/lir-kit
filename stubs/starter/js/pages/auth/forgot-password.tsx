@@ -60,6 +60,7 @@ export default function ForgotPassword() {
             <HelpLabel htmlFor="email" help={t('Email dikirim lewat server surat aplikasi.')}>{t('Email')}</HelpLabel>
             <Input
               id="email"
+              aria-required
               type="email"
               autoFocus
               autoComplete="email"

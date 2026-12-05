@@ -240,6 +240,7 @@ export function LicensePanel() {
                     <FieldLabel htmlFor="license-key">{t('License key')}</FieldLabel>
                     <Input
                       id="license-key"
+                      aria-required
                       autoComplete="off"
                       spellCheck={false}
                       disabled={!canChange}

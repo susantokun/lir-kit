@@ -33,6 +33,7 @@ export function SearchSelect({
   id,
   className = 'w-full',
   disabled = false,
+  required = false,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -43,6 +44,8 @@ export function SearchSelect({
   id?: string;
   className?: string;
   disabled?: boolean;
+  /** Marks the label of its field with the "required" star. */
+  required?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -89,6 +92,7 @@ export function SearchSelect({
             role="combobox"
             aria-expanded={open}
             aria-label={ariaLabel}
+            aria-required={required}
             className={`justify-between font-normal ${className}`}
           />
         }

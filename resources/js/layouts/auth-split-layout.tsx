@@ -5,6 +5,7 @@ import { BrandMark } from '../shell/brand-mark';
 import { LanguageSwitch } from '../shell/language';
 import { SwitchConfirm } from '../shell/switch-confirm';
 import { useDesign } from '../design';
+import '../form.css';
 import { AuthDecoration } from './auth-decoration';
 
 /** Entrance animation for each block of an auth page; give blocks a growing delay with enter(). */

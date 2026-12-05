@@ -181,6 +181,7 @@ export function SsoSettingsCard() {
       <HelpLabel htmlFor={`sso-${key}`} help={options.hint}>{label}</HelpLabel>
       <Input
         id={`sso-${key}`}
+        aria-required={(form.enabled && (key === 'issuer' || key === 'client_id')) || (form.auto_create && key === 'allowed_domains')}
         autoComplete="off"
         spellCheck={false}
         maxLength={options.max ?? 255}
@@ -281,6 +282,7 @@ export function SsoSettingsCard() {
               <HelpLabel htmlFor="sso-secret" help={t('Disimpan terenkripsi dan tidak pernah dikirim kembali ke peramban.')}>Client Secret</HelpLabel>
               <Input
                 id="sso-secret"
+                aria-required={form.enabled && !data.has_secret}
                 type="password"
                 autoComplete="new-password"
                 maxLength={500}

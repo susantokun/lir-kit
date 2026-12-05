@@ -61,6 +61,7 @@ export default function ConfirmPassword() {
             <InputGroup>
               <InputGroupInput
                 id="password"
+                aria-required
                 type={reveal ? 'text' : 'password'}
                 autoFocus
                 autoComplete="current-password"

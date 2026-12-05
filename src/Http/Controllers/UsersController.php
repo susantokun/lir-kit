@@ -3,6 +3,7 @@
 namespace Lir\Kit\Http\Controllers;
 
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -13,6 +14,8 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password as PasswordBroker;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -104,6 +107,7 @@ class UsersController extends Controller
             'supports_activity' => $this->sessions->activity([]) !== null,
             'supports_status' => $this->users->supportsStatus(),
             'supports_verification' => $this->supportsVerification(),
+            'supports_reset_link' => $this->canSendResetLink(),
             'stats' => $this->stats(),
             // The company the list is limited to; null when users are not separated by company.
             'company' => $this->companyUsers->company()?->name,
@@ -349,6 +353,43 @@ class UsersController extends Controller
         $this->hooks->audit('reset_kata_sandi_pengguna', $request->user(), null, ['email' => $user->getAttribute('email')]);
 
         return response()->json(['ok' => true]);
+    }
+
+    /**
+     * Emails the person Laravel's own link to choose a new password. Their password and sessions stay as they are
+     * until they use it. Same limits as setting the password for them.
+     */
+    public function sendResetLink(Request $request, string $id): JsonResponse
+    {
+        Gate::authorize(Access::usersAbility());
+        $user = $this->find($id);
+
+        $this->companyUsers->guardManageable($request->user(), $user->getKey());
+        $this->guardPassword($request, $user, (string) $user->getKey() === (string) $request->user()?->getAuthIdentifier());
+
+        if (! $this->canSendResetLink()) {
+            $this->fail(__('Aplikasi ini belum punya halaman atur ulang kata sandi.'));
+        }
+
+        $status = PasswordBroker::broker()->sendResetLink(['email' => $user->getAttribute('email')]);
+
+        if ($status === PasswordBroker::RESET_THROTTLED) {
+            $this->fail(__('Tautan baru saja dikirim. Tunggu sebentar sebelum mengirim lagi.'));
+        }
+
+        if ($status !== PasswordBroker::RESET_LINK_SENT) {
+            $this->fail(__('Tautan tidak bisa dikirim ke akun ini.'));
+        }
+
+        $this->hooks->audit('kirim_tautan_kata_sandi', $request->user(), null, ['email' => $user->getAttribute('email')]);
+
+        return response()->json(['ok' => true]);
+    }
+
+    /** The link needs a page to open: the "password.reset" route (Fortify has it), or the application's own address. */
+    private function canSendResetLink(): bool
+    {
+        return Route::has('password.reset') || ResetPassword::$createUrlCallback !== null;
     }
 
     /**

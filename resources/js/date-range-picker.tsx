@@ -1,6 +1,7 @@
-import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon, XIcon } from 'lucide-react';
+import { CalendarIcon, XIcon } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { Calendar } from '@/components/ui/calendar';
 import {
   Popover,
   PopoverContent,
@@ -8,116 +9,12 @@ import {
 } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
 import { t } from './adapters';
+import { calendarLocale, formatDate, fromIso, toIso } from './dates';
 
-/** yyyy-mm-dd in local time (what the API filters expect), without timezone shifts. */
-export const toIso = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-export const fromIso = (s: string) => {
-  const [y, m, d] = s.split('-').map(Number);
-
-  return new Date(y, m - 1, d);
-};
+export { fromIso, toIso };
 
 const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const addMonths = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth() + n, 1);
-
-/** The weeks of a month, Monday first, padded with the days of the neighbouring months. */
-function weeksOf(month: Date): Date[][] {
-  const first = new Date(month.getFullYear(), month.getMonth(), 1);
-  const lead = (first.getDay() + 6) % 7;
-  const days = Array.from({ length: 42 }, (_, i) => new Date(first.getFullYear(), first.getMonth(), 1 - lead + i));
-  const weeks = [0, 1, 2, 3, 4, 5].map((w) => days.slice(w * 7, w * 7 + 7));
-
-  return weeks[5].every((d) => d.getMonth() !== month.getMonth()) ? weeks.slice(0, 5) : weeks;
-}
-
-function Month({
-  month,
-  from,
-  to,
-  max,
-  onPick,
-  nav,
-}: {
-  month: Date;
-  from: string;
-  to: string;
-  max: Date;
-  onPick: (day: Date) => void;
-  nav?: { prev?: () => void; next?: () => void };
-}) {
-  const monday = new Date(2024, 0, 1);
-  const weekdays = Array.from({ length: 7 }, (_, i) =>
-    new Date(2024, 0, monday.getDate() + i).toLocaleDateString(undefined, { weekday: 'short' }),
-  );
-
-  return (
-    <div className="flex w-64 flex-col gap-2 p-3">
-      <div className="flex h-8 items-center justify-between">
-        {nav?.prev ? (
-          <Button type="button" variant="ghost" size="icon-sm" aria-label={t('Bulan sebelumnya')} onClick={nav.prev}>
-            <ChevronLeftIcon />
-          </Button>
-        ) : (
-          <span className="size-7" />
-        )}
-        <span className="text-sm font-medium">
-          {month.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}
-        </span>
-        {nav?.next ? (
-          <Button type="button" variant="ghost" size="icon-sm" aria-label={t('Bulan berikutnya')} onClick={nav.next}>
-            <ChevronRightIcon />
-          </Button>
-        ) : (
-          <span className="size-7" />
-        )}
-      </div>
-      <div className="grid grid-cols-7 text-center text-xs text-muted-foreground">
-        {weekdays.map((w) => (
-          <span key={w} className="py-1">
-            {w}
-          </span>
-        ))}
-      </div>
-      <div className="flex flex-col gap-0.5">
-        {weeksOf(month).map((week, wi) => (
-          <div key={wi} className="grid grid-cols-7">
-            {week.map((day) => {
-              const iso = toIso(day);
-              const outside = day.getMonth() !== month.getMonth();
-              const disabled = day > max;
-              const isFrom = iso === from;
-              const isTo = iso === (to || from);
-              const inRange = from !== '' && to !== '' && iso > from && iso < to;
-
-              return (
-                <button
-                  key={iso}
-                  type="button"
-                  disabled={disabled || outside}
-                  onClick={() => onPick(day)}
-                  className={cn(
-                    'h-8 text-sm tabular-nums transition-colors',
-                    outside && 'invisible',
-                    disabled && 'text-muted-foreground/40',
-                    !disabled && !isFrom && !isTo && 'hover:bg-accent',
-                    inRange && 'bg-muted',
-                    (isFrom || isTo) && 'bg-primary font-medium text-primary-foreground',
-                    isFrom && to && to !== from ? 'rounded-l-lg' : isFrom ? 'rounded-lg' : '',
-                    isTo && to && to !== from ? 'rounded-r-lg' : isTo ? 'rounded-lg' : '',
-                    !isFrom && !isTo && !inRange && 'rounded-lg',
-                  )}
-                >
-                  {day.getDate()}
-                </button>
-              );
-            })}
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
 
 /**
  * One control for "from – to": a button showing the chosen period, opening a two-month calendar where two clicks
@@ -143,7 +40,9 @@ export function DateRangePicker({
 }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState({ from: appliedFrom, to: appliedTo });
-  const [month, setMonth] = useState(() => addMonths(appliedFrom ? fromIso(appliedFrom) : new Date(), -1));
+  // Two months side by side where they fit, one on a phone.
+  const months = typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches ? 2 : 1;
+  const [month, setMonth] = useState(() => addMonths(appliedFrom ? fromIso(appliedFrom) : new Date(), 1 - months));
   const max = useMemo(() => startOfDay(new Date()), []);
 
   const from = apply ? draft.from : appliedFrom;
@@ -154,12 +53,11 @@ export function DateRangePicker({
     if (open) {
       setDraft({ from: appliedFrom, to: appliedTo });
       const anchor = appliedTo ? fromIso(appliedTo) : new Date();
-      setMonth(addMonths(anchor, -1));
+      setMonth(addMonths(anchor, 1 - months));
     }
-  }, [open, appliedFrom, appliedTo]);
+  }, [open, appliedFrom, appliedTo, months]);
 
-  const fmt = (iso: string) =>
-    fromIso(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  const fmt = (iso: string) => formatDate(iso, 'short');
   const summary = from ? (to && to !== from ? `${fmt(from)} – ${fmt(to)}` : fmt(from)) : t('Pilih periode');
 
   const pick = (day: Date) => {
@@ -185,7 +83,7 @@ export function DateRangePicker({
         ? new Date(end.getFullYear(), end.getMonth(), 1)
         : new Date(end.getFullYear(), end.getMonth(), end.getDate() - days + 1);
     change({ from: toIso(start), to: toIso(end) });
-    setMonth(addMonths(end, -1));
+    setMonth(addMonths(end, 1 - months));
 
     if (!apply) {
       setOpen(false);
@@ -228,26 +126,18 @@ export function DateRangePicker({
                 </Button>
               ))}
             </div>
-            <div className="flex flex-col sm:flex-row">
-              <Month
-                month={month}
-                from={from}
-                to={to}
-                max={max}
-                onPick={pick}
-                nav={{ prev: () => setMonth(addMonths(month, -1)) }}
-              />
-              <div className="hidden sm:block">
-                <Month
-                  month={addMonths(month, 1)}
-                  from={from}
-                  to={to}
-                  max={max}
-                  onPick={pick}
-                  nav={addMonths(month, 1) < addMonths(max, 0) ? { next: () => setMonth(addMonths(month, 1)) } : undefined}
-                />
-              </div>
-            </div>
+            <Calendar
+              mode="range"
+              locale={calendarLocale()}
+              numberOfMonths={months}
+              month={month}
+              onMonthChange={setMonth}
+              endMonth={max}
+              disabled={{ after: max }}
+              showOutsideDays={false}
+              selected={from ? { from: fromIso(from), to: fromIso(to || from) } : undefined}
+              onSelect={(_, day) => pick(day)}
+            />
           </div>
           {apply && (
             <div className="flex items-center justify-between gap-2 border-t p-3">

@@ -621,8 +621,6 @@
     "Unggah file .lic": "Upload .lic file",
     "Ukuran maksimal 64 KB.": "64 KB at most.",
     "Status license aplikasi ini. Dengan pembatasan menyala, tanpa license yang berlaku aplikasi hanya bisa dibaca dan tidak bisa mengubah data.": "The license status of this app. With limits on, the app is read-only and cannot change data without a valid license.",
-    "Bulan sebelumnya": "Previous month",
-    "Bulan berikutnya": "Next month",
     "Pilih periode": "Pick a period",
     "Periode": "Period",
     "Hari ini": "Today",
@@ -786,5 +784,18 @@
     "Semua hak Admin, ditambah menetapkan Pemilik, mengganti slug URL, dan menonaktifkan perusahaan.": "Everything an Admin may do, plus naming Owners, changing the URL slug and switching the company off.",
     "Mengurus data perusahaan, pengguna, dan undangan. Tidak bisa mengubah Pemilik.": "Looks after the company details, users and invitations. Cannot change Owners.",
     "Hanya memakai aplikasi di perusahaan ini; menu yang bisa dibuka mengikuti perannya.": "Only uses the application in this company; which menus open follows their roles.",
-    "Data milik perusahaan ini. Logo dan nama aplikasi tetap mengikuti Pengaturan > Situs.": "This company's own details. The application's logo and name still follow Settings > Site."
+    "Pilih tanggal": "Pick a date",
+    "Hapus tanggal": "Clear date",
+    "Jam": "Time",
+    "Kirim email reset kata sandi": "Email a password reset",
+    "Kirim reset kata sandi ke {nama}?": "Send a password reset to {nama}?",
+    "Tautan untuk membuat kata sandi baru dikirim ke {email}. Kata sandi lamanya tetap berlaku sampai diganti.": "A link to choose a new password goes to {email}. The old password keeps working until it is changed.",
+    "Tautan reset kata sandi dikirim ke {email}.": "Password reset link sent to {email}.",
+    "Ya, kirim": "Yes, send",
+    "Cari perusahaan": "Search companies",
+    "Cari nama, slug, pemilik, atau email…": "Search name, slug, owner or email…",
+    "Tingkat Anda": "Your level",
+    "Dibuat": "Created",
+    "Tidak ada perusahaan yang cocok.": "No company matches.",
+    "Perbesar gambar": "Enlarge picture"
 }

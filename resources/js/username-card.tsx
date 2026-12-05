@@ -58,6 +58,7 @@ export function UsernameCard() {
         <HelpLabel htmlFor="p-username" help={t('3-40 karakter: huruf kecil, angka, titik, strip, atau garis bawah.')}>{t('Username')}</HelpLabel>
         <Input
           id="p-username"
+          aria-required
           autoComplete="username"
           spellCheck={false}
           maxLength={40}

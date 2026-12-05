@@ -62,6 +62,7 @@ export default function TwoFactorChallenge() {
             {useRecovery ? (
               <Input
                 id="recovery_code"
+                aria-required
                 autoFocus
                 autoComplete="one-time-code"
                 aria-invalid={!!error}
@@ -71,6 +72,7 @@ export default function TwoFactorChallenge() {
             ) : (
               <Input
                 id="code"
+                aria-required
                 autoFocus
                 inputMode="numeric"
                 autoComplete="one-time-code"

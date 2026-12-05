@@ -69,6 +69,7 @@ export default function ResetPassword({
             <InputGroup>
               <InputGroupInput
                 id="password"
+                aria-required
                 type={reveal ? 'text' : 'password'}
                 autoFocus
                 autoComplete="new-password"
@@ -99,6 +100,7 @@ export default function ResetPassword({
             <InputGroup>
               <InputGroupInput
                 id="password_confirmation"
+                aria-required
                 type={reveal ? 'text' : 'password'}
                 autoComplete="new-password"
                 value={form.data.password_confirmation}

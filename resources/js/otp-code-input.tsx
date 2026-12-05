@@ -7,6 +7,7 @@ type Props = {
   value: string;
   onChange: (value: string) => void;
   invalid?: boolean;
+  'aria-required'?: boolean;
   autoFocus?: boolean;
 };
 
@@ -21,6 +22,7 @@ export function OtpCodeInput({
   onChange,
   invalid,
   autoFocus,
+  'aria-required': required,
 }: Props) {
   const [focused, setFocused] = useState(false);
   const input = useRef<HTMLInputElement>(null);
@@ -56,6 +58,7 @@ export function OtpCodeInput({
         autoFocus={autoFocus}
         maxLength={length}
         aria-invalid={invalid}
+        aria-required={required}
         className="absolute inset-0 size-full cursor-text opacity-0"
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}

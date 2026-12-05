@@ -190,6 +190,7 @@ export function RolesPanel() {
                   <FieldLabel htmlFor="r-name">{t('Nama peran')}</FieldLabel>
                   <Input
                     id="r-name"
+                    aria-required
                     value={form.name}
                     aria-invalid={!!error(errors, 'name')}
                     onChange={(e) => setForm({ ...form, name: e.target.value })}

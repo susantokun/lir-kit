@@ -50,6 +50,7 @@
         dt { color: var(--muted); }
         dd { margin: 0; font-weight: 500; text-align: right; overflow-wrap: anywhere; }
         .errors { margin-bottom: 0; padding: .75rem 1rem; list-style: none; border: 1px solid #fecaca; border-radius: .625rem; background: #fef2f2; color: #b91c1c; font-size: .875rem; line-height: 1.6; }
+        .required { color: #dc2626; }
         label { display: block; margin-bottom: 1rem; font-size: .875rem; font-weight: 500; }
         input { display: block; width: 100%; height: 2.75rem; margin-top: .375rem; padding: 0 .875rem; border: 1px solid var(--border); border-radius: .625rem; background: #fff; color: inherit; font: inherit; font-weight: 400; }
         input:focus { outline: 0; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
@@ -154,9 +155,9 @@
                     <form method="post" action="{{ route('lir-kit.invitation.accept', $token) }}">
                         @csrf
                         @if ($state === 'register')
-                            <label>{{ __('Nama') }}<input name="name" value="{{ old('name') }}" required maxlength="255" autocomplete="name"></label>
-                            <label>{{ __('Kata sandi') }}<input type="password" name="password" required autocomplete="new-password"></label>
-                            <label>{{ __('Ulangi kata sandi') }}<input type="password" name="password_confirmation" required autocomplete="new-password"></label>
+                            <label>{{ __('Nama') }} <span class="required" aria-hidden="true">*</span><input name="name" value="{{ old('name') }}" required maxlength="255" autocomplete="name"></label>
+                            <label>{{ __('Kata sandi') }} <span class="required" aria-hidden="true">*</span><input type="password" name="password" required autocomplete="new-password"></label>
+                            <label>{{ __('Ulangi kata sandi') }} <span class="required" aria-hidden="true">*</span><input type="password" name="password_confirmation" required autocomplete="new-password"></label>
                         @endif
                         <button class="button" type="submit">{{ $state === 'register' ? __('Buat akun dan bergabung') : __('Terima undangan') }}</button>
                     </form>

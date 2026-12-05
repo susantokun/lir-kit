@@ -1156,6 +1156,7 @@ export function MenuEditor({
                 />
                 <Input
                   id="menu-title"
+                  aria-required
                   maxLength={60}
                   autoFocus
                   value={draft.title}
@@ -1174,6 +1175,7 @@ export function MenuEditor({
                   <FieldLabel htmlFor="menu-url">{t('Alamat')}</FieldLabel>
                   <Input
                     id="menu-url"
+                    aria-required
                     placeholder="https://… atau /bundles"
                     value={draft.url}
                     onChange={(e) =>
@@ -1214,6 +1216,7 @@ export function MenuEditor({
           <FieldLabel htmlFor="menu-group-title">{t('Judul bagian')}</FieldLabel>
           <Input
             id="menu-group-title"
+            aria-required
             maxLength={60}
             autoFocus
             value={groupTitle ?? ''}

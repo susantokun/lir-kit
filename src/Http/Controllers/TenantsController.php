@@ -546,13 +546,69 @@ class TenantsController extends Controller
         $levels = $this->tenancy->members()->where('user_id', (string) $user->getAuthIdentifier())->pluck('level', 'tenant_id');
         $counts = $this->tenancy->members()->selectRaw('tenant_id, count(*) as total')->groupBy('tenant_id')->pluck('total', 'tenant_id');
 
+        $companies = Tenant::query()->when(! $all, fn ($query) => $query->whereIn('id', $levels->keys()))->orderBy('name')->get();
+        $owners = $this->ownerNames($request, $companies->modelKeys());
+
         return [
-            'data' => Tenant::query()->when(! $all, fn ($query) => $query->whereIn('id', $levels->keys()))->orderBy('name')->get()
-                ->map(fn (Tenant $company) => $this->summary($request, $company, (int) ($counts[$company->id] ?? 0), $levels[$company->id] ?? null))
+            'data' => $companies
+                ->map(function (Tenant $company) use ($request, $counts, $levels, $owners) {
+                    $summary = $this->summary($request, $company, (int) ($counts[$company->id] ?? 0), $levels[$company->id] ?? null);
+
+                    // The rest of the table row is for whoever runs the company.
+                    return $summary['can_manage'] ? $summary + $this->overview($company, $owners[$company->id] ?? []) : $summary;
+                })
                 ->values()->all(),
             'current' => $current?->ulid,
             'can_create' => $this->tenancy->canCreate($user),
         ];
+    }
+
+    /**
+     * What the list of companies shows beyond the name and the number of members.
+     *
+     * @param  list<string>  $owners
+     * @return array<string, mixed>
+     */
+    private function overview(Tenant $company, array $owners): array
+    {
+        // The default company looks like the application.
+        $identity = Features::enabled(Features::SITE) ? $this->site->own($this->keepsIdentity($company) ? $company : null) : null;
+
+        return [
+            'owners' => $owners,
+            'contact_email' => $identity['contact_email'] ?? null,
+            'logo' => $identity['logo'] ?? null,
+            'created_at' => $company->created_at?->toDateString(),
+            'subscription' => [
+                'expires_at' => $company->subscription_expires_at?->toDateString(),
+                'status' => $this->subscription->status($company),
+            ],
+        ];
+    }
+
+    /**
+     * The names of the owners of each company, without the accounts hidden from whoever asks.
+     *
+     * @param  list<int>  $companies
+     * @return array<int, list<string>>
+     */
+    private function ownerNames(Request $request, array $companies): array
+    {
+        $hidden = array_map('strval', collect($this->visibility->hiddenUserIds($request->user()))->all());
+        $owners = $this->tenancy->members()->where('level', Tenant::OWNER)->whereIn('tenant_id', $companies)->get(['tenant_id', 'user_id'])
+            ->reject(fn ($member) => in_array((string) $member->user_id, $hidden, true));
+
+        if ($owners->isEmpty()) {
+            return [];
+        }
+
+        $query = $this->users->query();
+        $key = $query->getModel()->getKeyName();
+        $names = $query->whereIn($key, $owners->pluck('user_id')->unique()->all())->pluck('name', $key);
+
+        return $owners->groupBy('tenant_id')
+            ->map(fn ($members) => $members->map(fn ($member) => $names[$member->user_id] ?? null)->filter()->sort()->values()->all())
+            ->all();
     }
 
     private function fail(string $field, string $message): never

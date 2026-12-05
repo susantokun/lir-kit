@@ -9,6 +9,7 @@ const ACTIONS: Record<string, () => string> = {
   ubah_pengguna: () => t('Ubah pengguna'),
   hapus_pengguna: () => t('Hapus pengguna'),
   undang_ulang_pengguna: () => t('Kirim ulang undangan'),
+  kirim_tautan_kata_sandi: () => t('Kirim email reset kata sandi'),
   tambah_peran: () => t('Tambah peran'),
   ubah_peran: () => t('Ubah peran'),
   hapus_peran: () => t('Hapus peran'),

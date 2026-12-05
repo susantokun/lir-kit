@@ -217,5 +217,8 @@
     "Butuh bantuan?": "Need help?",
     "Slug perusahaan utama tidak bisa diubah.": "The default company's slug cannot be changed.",
     "Perusahaan ini sedang dinonaktifkan.": "This company is switched off.",
-    "Hanya Pemilik atau Admin perusahaan yang bisa membuka halaman ini.": "Only an owner or admin of the company may open this page."
+    "Hanya Pemilik atau Admin perusahaan yang bisa membuka halaman ini.": "Only an owner or admin of the company may open this page.",
+    "Aplikasi ini belum punya halaman atur ulang kata sandi.": "This application has no password reset page yet.",
+    "Tautan baru saja dikirim. Tunggu sebentar sebelum mengirim lagi.": "A link was just sent. Wait a moment before sending another.",
+    "Tautan tidak bisa dikirim ke akun ini.": "The link cannot be sent to this account."
 }

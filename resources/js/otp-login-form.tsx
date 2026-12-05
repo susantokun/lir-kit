@@ -57,6 +57,7 @@ function EmailStep() {
           <FieldLabel htmlFor="otp-email">{t('Email')}</FieldLabel>
           <Input
             id="otp-email"
+            aria-required
             type="email"
             autoFocus
             autoComplete="email"
@@ -157,6 +158,7 @@ function CodeStep({
             <FieldLabel htmlFor="otp-code">{t('Kode masuk')}</FieldLabel>
             <OtpCodeInput
               id="otp-code"
+              aria-required
               length={length}
               autoFocus
               invalid={!!form.errors.code}

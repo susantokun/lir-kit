@@ -89,9 +89,6 @@ export function CompanyIdentityFields({
           </div>
         ))}
       </div>
-      <p className="text-sm text-muted-foreground">
-        {t('Data milik perusahaan ini. Logo dan nama aplikasi tetap mengikuti Pengaturan > Situs.')}
-      </p>
       <div className="grid items-start gap-3 @sm:grid-cols-2">
         <Field data-invalid={!!errors.tagline}>
           <FieldLabel htmlFor="company-tagline">{t('Deskripsi singkat')}</FieldLabel>

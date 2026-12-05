@@ -52,6 +52,7 @@ Route::middleware(config('lir-kit.routes.api_middleware'))->prefix(config('lir-k
         Route::delete('users/{user}', [UsersController::class, 'destroy'])->name('users.destroy');
         Route::post('users/{user}/invite', [UsersController::class, 'invite'])->middleware('throttle:10,1')->middleware('lir.company-writable')->name('users.invite');
         Route::post('users/{user}/reset-password', [UsersController::class, 'resetPassword'])->middleware('throttle:10,1')->middleware('lir.company-writable')->name('users.reset-password');
+        Route::post('users/{user}/reset-link', [UsersController::class, 'sendResetLink'])->middleware('throttle:10,1')->middleware('lir.company-writable')->name('users.reset-link');
 
         Route::get('users/{user}/avatar', [UserAvatarController::class, 'show'])->name('users.avatar.show');
         Route::post('users/{user}/avatar', [UserAvatarController::class, 'store'])->middleware('throttle:30,1')->middleware('lir.company-writable')->name('users.avatar.store');

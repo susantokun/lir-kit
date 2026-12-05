@@ -191,6 +191,7 @@ export function LoginMethodCard() {
                   <FieldLabel htmlFor={`otp-${n.key}`}>{t(n.label)}</FieldLabel>
                   <Input
                     id={`otp-${n.key}`}
+                    aria-required={form.mode !== 'password'}
                     type="number"
                     inputMode="numeric"
                     min={n.min}

@@ -1,0 +1,24 @@
+/*
+ * Forms, everywhere: a field holding a required control (`required` or `aria-required`) gets a red star after its
+ * label, and error messages are small and sit close under their control. Imported by the kit's page frames.
+ */
+[data-slot='field']:has(:required, [aria-required='true']) > [data-slot='field-label']::after,
+[data-slot='field']:has(:required, [aria-required='true']) > div > [data-slot='field-label']::after {
+    content: '*';
+    margin-left: -0.25rem;
+    color: var(--destructive);
+}
+
+[data-slot='field-error'] {
+    font-size: 0.75rem;
+    line-height: 1rem;
+}
+
+[data-slot='field'] > [data-slot='field-error'] {
+    margin-top: -0.25rem;
+}
+
+/* Label, star, then the "?" of its help. */
+[data-slot='field-label'] > button[aria-expanded] {
+    order: 1;
+}

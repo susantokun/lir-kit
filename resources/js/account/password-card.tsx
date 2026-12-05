@@ -36,6 +36,7 @@ export function PasswordCard({
         <FieldLabel htmlFor="s-current">{t('Kata sandi saat ini')}</FieldLabel>
         <Input
           id="s-current"
+          aria-required
           type="password"
           autoComplete="current-password"
           value={form.data.current_password}
@@ -51,6 +52,7 @@ export function PasswordCard({
           <FieldLabel htmlFor="s-new">{t('Kata sandi baru')}</FieldLabel>
           <Input
             id="s-new"
+            aria-required
             type="password"
             autoComplete="new-password"
             value={form.data.password}
@@ -63,6 +65,7 @@ export function PasswordCard({
           <FieldLabel htmlFor="s-confirm">{t('Ulangi kata sandi baru')}</FieldLabel>
           <Input
             id="s-confirm"
+            aria-required
             type="password"
             autoComplete="new-password"
             value={form.data.password_confirmation}

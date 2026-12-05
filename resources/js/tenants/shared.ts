@@ -14,6 +14,12 @@ export type Company = {
   can_manage: boolean;
   can_own: boolean;
   can_delete: boolean;
+  /** The following come with the list, for companies the person may manage. */
+  owners?: string[];
+  contact_email?: string | null;
+  logo?: string | null;
+  created_at?: string | null;
+  subscription?: { expires_at: string | null; status: SubscriptionStatus };
 };
 
 export type Listing = { data: Company[]; current: string | null; can_create: boolean };

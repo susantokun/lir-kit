@@ -44,6 +44,7 @@ export function AccountInfoCard({
           <FieldLabel htmlFor="p-name">{t('Nama')}</FieldLabel>
           <Input
             id="p-name"
+            aria-required
             value={form.data.name}
             aria-invalid={!!form.errors.name}
             onChange={(e) => form.setData('name', e.target.value)}
@@ -54,6 +55,7 @@ export function AccountInfoCard({
           <FieldLabel htmlFor="p-email">{t('Email')}</FieldLabel>
           <Input
             id="p-email"
+            aria-required
             type="email"
             value={form.data.email}
             aria-invalid={!!form.errors.email}

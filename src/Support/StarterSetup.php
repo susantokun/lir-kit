@@ -14,7 +14,7 @@ final class StarterSetup
      * @var list<string>
      */
     public const COMPONENTS = [
-        'alert', 'avatar', 'badge', 'breadcrumb', 'button', 'card', 'checkbox', 'collapsible', 'dialog', 'dropdown-menu',
+        'alert', 'avatar', 'badge', 'breadcrumb', 'button', 'calendar', 'card', 'checkbox', 'collapsible', 'dialog', 'dropdown-menu',
         'field', 'input', 'input-group', 'kbd', 'popover', 'radio-group', 'scroll-area', 'separator', 'sheet', 'sidebar',
         'skeleton', 'spinner', 'switch', 'table', 'textarea', 'tooltip',
     ];

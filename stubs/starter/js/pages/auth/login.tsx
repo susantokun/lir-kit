@@ -175,6 +175,7 @@ export default function Login({
               </FieldLabel>
               <Input
                 id="email"
+                aria-required
                 type="text"
                 autoFocus
                 autoComplete="username"
@@ -202,6 +203,7 @@ export default function Login({
               <InputGroup>
                 <InputGroupInput
                   id="password"
+                  aria-required
                   type={reveal ? 'text' : 'password'}
                   autoComplete="current-password"
                   value={form.data.password}

@@ -27,7 +27,7 @@ export function NewCompanyFields({
     <>
       <Field data-invalid={!!errors.name}>
         <FieldLabel htmlFor="new-company-name">{t('Nama perusahaan')}</FieldLabel>
-        <Input id="new-company-name" autoComplete="off" value={name} aria-invalid={!!errors.name} onChange={(e) => onName(e.target.value)} />
+        <Input id="new-company-name" aria-required autoComplete="off" value={name} aria-invalid={!!errors.name} onChange={(e) => onName(e.target.value)} />
         {errors.name && <FieldError>{errors.name[0]}</FieldError>}
       </Field>
       <Field data-invalid={!!errors.slug}>

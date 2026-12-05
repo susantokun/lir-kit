@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { DatePicker } from './date-picker';
+import { toIso } from './dates';
 import { ApiError, api, notify, t } from './adapters';
 import { HelpLabel } from './help-label';
 import { SearchSelect } from './search-select';
@@ -118,6 +120,7 @@ export function AccountFields({ fields }: { fields: ReturnType<typeof useAccount
           <HelpLabel htmlFor="p-username" help={t('3-40 karakter: huruf kecil, angka, titik, strip, atau garis bawah.')}>{t('Username')}</HelpLabel>
           <Input
             id="p-username"
+            aria-required
             autoComplete="username"
             spellCheck={false}
             maxLength={40}
@@ -154,13 +157,12 @@ export function AccountFields({ fields }: { fields: ReturnType<typeof useAccount
       {fields.keeps('birthday') && (
         <Field data-invalid={!!errors.birthday}>
           <FieldLabel htmlFor="p-birthday">{t('Tanggal Lahir')}</FieldLabel>
-          <Input
+          <DatePicker
             id="p-birthday"
-            type="date"
-            autoComplete="bday"
             value={values.birthday}
-            aria-invalid={!!errors.birthday}
-            onChange={(e) => setValues({ ...values, birthday: e.target.value })}
+            max={toIso(new Date())}
+            invalid={!!errors.birthday}
+            onChange={(birthday) => setValues({ ...values, birthday })}
           />
           {errors.birthday && <FieldError>{errors.birthday[0]}</FieldError>}
         </Field>

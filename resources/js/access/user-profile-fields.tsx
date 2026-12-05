@@ -3,9 +3,12 @@ import { Button } from '@/components/ui/button';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { DatePicker, DateTimePicker } from '../date-picker';
+import { toIso } from '../dates';
 import { KIT_API, notify, t } from '../adapters';
 import { HelpLabel } from '../help-label';
 import { SearchSelect } from '../search-select';
+import { ImageZoom } from '../image-zoom';
 import { UserAvatar } from '../shell/user-menu';
 
 export type UserStatus = 'active' | 'inactive' | 'suspended' | 'banned';
@@ -115,7 +118,9 @@ export function AvatarField({
 
   return (
     <div className="flex items-center gap-3">
-      <UserAvatar user={{ name, avatar }} className="size-14" />
+      <ImageZoom src={avatar} alt={name} className="size-14 shrink-0 rounded-full">
+        <UserAvatar user={{ name, avatar }} className="size-14" />
+      </ImageZoom>
       <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => input.current?.click()}>
         {t('Ganti avatar')}
       </Button>
@@ -189,12 +194,12 @@ export function ProfileFields({
       {support.birthday && (
         <Field data-invalid={!!error('birthday')}>
           <FieldLabel htmlFor="u-birthday">{t('Tanggal Lahir')}</FieldLabel>
-          <Input
+          <DatePicker
             id="u-birthday"
-            type="date"
             value={values.birthday}
-            aria-invalid={!!error('birthday')}
-            onChange={(e) => onChange({ birthday: e.target.value })}
+            max={toIso(new Date())}
+            invalid={!!error('birthday')}
+            onChange={(birthday) => onChange({ birthday })}
           />
           {error('birthday') && <FieldError>{error('birthday')}</FieldError>}
         </Field>
@@ -262,12 +267,13 @@ export function StatusFields({
       {status === 'suspended' && support.suspension && (
         <Field data-invalid={!!error('suspended_until')}>
           <FieldLabel htmlFor="u-until">{t('Ditangguhkan sampai')}</FieldLabel>
-          <Input
+          <DateTimePicker
             id="u-until"
-            type="datetime-local"
+            required
             value={values.suspended_until}
-            aria-invalid={!!error('suspended_until')}
-            onChange={(e) => onChange({ suspended_until: e.target.value })}
+            min={toIso(new Date())}
+            invalid={!!error('suspended_until')}
+            onChange={(suspended_until) => onChange({ suspended_until })}
           />
           {error('suspended_until') && <FieldError>{error('suspended_until')}</FieldError>}
         </Field>
@@ -277,6 +283,7 @@ export function StatusFields({
           <FieldLabel htmlFor="u-reason">{t('Alasan')}</FieldLabel>
           <Textarea
             id="u-reason"
+            aria-required
             rows={2}
             maxLength={255}
             value={values.status_reason}

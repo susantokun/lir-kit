@@ -3,13 +3,15 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { notify, t } from './adapters';
+import { ImageZoom } from './image-zoom';
 import { PREVIEW_TONE, PreviewBadge } from './preview';
 import { NoticeDialog } from './shell/notice-dialog';
 
 /**
  * Pick-and-preview control for a picture (profile photo, logo, favicon): a preview, a button to choose a file,
  * and one to remove it. `current` is what is saved now; `fallback` shows when there is nothing. The control does
- * not upload anything: `onFile` hands you the chosen file, `onRemove` tells you to delete the saved one.
+ * not upload anything: `onFile` hands you the chosen file, `onRemove` tells you to delete the saved one. A click on
+ * the picture shows it large.
  * While `busy`, a spinner covers the preview (with the percentage when you pass `progress`). With `maxKb`, a
  * bigger file is refused here with a message and never reaches `onFile`.
  */
@@ -95,7 +97,9 @@ export function ImagePicker({
         className={`relative flex ${stacked ? 'size-28' : 'size-20'} shrink-0 items-center justify-center overflow-hidden border bg-muted ${shape === 'round' ? 'rounded-full' : 'rounded-2xl'} ${unsaved ? PREVIEW_TONE.outline : ''}`}
       >
         {shown ? (
-          <img src={shown} alt="" className="size-full object-cover" />
+          <ImageZoom src={shown}>
+            <img src={shown} alt="" className="size-full object-cover" />
+          </ImageZoom>
         ) : (
           fallback
         )}
