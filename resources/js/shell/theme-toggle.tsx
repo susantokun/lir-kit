@@ -35,7 +35,7 @@ export function askForAppearance(
     title: t('Ganti tema ke {name}?', {
       name: APPEARANCES.find((a) => a.value === next)?.label ?? next,
     }),
-    description: t('Tampilan aplikasi di peramban ini akan berubah.'),
+    description: t('Tampilan aplikasi untuk Anda akan berubah.'),
     run: () => apply(next),
   });
 }

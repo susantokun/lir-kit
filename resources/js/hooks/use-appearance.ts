@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { rememberPreference } from '../preferences';
 
 export type Appearance = 'light' | 'dark' | 'system';
 
@@ -29,7 +30,14 @@ function stored(): Appearance {
     return value === 'dark' || value === 'system' ? value : 'light';
 }
 
-/** Light, dark or follow-the-system theme, persisted in localStorage and applied to <html>. */
+/** Shows a theme in this browser and tells every control about it. */
+export function pickAppearance(mode: Appearance): void {
+    localStorage.setItem(KEY, mode);
+    apply(mode);
+    window.dispatchEvent(new CustomEvent<Appearance>(CHANGED, { detail: mode }));
+}
+
+/** Light, dark or follow-the-system theme, kept in localStorage and on the account, and applied to <html>. */
 export function useAppearance() {
     const [appearance, setAppearance] = useState<Appearance>('light');
 
@@ -55,10 +63,8 @@ export function useAppearance() {
     }, [appearance]);
 
     const update = useCallback((mode: Appearance) => {
-        localStorage.setItem(KEY, mode);
-        setAppearance(mode);
-        apply(mode);
-        window.dispatchEvent(new CustomEvent<Appearance>(CHANGED, { detail: mode }));
+        pickAppearance(mode);
+        rememberPreference({ appearance: mode });
     }, []);
 
     return { appearance, update };

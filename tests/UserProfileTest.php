@@ -5,12 +5,11 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
-use Lir\Kit\Models\Position;
 use Lir\Kit\Support\AccountStatus;
 use Lir\Kit\Tests\TestUser;
 
 beforeEach(function () {
-    (require __DIR__.'/../stubs/fresh/database/migrations/2026_07_04_000000_add_profile_to_users_table.php')->up();
+    (require __DIR__.'/../stubs/migrations/2026_07_04_000000_add_profile_to_users_table.php')->up();
     config(['lir-kit.profile.enabled' => true]);
     Gate::define('lir-kit.manage', fn () => true);
 
@@ -24,21 +23,16 @@ function updateOther(array $data)
 }
 
 it('adds the profile columns', function () {
-    expect(Schema::hasColumns('users', ['avatar', 'birthday', 'gender', 'position_id', 'biodata', 'status_reason', 'suspended_until']))->toBeTrue();
+    expect(Schema::hasColumns('users', ['avatar', 'birthday', 'gender', 'biodata', 'status_reason', 'suspended_until']))->toBeTrue();
 });
 
 it('saves the profile and shows it again', function () {
-    $position = Position::query()->create(['name' => 'Staf']);
-
-    updateOther(['birthday' => '1990-05-17', 'gender' => 'female', 'position' => $position->ulid, 'biodata' => 'Halo', 'email_verified' => true])
+    updateOther(['birthday' => '1990-05-17', 'gender' => 'female', 'biodata' => 'Halo', 'email_verified' => true])
         ->assertOk()
         ->assertJsonPath('data.birthday', '1990-05-17')
         ->assertJsonPath('data.gender', 'female')
-        ->assertJsonPath('data.position', ['id' => $position->ulid, 'name' => 'Staf'])
         ->assertJsonPath('data.biodata', 'Halo')
         ->assertJsonPath('data.email_verified', true);
-
-    expect((int) $this->other->refresh()->position_id)->toBe($position->id);
 });
 
 it('leaves fields that were not sent alone', function () {
@@ -97,17 +91,6 @@ it('keeps another person photo behind the users screen', function () {
     $this->actingAs($this->admin)->get('/lir-kit/users/'.$this->other->id.'/avatar')->assertForbidden();
 });
 
-it('manages job titles and frees the people who held a removed one', function () {
-    $id = $this->actingAs($this->admin)->postJson('/lir-kit/positions', ['name' => 'Manajer', 'code' => 'MGR', 'level' => 1])
-        ->assertOk()->json('data.0.id');
-
-    $this->other->forceFill(['position_id' => Position::query()->value('id')])->save();
-
-    $this->actingAs($this->admin)->deleteJson("/lir-kit/positions/{$id}")->assertOk()->assertJsonPath('data', []);
-
-    expect($this->other->refresh()->position_id)->toBeNull();
-});
-
 it('stays as before while profiles are off', function () {
     config(['lir-kit.profile.enabled' => false]);
 
@@ -116,5 +99,4 @@ it('stays as before while profiles are off', function () {
     $this->actingAs($this->admin)->getJson('/lir-kit/users')->assertOk()
         ->assertJsonPath('supports_profile', null)
         ->assertJsonMissingPath('data.0.birthday');
-    $this->actingAs($this->admin)->getJson('/lir-kit/positions')->assertNotFound();
 });

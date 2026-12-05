@@ -8,7 +8,6 @@ use Lir\Kit\Http\Controllers\LicenseController;
 use Lir\Kit\Http\Controllers\LoginSettingsController;
 use Lir\Kit\Http\Controllers\MailSettingsController;
 use Lir\Kit\Http\Controllers\MenuController;
-use Lir\Kit\Http\Controllers\PositionsController;
 use Lir\Kit\Http\Controllers\UserAvatarController;
 use Lir\Kit\Http\Controllers\RolesController;
 use Lir\Kit\Http\Controllers\SessionController;
@@ -58,11 +57,6 @@ Route::middleware(config('lir-kit.routes.api_middleware'))->prefix(config('lir-k
         Route::post('users/{user}/avatar', [UserAvatarController::class, 'store'])->middleware('throttle:30,1')->middleware('lir.company-writable')->name('users.avatar.store');
         Route::delete('users/{user}/avatar', [UserAvatarController::class, 'destroy'])->middleware('lir.company-writable')->name('users.avatar.destroy');
 
-        Route::get('positions', [PositionsController::class, 'index'])->name('positions.index');
-        Route::post('positions', [PositionsController::class, 'store'])->middleware('lir.company-writable')->name('positions.store');
-        Route::put('positions/{position}', [PositionsController::class, 'update'])->middleware('lir.company-writable')->name('positions.update');
-        Route::delete('positions/{position}', [PositionsController::class, 'destroy'])->middleware('lir.company-writable')->name('positions.destroy');
-
         Route::get('roles', [RolesController::class, 'index'])->name('roles.index');
         Route::post('roles', [RolesController::class, 'store'])->middleware('lir.company-writable')->name('roles.store');
         Route::put('roles/{role}', [RolesController::class, 'update'])->middleware('lir.company-writable')->name('roles.update');
@@ -90,8 +84,8 @@ Route::middleware(config('lir-kit.routes.api_middleware'))->prefix(config('lir-k
     }
 
     if (Features::enabled(Features::SITE)) {
-        Route::middleware('lir.platform')->get('site', [SiteSettingsController::class, 'show'])->name('site.show');
-        Route::middleware('lir.platform')->post('site', [SiteSettingsController::class, 'update'])->middleware('throttle:30,1')->name('site.update');
+        Route::get('site', [SiteSettingsController::class, 'show'])->name('site.show');
+        Route::post('site', [SiteSettingsController::class, 'update'])->middleware('throttle:30,1')->middleware('lir.company-writable')->name('site.update');
     }
 
     // Your own username; answers "not enabled" until usernames are switched on.
@@ -112,8 +106,8 @@ Route::middleware(config('lir-kit.routes.api_middleware'))->prefix(config('lir-k
     }
 
     if (Features::enabled(Features::DESIGN)) {
-        Route::middleware('lir.platform')->get('design', [DesignSettingsController::class, 'show'])->name('design.show');
-        Route::middleware('lir.platform')->put('design', [DesignSettingsController::class, 'update'])->name('design.update');
+        Route::get('design', [DesignSettingsController::class, 'show'])->name('design.show');
+        Route::put('design', [DesignSettingsController::class, 'update'])->middleware('lir.company-writable')->name('design.update');
     }
 
     if (Features::enabled(Features::HEALTH)) {

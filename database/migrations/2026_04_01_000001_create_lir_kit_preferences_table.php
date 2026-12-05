@@ -13,6 +13,10 @@ return new class extends Migration
             $table->id();
             $table->string('user_id', 40)->unique();
             $table->string('locale', 10)->nullable();
+            $table->string('appearance', 10)->nullable();
+            $table->boolean('sidebar_open')->nullable();
+            // The company worked in last, opened again at the next sign-in.
+            $table->unsignedBigInteger('tenant_id')->nullable();
             $table->timestamps();
         });
     }

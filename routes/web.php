@@ -5,6 +5,7 @@ use Lir\Kit\Features;
 use Lir\Kit\Http\Controllers\InvitationController;
 use Lir\Kit\Http\Controllers\LocaleController;
 use Lir\Kit\Http\Controllers\OtpLoginController;
+use Lir\Kit\Http\Controllers\PreferenceController;
 use Lir\Kit\Http\Controllers\SiteSettingsController;
 use Lir\Kit\Http\Controllers\SsoLoginController;
 use Lir\Kit\Services\Tenancy;
@@ -48,6 +49,13 @@ if (Features::enabled(Features::LOCALE)) {
     Route::middleware(['web', 'throttle:30,1'])->put(trim((string) config('lir-kit.routes.api_prefix'), '/').'/locale', [LocaleController::class, 'update'])
         ->name('lir-kit.locale.update');
 }
+
+/*
+| Tema dan menu samping pilihan sendiri.
+*/
+Route::middleware(['web', 'auth'.(config('lir-kit.guard') ? ':'.config('lir-kit.guard') : ''), 'throttle:60,1'])
+    ->put(trim((string) config('lir-kit.routes.api_prefix'), '/').'/preferences', [PreferenceController::class, 'update'])
+    ->name('lir-kit.preferences.update');
 
 /*
 | Tautan undangan perusahaan. Terbuka untuk tamu: hanya pemegang tautan dari email yang bisa memakainya.

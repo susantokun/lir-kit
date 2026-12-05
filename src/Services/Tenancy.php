@@ -9,7 +9,6 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Schema;
 use Lir\Kit\Contracts\UserDirectory;
 use Lir\Kit\Features;
 use Lir\Kit\Models\Role;
@@ -39,7 +38,7 @@ class Tenancy
     }
 
     /**
-     * Whether users, roles, job titles, menu, sender email and audit log belong to each company (config
+     * Whether users, roles, menu, sender email and audit log belong to each company (config
      * 'lir-kit.tenants.isolate', on by default). An application with its own 'tenant_resolver' keeps deciding itself.
      */
     public static function isolates(): bool
@@ -55,6 +54,21 @@ class Tenancy
     public function managesAll(?Authenticatable $user): bool
     {
         return self::isolates() ? $this->isSuperadmin($user) : $this->holdsSettings($user);
+    }
+
+    /**
+     * The company that keeps a name and look of its own for this request; null where the application's apply: companies
+     * are not separate, nobody is signed in, or the default company is in use (its settings are the application's).
+     */
+    public function identityCompany(): ?Tenant
+    {
+        if (! self::isolates() || ($this->acting === [] && ! Auth::check())) {
+            return null;
+        }
+
+        $company = $this->current(Auth::user());
+
+        return $company === null || $company->isMain() ? null : $company;
     }
 
     /**
@@ -196,8 +210,15 @@ class Tenancy
             return $routed;
         }
 
-        $tenants = $this->of($user ?? Auth::user());
+        $person = $user ?? Auth::user();
+        $tenants = $this->of($person);
         $chosen = request()->hasSession() ? request()->session()->get(self::SESSION) : null;
+
+        // A new sign-in goes back to the company worked in last, as long as the person still belongs to it.
+        if ($chosen === null && $person !== null) {
+            $chosen = app(UserPreferences::class)->of($person)['tenant_id'];
+        }
+
         $company = $tenants->firstWhere('id', $chosen) ?? $tenants->firstWhere('slug', Tenant::MAIN) ?? $tenants->first();
 
         if ($company !== null) {
@@ -232,6 +253,10 @@ class Tenancy
 
     public function switchTo(Tenant $tenant): void
     {
+        if (request()->session()->get(self::SESSION) !== $tenant->getKey() && Auth::check()) {
+            app(UserPreferences::class)->save(Auth::user(), ['tenant_id' => $tenant->getKey()]);
+        }
+
         request()->session()->put(self::SESSION, $tenant->getKey());
         $this->forgetScope();
     }
@@ -314,7 +339,7 @@ class Tenancy
     /**
      * Gives a company its own roles the first time it is used: copies of the application's roles (the ones made
      * outside any company), or "Admin" and "Anggota" when there are none. The default company also takes over what
-     * existed before companies were separated: role assignments, job titles and the menu arrangement.
+     * existed before companies were separated: role assignments and the menu arrangement.
      */
     public function provision(Tenant $company): void
     {
@@ -405,15 +430,14 @@ class Tenancy
             Role::withoutGlobalScope('tenant')->where('tenant_id', $id)->delete();
         }
 
-        $positions = config('lir-kit.tables.positions', 'lir_positions');
+        DB::table(config('lir-kit.tables.menu', 'lir_menu_settings'))->where('tenant_id', $id)->delete();
+        app(SiteSettings::class)->forgetPictures($company);
 
-        if (Schema::hasColumn($positions, 'tenant_id')) {
-            DB::table($positions)->where('tenant_id', $id)->delete();
+        foreach (['mail', 'site', 'design'] as $key) {
+            Setting::query()->whereKey($key.':'.$id)->delete();
+            cache()->forget('lir-kit:setting:'.$key.':'.$id);
         }
 
-        DB::table(config('lir-kit.tables.menu', 'lir_menu_settings'))->where('tenant_id', $id)->delete();
-        Setting::query()->whereKey('mail:'.$id)->delete();
-        cache()->forget('lir-kit:setting:mail:'.$id);
         unset($this->provisioned[(int) $id]);
         $this->forgetScope();
     }
@@ -449,12 +473,6 @@ class Tenancy
     private function moveApplicationData(Tenant $company): void
     {
         $id = (string) $company->getKey();
-        $positions = config('lir-kit.tables.positions', 'lir_positions');
-
-        if (Schema::hasColumn($positions, 'tenant_id')) {
-            DB::table($positions)->where('tenant_id', '0')->update(['tenant_id' => $id]);
-        }
-
         $menu = config('lir-kit.tables.menu', 'lir_menu_settings');
 
         if (! DB::table($menu)->where('tenant_id', $id)->exists()) {

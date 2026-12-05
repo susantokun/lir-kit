@@ -11,6 +11,7 @@ use Illuminate\Validation\Rule;
 use Lir\Kit\Contracts\LoginHooks;
 use Lir\Kit\Services\Access;
 use Lir\Kit\Services\DesignSettings;
+use Lir\Kit\Services\Tenancy;
 use Lir\Kit\Support\ThemeColor;
 
 /**
@@ -20,9 +21,9 @@ class DesignSettingsController extends Controller
 {
     public function __construct(private DesignSettings $design, private LoginHooks $hooks) {}
 
-    public function show(): JsonResponse
+    public function show(Request $request): JsonResponse
     {
-        Gate::authorize(Access::designAbility());
+        $this->authorizeManage($request);
 
         return response()->json($this->payload());
     }
@@ -32,7 +33,7 @@ class DesignSettingsController extends Controller
      */
     public function update(Request $request): JsonResponse
     {
-        Gate::authorize(Access::designAbility());
+        $this->authorizeManage($request);
 
         $data = $request->validate($this->rules());
 
@@ -41,6 +42,20 @@ class DesignSettingsController extends Controller
         $this->hooks->audit('ubah_desain', $request->user(), $before, $this->design->effective());
 
         return response()->json($this->payload());
+    }
+
+    /**
+     * A company's admins change their own look; the application's is not for them.
+     */
+    private function authorizeManage(Request $request): void
+    {
+        Gate::authorize(Access::designAbility());
+
+        if ($this->design->company() === null) {
+            abort_unless(app(Tenancy::class)->runsPlatform($request->user()), 403);
+            // The audit log records no company for a change that concerns them all.
+            $request->attributes->set('lir_platform', true);
+        }
     }
 
     /**
@@ -64,7 +79,7 @@ class DesignSettingsController extends Controller
     }
 
     /**
-     * @return array{design: array<string, ?string>, chosen: array<string, ?string>, installed: array<string, ?string>}
+     * @return array{design: array<string, ?string>, chosen: array<string, ?string>, installed: array<string, ?string>, company: ?string}
      */
     private function payload(): array
     {
@@ -72,6 +87,7 @@ class DesignSettingsController extends Controller
             'design' => $this->design->effective(),
             'chosen' => $this->design->chosen(),
             'installed' => $this->design->installed(),
+            'company' => $this->design->company()?->name,
         ];
     }
 }

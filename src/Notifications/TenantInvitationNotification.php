@@ -16,6 +16,7 @@ class TenantInvitationNotification extends Notification
         private string $company,
         private ?string $inviter,
         private int $days,
+        private ?string $accent = null,
     ) {}
 
     /**
@@ -42,7 +43,7 @@ class TenantInvitationNotification extends Notification
             'title' => __('Anda diundang'),
             'body' => implode("\n\n", $lines),
             'code' => null,
-            'accent' => app(DesignSettings::class)->mailAccent(),
+            'accent' => $this->accent ?? app(DesignSettings::class)->mailAccent(),
             'app' => $app,
         ];
 

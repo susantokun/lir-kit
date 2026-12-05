@@ -28,7 +28,7 @@ class MailSettingsController extends Controller
     {
         $this->authorizeManage();
 
-        return response()->json($this->mail->all());
+        return response()->json($this->payload());
     }
 
     public function update(Request $request): JsonResponse
@@ -41,7 +41,8 @@ class MailSettingsController extends Controller
             'encryption' => ['required', Rule::in(MailSettings::ENCRYPTIONS)],
             'username' => ['nullable', 'string', 'max:255'],
             'password' => ['nullable', 'string', 'max:500'],
-            'from_address' => ['required', 'email', 'max:255'],
+            // A company with its server switched off may leave the address empty.
+            'from_address' => [$this->mail->isCompanyOwn() ? 'required_if:enabled,true' : 'required', 'nullable', 'email', 'max:255'],
             'from_name' => ['required', 'string', 'max:100'],
             'cc' => ['sometimes', 'nullable', 'string', 'max:2000', $this->addressList()],
         ]);
@@ -54,7 +55,15 @@ class MailSettingsController extends Controller
         $this->mail->save($data + ['host' => $data['host'] ?? '']);
         $this->hooks->audit('ubah_pengaturan_email', $request->user(), $before, $this->mail->all());
 
-        return response()->json($this->mail->all());
+        return response()->json($this->payload());
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function payload(): array
+    {
+        return $this->mail->all() + ['company' => $this->mail->company()?->name];
     }
 
     private function authorizeManage(): void

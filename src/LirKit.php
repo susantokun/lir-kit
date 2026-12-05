@@ -2,9 +2,11 @@
 
 namespace Lir\Kit;
 
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Lir\Kit\Http\Controllers\SsoLoginController;
@@ -15,10 +17,11 @@ use Lir\Kit\Services\Locales;
 use Lir\Kit\Services\LoginMethod;
 use Lir\Kit\Services\SiteSettings;
 use Lir\Kit\Services\SsoSettings;
-use Lir\Kit\Services\SuperadminVisibility;
 use Lir\Kit\Services\Subscription;
+use Lir\Kit\Services\SuperadminVisibility;
 use Lir\Kit\Services\Tenancy;
 use Lir\Kit\Services\UsernameLogin;
+use Lir\Kit\Services\UserPreferences;
 use Lir\Kit\Support\Licensing\LicenseState;
 
 /**
@@ -254,7 +257,21 @@ class LirKit
      */
     public static function site(): array
     {
-        return self::identity() + ['design' => self::design()];
+        $preferences = self::preferences();
+
+        return self::identity() + ['design' => self::design()] + ($preferences === null ? [] : ['preferences' => $preferences]);
+    }
+
+    /**
+     * The signed-in person's theme and sidebar; null for a guest. Part of site() once signed in.
+     *
+     * @return array{appearance: ?string, sidebar_open: ?bool}|null
+     */
+    public static function preferences(): ?array
+    {
+        $user = Auth::guard(config('lir-kit.guard'))->user();
+
+        return $user === null ? null : Arr::only(app(UserPreferences::class)->of($user), ['appearance', 'sidebar_open']);
     }
 
     /**

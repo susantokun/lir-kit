@@ -9,8 +9,6 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Lir\Kit\Contracts\UserDirectory;
-use Lir\Kit\Models\MenuSetting;
-use Lir\Kit\Models\Position;
 use Lir\Kit\Support\AccountStatus;
 
 /**
@@ -64,7 +62,6 @@ class UserProfile
             'avatar' => $this->avatarColumn() !== null,
             'birthday' => $this->has('birthday'),
             'gender' => $this->has('gender'),
-            'position' => $this->has('position_id'),
             'biodata' => $this->has('biodata'),
             'status_reason' => $this->has('status_reason'),
             'suspension' => $this->has('suspended_until'),
@@ -100,12 +97,6 @@ class UserProfile
 
         if ($this->has('gender')) {
             $rules['gender'] = ['sometimes', 'nullable', Rule::in(self::GENDERS)];
-        }
-
-        if ($this->has('position_id')) {
-            $exists = Rule::exists((new Position)->getTable(), 'ulid');
-            // Only a job title of the company in use.
-            $rules['position'] = ['sometimes', 'nullable', 'string', Tenancy::isolates() ? $exists->where('tenant_id', MenuSetting::tenantId()) : $exists];
         }
 
         if ($this->has('biodata')) {
@@ -146,10 +137,6 @@ class UserProfile
             }
         }
 
-        if (array_key_exists('position', $data) && $this->has('position_id')) {
-            $attributes['position_id'] = blank($data['position']) ? null : Position::query()->where('ulid', $data['position'])->value('id');
-        }
-
         // The reason and the end date belong to the status they came with.
         if (isset($data['status'])) {
             if ($this->has('status_reason')) {
@@ -171,24 +158,21 @@ class UserProfile
     }
 
     /**
-     * @param  array<int|string, Position>  $positions  by primary key
      * @return array<string, mixed>
      */
-    public function present(Model $user, array $positions): array
+    public function present(Model $user): array
     {
         if (! $this->enabled()) {
             return [];
         }
 
         $value = fn (string $column) => $this->has($column) ? $user->getAttribute($column) : null;
-        $position = $positions[$value('position_id') ?? 0] ?? null;
         $birthday = $value('birthday');
         $until = $value('suspended_until');
 
         return [
             'birthday' => $birthday === null ? null : Carbon::parse($birthday)->toDateString(),
             'gender' => $value('gender'),
-            'position' => $position === null ? null : ['id' => $position->ulid, 'name' => $position->name],
             'biodata' => $value('biodata'),
             'status_reason' => $value('status_reason'),
             'suspended_until' => $until === null ? null : Carbon::parse($until)->format('Y-m-d\TH:i'),

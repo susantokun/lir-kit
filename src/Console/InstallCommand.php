@@ -4,14 +4,15 @@ namespace Lir\Kit\Console;
 
 use Illuminate\Console\Command;
 use Illuminate\Filesystem\Filesystem;
-use Illuminate\Support\Facades\Schema;
-use Throwable;
 use Illuminate\Routing\Router;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Process;
+use Illuminate\Support\Facades\Schema;
 use Lir\Kit\Features;
 use Lir\Kit\Support\FreshSetup;
 use Lir\Kit\Support\StarterSetup;
 use Lir\Kit\Support\ThemeColor;
+use Throwable;
 
 use function Laravel\Prompts\confirm;
 use function Laravel\Prompts\multiselect;
@@ -143,6 +144,10 @@ class InstallCommand extends Command
         $base = base_path();
         $problems = FreshSetup::problems($base, $this->laravel->version());
 
+        if ($this->hasAccounts()) {
+            $problems[] = 'Tabel users sudah berisi akun.';
+        }
+
         if ($problems !== []) {
             $this->components->error('--fresh hanya untuk aplikasi Laravel baru tanpa starter kit:');
             $this->components->bulletList($problems);
@@ -170,6 +175,12 @@ class InstallCommand extends Command
         }
 
         if (! $this->writeFreshFiles($files, $base)) {
+            return self::FAILURE;
+        }
+
+        // A plain application has usually migrated already. Its users table is empty, so the migrations are taken
+        // back and run again with the columns the kit's one carries.
+        if ($this->hasPlainUsersTable() && ! $this->shell("{$php} artisan migrate:reset --force --no-interaction")) {
             return self::FAILURE;
         }
 
@@ -215,6 +226,25 @@ class InstallCommand extends Command
         ]));
 
         return self::SUCCESS;
+    }
+
+    private function hasAccounts(): bool
+    {
+        try {
+            return Schema::hasTable('users') && DB::table('users')->exists();
+        } catch (Throwable) {
+            // No database to look at yet.
+            return false;
+        }
+    }
+
+    private function hasPlainUsersTable(): bool
+    {
+        try {
+            return Schema::hasTable('users') && ! Schema::hasColumn('users', 'ulid') && ! DB::table('users')->exists();
+        } catch (Throwable) {
+            return false;
+        }
     }
 
     /**

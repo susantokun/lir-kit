@@ -160,22 +160,31 @@ it('gives a new application tables without a prefix, and renames the ones alread
         ->and(FreshSetup::tableRenames())->toHaveKey('lir_settings', 'settings')->toHaveKey('lir_tenant_user', 'tenant_user');
 });
 
-it('adds everything for the users table in one migration', function () {
-    $path = plainApp(['database/migrations/2026_02_02_000000_add_two_factor_columns_to_users_table.php' => '<?php']);
+it('makes the whole users table in its first migration', function () {
+    $path = plainApp([
+        'database/migrations/0001_01_01_000000_create_users_table.php' => '<?php',
+        'database/migrations/2026_02_02_000000_add_two_factor_columns_to_users_table.php' => '<?php',
+    ]);
 
     FreshSetup::copyStubs(new Filesystem, $path);
     FreshSetup::removeLeftovers(new Filesystem, $path);
 
     $migrations = glob("{$path}/database/migrations/*_users_table.php");
 
-    expect(array_map('basename', $migrations))->toBe(['2026_07_01_000000_add_kit_columns_to_users_table.php', '2026_07_02_000000_add_ulid_to_users_table.php', '2026_07_03_000000_tidy_users_table.php', '2026_07_04_000000_add_profile_to_users_table.php']);
+    expect(array_map('basename', $migrations))->toBe(['0001_01_01_000000_create_users_table.php']);
+
+    foreach (['sessions', 'password_reset_tokens', 'users'] as $table) {
+        Schema::dropIfExists($table);
+    }
 
     $migration = require $migrations[0];
     $migration->up();
 
-    expect(Schema::hasColumns('users', ['username', 'phone', 'status', 'avatar_path', 'two_factor_secret', 'two_factor_recovery_codes', 'two_factor_confirmed_at']))->toBeTrue();
+    expect(Schema::getColumnListing('users'))->toBe(['id', 'ulid', 'username', 'name', 'email', 'phone', 'email_verified_at', 'password', 'status', 'suspended_until', 'status_reason', 'avatar', 'birthday', 'gender', 'biodata', 'two_factor_secret', 'two_factor_recovery_codes', 'two_factor_confirmed_at', 'remember_token', 'created_at', 'updated_at']);
 
-    $migration->up();
+    $migration->down();
+
+    expect(Schema::hasTable('users'))->toBeFalse();
 });
 
 it('creates the demo superadmin, roles and sample people of the playground, once', function () {

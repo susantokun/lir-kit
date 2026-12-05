@@ -7,7 +7,7 @@ export default function Design() {
   return (
     <SettingsPage
       title={t('Desain')}
-      description={t('Atur tampilan aplikasi untuk semua pengguna.')}
+      description={t('Atur warna, huruf, dan tata letak.')}
     >
       <DesignSettingsCard />
     </SettingsPage>

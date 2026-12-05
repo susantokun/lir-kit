@@ -31,6 +31,8 @@ type Site = {
   logo: string | null;
   favicon: string | null;
   default_name: string;
+  /** The company whose identity this is; null for the application's. */
+  company: string | null;
 };
 
 type Picture = { file: File | null; removed: boolean };
@@ -118,7 +120,9 @@ function SitePreview({
   email,
   logo,
   favicon,
+  signIn,
 }: {
+  signIn: boolean;
   name: string;
   tagline: string;
   email: string;
@@ -154,20 +158,22 @@ function SitePreview({
             </div>
           </div>
         </div>
-        <div>
-          <p className={caption}>{t('Halaman masuk')}</p>
-          <div className="flex flex-col items-center gap-1.5 rounded-xl border bg-card p-4 text-center">
-            <Mark src={logo} name={name} className="size-11 rounded-xl text-base" />
-            <span className="max-w-full truncate text-sm font-semibold">{name}</span>
-            {tagline && <span className="text-xs text-muted-foreground">{tagline}</span>}
-            {email && (
-              <span className="flex max-w-full items-center gap-1.5 text-xs text-muted-foreground">
-                <MailIcon className="size-3 shrink-0" />
-                <span className="truncate">{email}</span>
-              </span>
-            )}
+        {signIn && (
+          <div>
+            <p className={caption}>{t('Halaman masuk')}</p>
+            <div className="flex flex-col items-center gap-1.5 rounded-xl border bg-card p-4 text-center">
+              <Mark src={logo} name={name} className="size-11 rounded-xl text-base" />
+              <span className="max-w-full truncate text-sm font-semibold">{name}</span>
+              {tagline && <span className="text-xs text-muted-foreground">{tagline}</span>}
+              {email && (
+                <span className="flex max-w-full items-center gap-1.5 text-xs text-muted-foreground">
+                  <MailIcon className="size-3 shrink-0" />
+                  <span className="truncate">{email}</span>
+                </span>
+              )}
+            </div>
           </div>
-        </div>
+        )}
     </PreviewCard>
   );
 }
@@ -263,13 +269,15 @@ export function SiteSettingsCard() {
             <CardHeader>
               <CardTitle>{t('Identitas situs')}</CardTitle>
               <CardDescription>
-                {t('Nama dan keterangan yang dikenali orang saat membuka aplikasi.')}
+                {saved.company
+                  ? t('Hanya berlaku di {company}. Halaman masuk tetap memakai identitas aplikasi.', { company: saved.company })
+                  : t('Identitas aplikasi, termasuk halaman masuk.')}
               </CardDescription>
             </CardHeader>
             <CardContent>
               <FieldGroup className="grid gap-5 @2xl:grid-cols-2">
                 <Field data-invalid={!!error('name')}>
-                  <HelpLabel htmlFor="site-name" help={t('Kosongkan untuk memakai nama aplikasi ({name}).', { name: saved.default_name, })}>{t('Nama situs')}</HelpLabel>
+                  <HelpLabel htmlFor="site-name" help={t('Kosongkan untuk memakai {name}.', { name: saved.default_name })}>{t('Nama situs')}</HelpLabel>
                   <Input
                     id="site-name"
                     maxLength={60}
@@ -302,7 +310,7 @@ export function SiteSettingsCard() {
                   <Input
                     id="site-tagline"
                     maxLength={120}
-                    placeholder={t('Satu kalimat tentang aplikasi ini')}
+                    placeholder={t('Satu kalimat pengenal')}
                     value={form.tagline}
                     aria-invalid={!!error('tagline')}
                     onChange={(e) => setForm({ ...form, tagline: e.target.value })}
@@ -317,12 +325,12 @@ export function SiteSettingsCard() {
             <CardHeader>
               <CardTitle>{t('Logo dan favicon')}</CardTitle>
               <CardDescription>
-                {t('Tanpa gambar, aplikasi memakai tanda bawaannya.')}
+                {t('Tanpa gambar, dipakai tanda bawaan.')}
               </CardDescription>
             </CardHeader>
             <CardContent>
               <div className="grid gap-4 @2xl:grid-cols-2">
-                <UploadBox label={t('Logo')} where={t('Menu samping dan halaman masuk')}>
+                <UploadBox label={t('Logo')} where={saved.company ? t('Menu samping') : t('Menu samping dan halaman masuk')}>
                   <ImagePicker
                     current={logo.removed ? null : saved.logo}
                     file={logo.file}
@@ -374,6 +382,7 @@ export function SiteSettingsCard() {
             email={form.contact_email.trim()}
             logo={logoPreview}
             favicon={faviconPreview}
+            signIn={saved.company === null}
           />
         </div>
       </div>

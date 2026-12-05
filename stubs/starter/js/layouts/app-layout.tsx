@@ -14,7 +14,7 @@ import { ACCOUNT_PAGES, buildNav, COMPANY_PAGES, PLATFORM_PAGES } from '@/config
 type Shared = {
   auth: { user: ShellUser | null };
   /** From LirKit::site(): the name, logo and favicon saved in Pengaturan > Situs. Without it APP_NAME is used. */
-  site?: { name: string; logo: string | null; favicon: string | null };
+  site?: { name: string; tagline?: string | null; logo: string | null; favicon: string | null };
   /** From LirKit::license(): shows a strip when the license is about to expire or the app is read-only. */
   license?: SharedLicense;
   menuOverrides?: MenuOverride[];
@@ -29,6 +29,9 @@ type Shared = {
   /** From LirKit::subscription(): the current company's subscription; null while companies are off. */
   subscription?: { status: string; read_only: boolean; expires_at: string | null; days_left: number | null } | null;
 };
+
+/** In the default company these pages set up the whole application, so only the superadmin gets them there. */
+const APP_IN_MAIN = ['/settings/mail', '/settings/site', '/settings/design'];
 
 /**
  * With companies on, the pages of a company (and the Akses and Pengaturan pages) get its slug in front. The Langganan
@@ -46,7 +49,7 @@ function forCompany(groups: KitNavGroup[], tenancy?: SharedTenancy | null): KitN
   const platform = tenancy?.platform !== false;
   const shown = (href: string) =>
     (runs || href !== '/settings/subscription') &&
-    (platform || !(PLATFORM_PAGES.includes(href) || (href === '/settings/mail' && current.slug === 'main')));
+    (platform || !(PLATFORM_PAGES.includes(href) || (APP_IN_MAIN.includes(href) && current.slug === 'main')));
   const address = (href: string) => {
     const owned =
       COMPANY_PAGES.includes(href) ||
@@ -105,18 +108,24 @@ export default function AppLayout({
   const favicon = site?.favicon ?? null;
 
   useEffect(() => {
+    const found = document.querySelector<HTMLLinkElement>('link[rel~="icon"]');
+
     if (!favicon) {
+      // Back to the application's own icon after leaving a company that had one.
+      if (found?.dataset.original !== undefined) {
+        found.href = found.dataset.original;
+      }
+
       return;
     }
 
-    const link =
-      document.querySelector<HTMLLinkElement>('link[rel~="icon"]') ??
-      document.head.appendChild(Object.assign(document.createElement('link'), { rel: 'icon' }));
+    const link = found ?? document.head.appendChild(Object.assign(document.createElement('link'), { rel: 'icon' }));
+    link.dataset.original ??= link.getAttribute('href') ?? '';
     link.href = favicon;
     link.removeAttribute('type');
   }, [favicon]);
 
-  const brand = { name: site?.name ?? APP_NAME, subtitle: APP_SUBTITLE, logo: site?.logo ?? undefined };
+  const brand = { name: site?.name ?? APP_NAME, subtitle: site?.tagline ?? APP_SUBTITLE, logo: site?.logo ?? undefined };
 
   return (
     <AppShell

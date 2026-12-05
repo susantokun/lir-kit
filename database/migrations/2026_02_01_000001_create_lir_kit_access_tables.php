@@ -10,6 +10,7 @@ return new class extends Migration
     {
         Schema::create(config('lir-kit.tables.roles', 'lir_roles'), function (Blueprint $table) {
             $table->id();
+            $table->ulid('ulid')->nullable()->unique();
             $table->string('tenant_id', 40)->default('0');
             $table->string('key', 60);
             $table->string('name', 80);

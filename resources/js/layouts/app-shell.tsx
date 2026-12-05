@@ -21,6 +21,7 @@ import {
 } from '@/components/ui/sidebar';
 import { t } from '../adapters';
 import { useDesign } from '../design';
+import { useSidebarChoice } from '../hooks/use-sidebar-choice';
 import type { KitNavGroup } from '../menu';
 import { breadcrumbTrail } from '../nav';
 import { AppSidebar, type ShellBrand } from '../shell/app-sidebar';
@@ -114,13 +115,14 @@ export function AppShell({
 }) {
   // The design chosen in Pengaturan > Desain (part of the shared prop `site`).
   const design = useDesign();
+  const sidebar = useSidebarChoice();
   const variant =
     design.sidebar_variant === 'floating' || design.sidebar_variant === 'inset'
       ? design.sidebar_variant
       : 'sidebar';
 
   return (
-    <SidebarProvider>
+    <SidebarProvider open={sidebar.open} onOpenChange={sidebar.change}>
       <Head title={title} />
       {toaster}
       <LogoutConfirm appName={brand.name} onLogout={onLogout} />

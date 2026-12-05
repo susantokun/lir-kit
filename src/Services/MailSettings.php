@@ -45,6 +45,14 @@ class MailSettings
     }
 
     /**
+     * The company whose own server the screen reads and writes; null for the application's.
+     */
+    public function company(): ?Tenant
+    {
+        return $this->isCompanyOwn() ? app(Tenancy::class)->current(Auth::user()) : null;
+    }
+
+    /**
      * Puts a company's own server over the application's for the rest of this request, if it has one switched on.
      */
     public function applyFor(Tenant $company): void
@@ -62,15 +70,17 @@ class MailSettings
     public function all(): array
     {
         $stored = $this->stored($this->ownKey());
+        $company = $this->company();
 
+        // A company never starts from the application's sender: its own name, and an address it has to fill in.
         return [
             'enabled' => (bool) ($stored['enabled'] ?? false),
             'host' => (string) ($stored['host'] ?? ''),
             'port' => (int) ($stored['port'] ?? 587),
             'encryption' => (string) ($stored['encryption'] ?? 'tls'),
             'username' => (string) ($stored['username'] ?? ''),
-            'from_address' => (string) ($stored['from_address'] ?? config('mail.from.address')),
-            'from_name' => (string) ($stored['from_name'] ?? config('mail.from.name')),
+            'from_address' => (string) ($stored['from_address'] ?? ($company === null ? config('mail.from.address') : '')),
+            'from_name' => (string) ($stored['from_name'] ?? $company?->name ?? config('mail.from.name')),
             'cc' => (string) ($stored['cc'] ?? ''),
             'has_password' => filled($stored['password'] ?? null),
         ];
@@ -94,7 +104,7 @@ class MailSettings
             'encryption' => $values['encryption'],
             'username' => $values['username'] ?? '',
             'password' => $password,
-            'from_address' => $values['from_address'],
+            'from_address' => (string) ($values['from_address'] ?? ''),
             'from_name' => $values['from_name'],
             // A screen from before CC existed does not send it, and must not wipe it.
             'cc' => array_key_exists('cc', $values) ? implode(', ', self::addresses((string) $values['cc'])) : ($stored['cc'] ?? ''),

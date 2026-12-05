@@ -156,7 +156,7 @@ return [
     ],
 
     /*
-    | Profil lengkap di layar Pengguna: foto, tanggal lahir, jenis kelamin, jabatan, biodata, kata sandi, status
+    | Profil lengkap di layar Pengguna: foto, tanggal lahir, jenis kelamin, biodata, kata sandi, status
     | (aktif, dinonaktifkan, ditangguhkan sampai tanggal tertentu, dilarang) beserta alasannya. Mati secara bawaan.
     | Tiap isian muncul bila kolomnya ada:
     |   php artisan vendor:publish --tag=lir-kit-profile && php artisan migrate
@@ -183,7 +183,7 @@ return [
     'tenants' => [
         'enabled' => env('LIR_TENANTS', false),
         'allow_create' => env('LIR_TENANTS_ALLOW_CREATE', false),
-        // Pengguna, peran, jabatan, menu, email pengirim, dan log audit milik tiap perusahaan. false = satu untuk
+        // Pengguna, peran, menu, email pengirim, dan log audit milik tiap perusahaan. false = satu untuk
         // seluruh aplikasi (perilaku 0.18).
         'isolate' => env('LIR_TENANTS_ISOLATE', true),
         'join_main' => true,
@@ -290,7 +290,6 @@ return [
         'sso_identities' => 'lir_sso_identities',
         'user_sessions' => 'lir_user_sessions',
         'login_history' => 'lir_login_history',
-        'positions' => 'lir_positions',
         'tenants' => 'lir_tenants',
         'tenant_user' => 'lir_tenant_user',
         'tenant_invitations' => 'lir_tenant_invitations',

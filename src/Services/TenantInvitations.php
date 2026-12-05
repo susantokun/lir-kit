@@ -56,6 +56,7 @@ class TenantInvitations
             $company->name,
             $inviter?->name ?? null,
             $this->days(),
+            app(DesignSettings::class)->mailAccent($company),
         ));
 
         return $invitation;

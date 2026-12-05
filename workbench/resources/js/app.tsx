@@ -16,7 +16,11 @@ const pages: Record<string, { default: ComponentType }> = {
 };
 
 void createInertiaApp({
-    title: (title) => (title ? `${title} - LIR-KIT` : 'LIR-KIT'),
+    title: (title, page) => {
+        const name = (page?.props.site as { name?: string } | undefined)?.name ?? 'LIR-KIT';
+
+        return title ? `${title} - ${name}` : name;
+    },
     resolve: (name) => {
         const page = pages[`./pages/${name}.tsx`];
 

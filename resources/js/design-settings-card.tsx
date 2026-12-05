@@ -36,8 +36,10 @@ type Payload = {
   design: Design;
   /** What was chosen on this page; null = follow the installation. */
   chosen: Design;
-  /** What was set at installation. */
+  /** What applies where nothing is chosen. */
   installed: Design;
+  /** The company whose design this is; null for the application's. */
+  company: string | null;
 };
 
 const SECTIONS: {
@@ -89,7 +91,7 @@ function resolve(form: DesignForm, installed: Design): Design {
 }
 
 /**
- * Pengaturan > Desain: how the application looks for everyone. Talks to /lir-kit/design. A choice is shown right
+ * Pengaturan > Desain: how the application, or one company, looks. Talks to /lir-kit/design. A choice is shown right
  * away and kept once saved; leaving the page without saving puts the saved look back.
  */
 export function DesignSettingsCard() {
@@ -224,7 +226,9 @@ export function DesignSettingsCard() {
             <CardHeader>
               <CardTitle>{t('Warna')}</CardTitle>
               <CardDescription>
-                {t('Dipakai untuk tombol, sorotan menu, halaman masuk, dan email.')}
+                {saved.company
+                  ? t('Dipakai untuk tombol, sorotan menu, dan email undangan {company}.', { company: saved.company })
+                  : t('Dipakai untuk tombol, sorotan menu, halaman masuk, dan email.')}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -245,7 +249,8 @@ export function DesignSettingsCard() {
           {section(SECTIONS[0])}
         </div>
         <div className="flex min-w-0 flex-col gap-6">
-          {SECTIONS.slice(1).map(section)}
+          {/* The sign-in pages belong to the application: the company is not known there yet. */}
+          {SECTIONS.slice(1, saved.company ? 2 : 3).map(section)}
         </div>
       </div>
 

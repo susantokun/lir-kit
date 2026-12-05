@@ -5,12 +5,14 @@ namespace Lir\Kit\Services;
 use Illuminate\Support\Facades\Cache;
 use Lir\Kit\Features;
 use Lir\Kit\Models\Setting;
+use Lir\Kit\Models\Tenant;
 use Lir\Kit\Support\ThemeColor;
 use Throwable;
 
 /**
- * How the application looks (Pengaturan > Desain), for the whole installation. Each setting has a value set at
- * installation (config 'lir-kit.design') that the administrator may override. A setting nobody set is null, and the
+ * How the application looks (Pengaturan > Desain). Each setting has a value set at installation (config
+ * 'lir-kit.design') that the administrator may override; with separate companies each one may override those again,
+ * except for the sign-in pages, where the company is not known yet. A setting nobody set is null, and the
  * pages then keep their own look. A new setting is one more entry in OPTIONS, so what was saved before stays readable.
  */
 class DesignSettings
@@ -35,6 +37,13 @@ class DesignSettings
     ];
 
     /**
+     * What only the application decides: how the sign-in pages look.
+     *
+     * @var list<string>
+     */
+    private const APP_ONLY = ['auth_layout', 'auth_background'];
+
+    /**
      * @return list<string>
      */
     public static function keys(): array
@@ -55,33 +64,32 @@ class DesignSettings
     }
 
     /**
-     * What the administrator chose; null = follow the installation.
+     * The company whose design the pages show and the screen changes; null for the application's.
+     */
+    public function company(): ?Tenant
+    {
+        return app(Tenancy::class)->identityCompany();
+    }
+
+    /**
+     * What was chosen on the screen, for the application or for the company in use; null = follow installed().
      *
      * @return array<string, ?string>
      */
     public function chosen(): array
     {
-        $stored = [];
-
-        if (Features::enabled(Features::DESIGN)) {
-            try {
-                $stored = (array) Cache::rememberForever('lir-kit:setting:'.self::KEY, fn () => Setting::query()->whereKey(self::KEY)->value('value') ?? []);
-            } catch (Throwable) {
-                // The settings table does not exist yet (fresh install); pages and emails must keep working.
-            }
-        }
-
-        return $this->clean($stored);
+        return $this->chosenFor($this->company());
     }
 
     /**
-     * What was set at installation.
+     * What applies where nothing was chosen: what was set at installation, and for a company the application's choices
+     * over that.
      *
      * @return array<string, ?string>
      */
     public function installed(): array
     {
-        return $this->clean((array) config('lir-kit.design', []));
+        return $this->baseFor($this->company());
     }
 
     /**
@@ -91,11 +99,19 @@ class DesignSettings
      */
     public function effective(): array
     {
-        $installed = $this->installed();
+        return $this->effectiveFor($this->company());
+    }
+
+    /**
+     * @return array<string, ?string>
+     */
+    private function effectiveFor(?Tenant $company): array
+    {
+        $base = $this->baseFor($company);
         $effective = [];
 
-        foreach ($this->chosen() as $key => $value) {
-            $effective[$key] = $value ?? $installed[$key];
+        foreach ($this->chosenFor($company) as $key => $value) {
+            $effective[$key] = $value ?? $base[$key];
         }
 
         if ($effective['color'] === ThemeColor::DEFAULT) {
@@ -106,11 +122,53 @@ class DesignSettings
     }
 
     /**
+     * @return array<string, ?string>
+     */
+    private function baseFor(?Tenant $company): array
+    {
+        $installed = $this->clean((array) config('lir-kit.design', []));
+
+        if ($company !== null) {
+            foreach ($this->chosenFor(null) as $key => $value) {
+                $installed[$key] = $value ?? $installed[$key];
+            }
+        }
+
+        return $installed;
+    }
+
+    /**
+     * @return array<string, ?string>
+     */
+    private function chosenFor(?Tenant $company): array
+    {
+        $stored = [];
+        $key = $this->key($company);
+
+        if (Features::enabled(Features::DESIGN)) {
+            try {
+                $stored = (array) Cache::rememberForever('lir-kit:setting:'.$key, fn () => Setting::query()->whereKey($key)->value('value') ?? []);
+            } catch (Throwable) {
+                // The settings table does not exist yet (fresh install); pages and emails must keep working.
+            }
+        }
+
+        return $this->clean($company === null ? $stored : array_diff_key($stored, array_flip(self::APP_ONLY)));
+    }
+
+    private function key(?Tenant $company): string
+    {
+        return $company === null ? self::KEY : self::KEY.':'.$company->getKey();
+    }
+
+    /**
      * The color for the line on top of the kit's emails.
      */
-    public function mailAccent(): string
+    public function mailAccent(?Tenant $company = null): string
     {
-        return ThemeColor::hex($this->effective()['color']) ?? '#2563eb';
+        $company ??= $this->company();
+
+        return ThemeColor::hex($this->effectiveFor($company?->isMain() ? null : $company)['color']) ?? '#2563eb';
     }
 
     /**
@@ -120,14 +178,20 @@ class DesignSettings
      */
     public function save(array $values): void
     {
-        $stored = $this->chosen();
+        $company = $this->company();
+        $key = $this->key($company);
+        $stored = $this->chosenFor($company);
 
-        foreach (array_intersect_key($values, $stored) as $key => $value) {
-            $stored[$key] = self::normalize($key, $value);
+        if ($company !== null) {
+            $values = array_diff_key($values, array_flip(self::APP_ONLY));
         }
 
-        Setting::query()->updateOrCreate(['key' => self::KEY], ['value' => $stored]);
-        Cache::forget('lir-kit:setting:'.self::KEY);
+        foreach (array_intersect_key($values, $stored) as $name => $value) {
+            $stored[$name] = self::normalize($name, $value);
+        }
+
+        Setting::query()->updateOrCreate(['key' => $key], ['value' => $stored]);
+        Cache::forget('lir-kit:setting:'.$key);
     }
 
     /**

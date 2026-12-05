@@ -10,7 +10,7 @@ use Lir\Kit\Tests\TestUser;
 
 function addUlidColumn(): void
 {
-    (require __DIR__.'/../stubs/fresh/database/migrations/2026_07_02_000000_add_ulid_to_users_table.php')->up();
+    (require __DIR__.'/../stubs/migrations/2026_07_02_000000_add_ulid_to_users_table.php')->up();
 }
 
 beforeEach(function () {

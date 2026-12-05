@@ -1,18 +1,20 @@
 <?php
 
-use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Inertia\ServiceProvider as InertiaServiceProvider;
+use Lir\Kit\LirKit;
 use Lir\Kit\Models\MenuSetting;
-use Lir\Kit\Models\Position;
 use Lir\Kit\Models\Role;
 use Lir\Kit\Models\Tenant;
 use Lir\Kit\Models\TenantInvitation;
 use Lir\Kit\Notifications\TenantInvitationNotification;
 use Lir\Kit\Services\Access;
+use Lir\Kit\Services\DesignSettings;
 use Lir\Kit\Services\MailSettings;
 use Lir\Kit\Services\Tenancy;
 use Lir\Kit\Tests\TestCase;
@@ -56,8 +58,6 @@ function roleOf(Tenant $company, string $key): Role
 }
 
 beforeEach(function () {
-    Schema::table('users', fn (Blueprint $table) => $table->unsignedBigInteger('position_id')->nullable());
-
     $this->root = account('Root');
     app(Access::class)->syncRoles($this->root->id, [app(Access::class)->superadminRole()->id]);
 
@@ -111,14 +111,90 @@ it('keeps what every company shares for the superadmin', function (string $metho
     ['PUT', '/lir-kit/login-method'],
     ['GET', '/lir-kit/login-code-email'],
     ['PUT', '/lir-kit/sso'],
-    ['POST', '/lir-kit/site'],
-    ['PUT', '/lir-kit/design'],
     ['GET', '/lir-kit/license'],
     ['POST', '/lir-kit/license/activate'],
     ['PUT', '/lir-kit/session-policy'],
     ['GET', '/lir-kit/health'],
     ['POST', '/lir-kit/audit-log/verify'],
 ]);
+
+it('keeps a name, pictures and colour of its own for each company', function () {
+    Storage::fake('local');
+    config(['lir-kit.disk' => 'local']);
+
+    inside($this, $this->root, $this->main)->post('/lir-kit/site', ['name' => 'Aplikasiku', 'logo' => UploadedFile::fake()->image('a.png')], ['Accept' => 'application/json'])->assertOk();
+    inside($this, $this->root, $this->main)->post('/lir-kit/site', ['name' => 'Aplikasiku', 'favicon' => UploadedFile::fake()->image('f.png')], ['Accept' => 'application/json'])->assertOk();
+    inside($this, $this->root, $this->main)->putJson('/lir-kit/design', ['color' => '#111111', 'auth_layout' => 'centered'])->assertOk();
+
+    // Until it saves something: its own name, no logo, and the application's colour.
+    inside($this, $this->boss, $this->alpha)->getJson('/lir-kit/site')->assertOk()
+        ->assertJsonPath('name', 'Alpha')->assertJsonPath('logo', null)->assertJsonPath('favicon', null)->assertJsonPath('company', 'Alpha');
+    // The pages of the company borrow the application's favicon.
+    expect(app(Tenancy::class)->actingAs($this->alpha->id, fn () => LirKit::site()['favicon']))->toStartWith('/lir-kit/site/favicon');
+    inside($this, $this->boss, $this->alpha)->getJson('/lir-kit/design')->assertOk()->assertJsonPath('design.color', '#111111');
+
+    $logo = inside($this, $this->boss, $this->alpha)->post('/lir-kit/site', ['name' => 'Alpha Jaya', 'logo' => UploadedFile::fake()->image('b.png')], ['Accept' => 'application/json'])
+        ->assertOk()->assertJsonPath('name', 'Alpha Jaya')->json('logo');
+    inside($this, $this->boss, $this->alpha)->putJson('/lir-kit/design', ['color' => '#222222', 'auth_layout' => 'split'])->assertOk()
+        ->assertJsonPath('design.color', '#222222')->assertJsonPath('design.auth_layout', 'centered');
+
+    expect($logo)->toContain('company='.$this->alpha->ulid);
+    $this->get($logo)->assertOk();
+
+    inside($this, $this->rival, $this->beta)->getJson('/lir-kit/site')->assertJsonPath('name', 'Beta')->assertJsonPath('logo', null);
+    inside($this, $this->rival, $this->beta)->getJson('/lir-kit/design')->assertJsonPath('design.color', '#111111');
+    inside($this, $this->root, $this->main)->getJson('/lir-kit/site')->assertJsonPath('name', 'Aplikasiku')->assertJsonPath('company', null);
+
+    auth()->logout();
+    app(Tenancy::class)->forgetScope();
+
+    expect(LirKit::site()['name'])->toBe('Aplikasiku')
+        ->and(app(DesignSettings::class)->mailAccent($this->alpha))->toBe('#222222')
+        ->and(app(DesignSettings::class)->mailAccent())->toBe('#111111');
+});
+
+it('does not let anyone but the superadmin change the identity of the application', function (string $method, string $path) {
+    app(Tenancy::class)->add($this->main, $this->boss->id, 'admin');
+
+    inside($this, $this->boss, $this->main)->json($method, $path)->assertForbidden();
+})->with([
+    ['GET', '/lir-kit/site'],
+    ['POST', '/lir-kit/site'],
+    ['GET', '/lir-kit/design'],
+    ['PUT', '/lir-kit/design'],
+]);
+
+it('leaves the identity of a company to its owners and admins', function () {
+    inside($this, $this->staff, $this->alpha)->postJson('/lir-kit/site', ['name' => 'X'])->assertForbidden();
+    inside($this, $this->staff, $this->alpha)->putJson('/lir-kit/design', ['color' => '#333333'])->assertForbidden();
+});
+
+it('opens the company worked in last at the next sign-in', function () {
+    inside($this, $this->both, $this->alpha)->postJson('/lir-kit/tenants/switch', ['tenant' => $this->beta->ulid])->assertOk();
+
+    session()->flush();
+    app(Tenancy::class)->forgetScope();
+
+    expect(app(Tenancy::class)->current($this->both)?->id)->toBe($this->beta->id);
+});
+
+it('gives a new company its roles as soon as it is made', function () {
+    inside($this, $this->root, $this->main)->postJson('/lir-kit/tenants', ['name' => 'Gamma'])->assertCreated();
+
+    $company = Tenant::query()->where('name', 'Gamma')->sole();
+
+    expect(Role::withoutGlobalScope('tenant')->where('tenant_id', (string) $company->id)->orderBy('key')->pluck('key')->all())->toBe(['admin', 'anggota']);
+});
+
+it('does not start a company off with the sender of the application', function () {
+    config(['mail.from.address' => 'sistem@aplikasi.test', 'mail.from.name' => 'Aplikasi']);
+
+    inside($this, $this->boss, $this->alpha)->getJson('/lir-kit/mail-settings')->assertOk()
+        ->assertJsonPath('from_address', '')->assertJsonPath('from_name', 'Alpha')->assertJsonPath('company', 'Alpha');
+    inside($this, $this->boss, $this->alpha)->putJson('/lir-kit/mail-settings', ['enabled' => false, 'port' => 587, 'encryption' => 'tls', 'from_address' => '', 'from_name' => 'Alpha'])->assertOk();
+    inside($this, $this->boss, $this->alpha)->putJson('/lir-kit/mail-settings', ['enabled' => true, 'host' => '203.0.114.10', 'port' => 587, 'encryption' => 'tls', 'from_address' => '', 'from_name' => 'Alpha'])
+        ->assertJsonValidationErrors('from_address');
+});
 
 it('opens the shared screens to the superadmin', function () {
     inside($this, $this->root, $this->main)->getJson('/lir-kit/login-method')->assertOk();
@@ -249,20 +325,6 @@ it('does not let a role with user access take over an admin', function () {
     inside($this, $this->staff, $this->alpha)->deleteJson("/lir-kit/users/{$this->boss->id}")->assertUnprocessable();
 });
 
-it('keeps job titles to their company', function () {
-    config(['lir-kit.profile.enabled' => true]);
-
-    inside($this, $this->boss, $this->alpha)->postJson('/lir-kit/positions', ['name' => 'Manajer', 'code' => 'MGR'])->assertOk();
-    inside($this, $this->rival, $this->beta)->postJson('/lir-kit/positions', ['name' => 'Manager', 'code' => 'MGR'])->assertOk();
-    $alphas = Position::withoutGlobalScope('tenant')->where('tenant_id', (string) $this->alpha->id)->sole();
-
-    expect(inside($this, $this->rival, $this->beta)->getJson('/lir-kit/positions')->json('data.*.name'))->toBe(['Manager']);
-    inside($this, $this->rival, $this->beta)->deleteJson("/lir-kit/positions/{$alphas->ulid}")->assertNotFound();
-    inside($this, $this->rival, $this->beta)
-        ->putJson("/lir-kit/users/{$this->rival->id}", ['name' => 'Rival', 'email' => 'rival@contoh.co.id', 'position' => $alphas->ulid])
-        ->assertUnprocessable()->assertJsonValidationErrors('position');
-});
-
 it('arranges the menu for one company only', function () {
     inside($this, $this->boss, $this->alpha)
         ->putJson('/lir-kit/menu', ['items' => [['key' => '/dashboard', 'title' => 'Beranda Alpha', 'is_visible' => true]]])->assertOk();
@@ -387,8 +449,9 @@ it('lets nothing be written in a company whose subscription has ended', function
     ['POST', '/lir-kit/roles'],
     ['PUT', '/lir-kit/menu'],
     ['DELETE', '/lir-kit/menu'],
-    ['POST', '/lir-kit/positions'],
     ['PUT', '/lir-kit/mail-settings'],
+    ['POST', '/lir-kit/site'],
+    ['PUT', '/lir-kit/design'],
     ['PUT', '/lir-kit/tenants/{company}'],
     ['POST', '/lir-kit/tenants/{company}/invitations'],
     ['PUT', '/lir-kit/tenants/{company}/members/{id}'],

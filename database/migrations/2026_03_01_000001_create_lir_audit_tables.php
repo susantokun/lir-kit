@@ -10,6 +10,8 @@ return new class extends Migration
     {
         Schema::create(config('lir-kit.tables.audit_logs', 'lir_audit_logs'), function (Blueprint $table) {
             $table->id();
+            // The company an entry happened in, so a company reads only its own.
+            $table->string('tenant_id', 40)->nullable()->index();
             $table->string('actor_id', 64)->nullable()->index();
             $table->string('role', 255)->nullable();
             $table->string('entity', 64)->index();

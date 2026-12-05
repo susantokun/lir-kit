@@ -64,6 +64,8 @@ class TenantsController extends Controller
         $company = DB::transaction(function () use ($request, $data) {
             $company = Tenant::query()->create(['name' => trim($data['name'])]);
             $this->tenancy->add($company, $request->user()->getAuthIdentifier(), Tenant::OWNER);
+            // Its roles are there from the start, not only once somebody opens it.
+            $this->tenancy->provision($company);
 
             return $company;
         });

@@ -1,6 +1,5 @@
 import {
   BadgeCheckIcon,
-  BriefcaseIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
   HistoryIcon,
@@ -65,7 +64,6 @@ import { TONES } from '../tones';
 import { NoticeDialog } from '../shell/notice-dialog';
 import { UserAvatar } from '../shell/user-menu';
 import { cn } from '@/lib/utils';
-import { PositionsDrawer } from './positions-drawer';
 import {
   AvatarField,
   EMPTY_PROFILE,
@@ -73,7 +71,6 @@ import {
   StatusFields,
   profileBody,
   statusName,
-  type PositionRef,
   type ProfileSupport,
   type ProfileValues,
   type UserStatus,
@@ -97,7 +94,6 @@ type UserRow = {
   avatar?: string | null;
   birthday?: string | null;
   gender?: string | null;
-  position?: { id: string; name: string } | null;
   biodata?: string | null;
   status_reason?: string | null;
   suspended_until?: string | null;
@@ -119,7 +115,6 @@ type Listing = {
   supports_verification?: boolean;
   supports_profile?: ProfileSupport | null;
   statuses?: UserStatus[];
-  positions?: PositionRef[];
   stats: { total: number; active: number | null; inactive: number | null };
 };
 /** Which part of a person the dialog changes: everything (adding), the profile, or the roles. */
@@ -206,7 +201,6 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
   const [debounced, setDebounced] = useState('');
   const [role, setRole] = useState('');
   const [status, setStatusFilter] = useState<'' | UserStatus>('');
-  const [positionsOpen, setPositionsOpen] = useState(false);
   const [page, setPage] = useState(1);
   const [listing, setListing] = useState<Listing | null>(null);
   const [loading, setLoading] = useState(true);
@@ -286,7 +280,6 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
             password_confirmation: '',
             birthday: user.birthday ?? '',
             gender: user.gender ?? '',
-            position: user.position?.id ?? '',
             biodata: user.biodata ?? '',
             status_reason: user.status_reason ?? '',
             suspended_until: user.suspended_until ?? '',
@@ -509,12 +502,6 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
       )}
 
       <PageActions>
-        {listing?.supports_profile?.position && (
-          <Button variant="outline" onClick={() => setPositionsOpen(true)}>
-            <BriefcaseIcon data-icon="inline-start" />
-            {t('Jabatan')}
-          </Button>
-        )}
         <Button onClick={() => edit(null)}>
           <PlusIcon data-icon="inline-start" />
           {t('Tambah pengguna')}
@@ -624,7 +611,6 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
                           {user.username && (
                             <span className="truncate text-xs text-muted-foreground">
                               @{user.username}
-                              {user.position && ` · ${user.position.name}`}
                             </span>
                           )}
                           <span className="truncate text-xs text-muted-foreground md:hidden">
@@ -904,7 +890,6 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
                     <ProfileFields
                       values={form}
                       support={listing.supports_profile}
-                      positions={listing.positions ?? []}
                       editing={!!form.id}
                       isSelf={form.id === currentUserId}
                       errors={errors}
@@ -978,8 +963,6 @@ export function UsersPanel({ currentUserId }: { currentUserId?: string }) {
           </>
         )}
       </FormDrawer>
-
-      <PositionsDrawer open={positionsOpen} onClose={() => setPositionsOpen(false)} onChanged={() => void load()} />
 
       <FormDialog
         open={resetting !== null}

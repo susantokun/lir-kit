@@ -31,6 +31,8 @@ type Mail = {
   from_name: string;
   cc?: string;
   has_password: boolean;
+  /** The company whose own server this is; null for the application's. */
+  company?: string | null;
 };
 
 /**
@@ -96,9 +98,14 @@ export function MailSettingsCard() {
       <CardHeader>
         <CardTitle>{t('Email pengirim')}</CardTitle>
         <CardDescription>
-          {t(
-            'Server SMTP dan alamat pengirim untuk semua email aplikasi: kode masuk, atur ulang kata sandi, dan notifikasi. Bila dimatikan, pengaturan MAIL_* di server yang dipakai.',
-          )}
+          {form?.company
+            ? t(
+                'Server SMTP dan alamat pengirim milik {company}, untuk email yang dikirim dari halamannya. Kode masuk dan undangan tetap lewat server aplikasi. Bila dimatikan, server aplikasi yang dipakai.',
+                { company: form.company },
+              )
+            : t(
+                'Server SMTP dan alamat pengirim untuk semua email aplikasi: kode masuk, atur ulang kata sandi, dan notifikasi. Bila dimatikan, pengaturan MAIL_* di server yang dipakai.',
+              )}
         </CardDescription>
       </CardHeader>
       <CardContent>

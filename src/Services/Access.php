@@ -251,7 +251,7 @@ class Access
         $level = app(Tenancy::class)->members()->where('tenant_id', (int) $scope)->where('user_id', $id)->value('level');
 
         return in_array($level, [Tenant::OWNER, Tenant::ADMIN], true)
-            ? array_values(array_filter([config('lir-kit.ability'), self::usersAbility(), self::rolesAbility(), config('lir-kit.menu_ability'), self::auditAbility()]))
+            ? array_values(array_filter([config('lir-kit.ability'), self::usersAbility(), self::rolesAbility(), config('lir-kit.menu_ability'), self::auditAbility(), self::designAbility()]))
             : [];
     }
 

@@ -8,7 +8,12 @@ const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 const pages = import.meta.glob<{ default: ComponentType }>('./pages/**/*.tsx');
 
 void createInertiaApp({
-  title: (title) => (title ? `${title} - ${appName}` : appName),
+  // The tab carries the name from Pengaturan > Situs: the company's own while one is open.
+  title: (title, page) => {
+    const name = (page?.props.site as { name?: string } | undefined)?.name ?? appName;
+
+    return title ? `${title} - ${name}` : name;
+  },
   resolve: async (name) => {
     const page = pages[`./pages/${name}.tsx`];
 

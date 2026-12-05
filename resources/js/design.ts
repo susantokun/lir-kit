@@ -8,6 +8,9 @@
  */
 import { usePage } from '@inertiajs/react';
 import { useLayoutEffect, useSyncExternalStore } from 'react';
+import { pickAppearance } from './hooks/use-appearance';
+import { forgetSidebarChoice } from './hooks/use-sidebar-choice';
+import { setSignedIn, type Preferences } from './preferences';
 import { themeShades, type Shade } from './theme-color';
 
 export type Design = {
@@ -283,12 +286,37 @@ function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
+/* Whether the account's theme has been applied since signing in. */
+let followed = false;
+
 /**
  * For the page frames: applies the design and returns it. An app that does not share `site.design` keeps its pages
  * untouched.
  */
 export function useDesign(): Design {
-  const shared = usePage<{ site?: { design?: Design } }>().props.site?.design;
+  const site = usePage<{ site?: { design?: Design; preferences?: Preferences | null } }>().props.site;
+  const shared = site?.design;
+  const preferences = site?.preferences;
+
+  // The theme kept on the account wins once per visit; after that the choices made here are the newest.
+  useLayoutEffect(() => {
+    setSignedIn(!!preferences);
+
+    if (!preferences) {
+      if (followed) {
+        forgetSidebarChoice();
+      }
+
+      followed = false;
+    } else if (!followed) {
+      followed = true;
+
+      if (preferences.appearance) {
+        pickAppearance(preferences.appearance);
+      }
+    }
+  }, [preferences]);
+
   const tried = useSyncExternalStore(
     subscribe,
     () => preview,

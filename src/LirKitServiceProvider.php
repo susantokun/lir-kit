@@ -148,11 +148,15 @@ class LirKitServiceProvider extends ServiceProvider
             }
 
             $this->publishes([
-                __DIR__.'/../stubs/fresh/database/migrations/2026_07_02_000000_add_ulid_to_users_table.php' => database_path('migrations/2026_07_02_000000_add_ulid_to_users_table.php'),
+                __DIR__.'/../stubs/migrations/2026_12_05_000001_add_choices_to_lir_kit_user_preferences_table.php' => database_path('migrations/2026_12_05_000001_add_choices_to_lir_kit_user_preferences_table.php'),
+            ], 'lir-kit-preferences');
+
+            $this->publishes([
+                __DIR__.'/../stubs/migrations/2026_07_02_000000_add_ulid_to_users_table.php' => database_path('migrations/2026_07_02_000000_add_ulid_to_users_table.php'),
             ], 'lir-kit-ulid');
 
             $this->publishes([
-                __DIR__.'/../stubs/fresh/database/migrations/2026_07_04_000000_add_profile_to_users_table.php' => database_path('migrations/2026_07_04_000000_add_profile_to_users_table.php'),
+                __DIR__.'/../stubs/migrations/2026_07_04_000000_add_profile_to_users_table.php' => database_path('migrations/2026_07_04_000000_add_profile_to_users_table.php'),
             ], 'lir-kit-profile');
 
             // The starter: pages and layout that become the project's own (never overwritten without --force).

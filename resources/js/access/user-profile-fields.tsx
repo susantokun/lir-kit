@@ -15,20 +15,16 @@ export type ProfileSupport = {
   avatar: boolean;
   birthday: boolean;
   gender: boolean;
-  position: boolean;
   biodata: boolean;
   status_reason: boolean;
   suspension: boolean;
 };
-
-export type PositionRef = { id: string; name: string; is_active: boolean };
 
 export type ProfileValues = {
   password: string;
   password_confirmation: string;
   birthday: string;
   gender: string;
-  position: string;
   biodata: string;
   status_reason: string;
   suspended_until: string;
@@ -39,7 +35,6 @@ export const EMPTY_PROFILE: ProfileValues = {
   password_confirmation: '',
   birthday: '',
   gender: '',
-  position: '',
   biodata: '',
   status_reason: '',
   suspended_until: '',
@@ -59,7 +54,6 @@ export function profileBody(values: ProfileValues, support: ProfileSupport, stat
     ...(values.password ? { password: values.password, password_confirmation: values.password_confirmation } : {}),
     ...(support.birthday ? { birthday: values.birthday || null } : {}),
     ...(support.gender ? { gender: values.gender || null } : {}),
-    ...(support.position ? { position: values.position || null } : {}),
     ...(support.biodata ? { biodata: values.biodata.trim() || null } : {}),
     ...(support.status_reason && status !== 'active' ? { status_reason: values.status_reason.trim() || null } : {}),
     ...(support.suspension && status === 'suspended' ? { suspended_until: values.suspended_until || null } : {}),
@@ -148,16 +142,15 @@ type Props = {
   onChange: (values: Partial<ProfileValues>) => void;
 };
 
-/** Password, birth date, gender, job title and biography; sits inside the two-column grid of the user form. */
+/** Password, birth date, gender and biography; sits inside the two-column grid of the user form. */
 export function ProfileFields({
   values,
   support,
   errors,
   onChange,
-  positions,
   editing,
   isSelf,
-}: Props & { positions: PositionRef[]; editing: boolean; isSelf: boolean }) {
+}: Props & { editing: boolean; isSelf: boolean }) {
   const error = (key: string) => errors[key]?.[0];
 
   return (
@@ -220,22 +213,6 @@ export function ProfileFields({
             onChange={(gender) => onChange({ gender })}
           />
           {error('gender') && <FieldError>{error('gender')}</FieldError>}
-        </Field>
-      )}
-      {support.position && (
-        <Field data-invalid={!!error('position')}>
-          <FieldLabel htmlFor="u-position">{t('Jabatan')}</FieldLabel>
-          <SearchSelect
-            id="u-position"
-            value={values.position}
-            options={[
-              { value: '', label: t('Tidak diisi') },
-              // A switched-off title stays selectable for whoever already holds it.
-              ...positions.filter((p) => p.is_active || p.id === values.position).map((p) => ({ value: p.id, label: p.name })),
-            ]}
-            onChange={(position) => onChange({ position })}
-          />
-          {error('position') && <FieldError>{error('position')}</FieldError>}
         </Field>
       )}
       {support.biodata && (

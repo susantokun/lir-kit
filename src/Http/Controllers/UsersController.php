@@ -20,7 +20,6 @@ use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use Lir\Kit\Contracts\LoginHooks;
 use Lir\Kit\Contracts\UserDirectory;
-use Lir\Kit\Models\Position;
 use Lir\Kit\Models\Role;
 use Lir\Kit\Models\Tenant;
 use Lir\Kit\Services\Access;
@@ -110,9 +109,6 @@ class UsersController extends Controller
             'company' => $this->companyUsers->company()?->name,
             'supports_profile' => $this->profile->enabled() ? $this->profile->supports() : null,
             'statuses' => $this->users->supportsStatus() ? $this->profile->statuses() : [],
-            'positions' => $this->profile->has('position_id')
-                ? Position::query()->orderBy('name')->get()->map(fn (Position $p) => ['id' => $p->ulid, 'name' => $p->name, 'is_active' => $p->is_active])->all()
-                : [],
         ]);
     }
 
@@ -644,7 +640,6 @@ class UsersController extends Controller
         $withStatus = $this->users->supportsStatus();
         $suggestions = $withUsername ? $this->suggestions($users) : [];
         $activity = $this->sessions->activity($ids) ?? [];
-        $positions = $this->profile->has('position_id') ? Position::query()->get()->keyBy('id')->all() : [];
         $viewer = request()->user();
         $separate = $this->companyUsers->company() !== null;
 
@@ -665,14 +660,13 @@ class UsersController extends Controller
             // False: only the roles here can be changed. Removing then takes them out of the company only.
             'managed' => $this->companyUsers->manageable($viewer, $user->getKey()),
             'shared' => app(Tenancy::class)->countOf($user->getKey()) > 1,
-        ] : []) + $this->profileOf($user, $positions))->values()->all();
+        ] : []) + $this->profileOf($user))->values()->all();
     }
 
     /**
-     * @param  array<int|string, Position>  $positions
      * @return array<string, mixed>
      */
-    private function profileOf(Model $user, array $positions): array
+    private function profileOf(Model $user): array
     {
         if (! $this->profile->enabled()) {
             return [];
@@ -683,7 +677,7 @@ class UsersController extends Controller
         return [
             'email_verified' => $user->getAttribute('email_verified_at') !== null,
             'avatar' => $path === null ? null : route('lir-kit.users.avatar.show', $this->publicIds->of($user), false).'?v='.md5($path),
-        ] + $this->profile->present($user, $positions);
+        ] + $this->profile->present($user);
     }
 
     /**
