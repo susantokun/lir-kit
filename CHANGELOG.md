@@ -3,6 +3,20 @@
 Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis dengan bagian
 **Backend**, **Frontend** (apakah perlu `vendor:publish --tag=lir-kit-js --force`), dan **Upgrade** (langkah khusus).
 
+## [0.21.1] - 2026-12-05: "Slug URL", bukan "Alamat"
+
+### Backend
+- Pesan validasi slug perusahaan menyebut "slug", agar tidak terbaca sebagai alamat kantor.
+
+### Frontend
+- **Perlu** `vendor:publish --tag=lir-kit-js --force` (lalu pulihkan `adapters.ts`).
+- Isian "Alamat (slug)" menjadi **Slug URL**, di halaman detail Perusahaan dan di Tambah perusahaan.
+- Tombol **Hapus perusahaan** pindah ke kanan atas halaman, sejajar judul.
+- Keterangan di Tambah perusahaan tidak lagi menyebut slug tidak bisa diubah setelah dibuat.
+
+### Upgrade
+- `composer update susantokun/lir-kit`, lalu terbitkan ulang JS.
+
 ## [0.21.0] - 2026-12-05: identitas pindah ke halaman Perusahaan
 
 ### Backend
