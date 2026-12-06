@@ -38,7 +38,7 @@ class AuditTrail
             in_array($action, ['ubah_metode_masuk', 'ubah_sso'], true) => 'login_method',
             $action === 'ubah_situs' => 'site',
             $action === 'ubah_keamanan_sesi' => 'login_method',
-            $action === 'ubah_desain' => 'design',
+            in_array($action, ['ubah_desain', 'ubah_halaman_masuk'], true) => 'design',
             in_array($action, ['aktivasi_license', 'unggah_file_license'], true) => 'license',
             str_ends_with($action, '_email_kode'), $action === 'ubah_pengaturan_email' => 'email',
             in_array($action, ['verifikasi_integritas', 'integritas_rusak', 'ekspor_audit'], true) => 'audit_log',

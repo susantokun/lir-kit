@@ -19,6 +19,7 @@ import {
 import { Skeleton } from './ui/skeleton';
 import { Spinner } from './ui/spinner';
 import { ApiError, api, notify, t } from './adapters';
+import { AuthPageCard } from './auth-page-card';
 import { previewDesign, type Design } from './design';
 import {
   CHOICES,
@@ -240,6 +241,7 @@ export function DesignSettingsCard() {
         <div className="flex min-w-0 flex-col gap-6">
           {/* The sign-in pages belong to the application: the company is not known there yet. */}
           {SECTIONS.slice(1, saved.company ? 2 : 3).map(section)}
+          {!saved.company && <AuthPageCard />}
         </div>
       </div>
 

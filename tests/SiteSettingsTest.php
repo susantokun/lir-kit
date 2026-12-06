@@ -24,7 +24,7 @@ function siteAdmin(bool $allowed = true): TestUser
 it('shows the app name and no pictures until something is saved', function () {
     siteAdmin();
 
-    expect(LirKit::site())->toBe(['name' => 'Contoh App', 'tagline' => null, 'contact_email' => null, 'logo' => null, 'favicon' => null, 'design' => array_fill_keys(DesignSettings::keys(), null)]);
+    expect(LirKit::site())->toBe(['name' => 'Contoh App', 'tagline' => null, 'contact_email' => null, 'logo' => null, 'favicon' => null, 'design' => array_fill_keys(DesignSettings::keys(), null), 'auth' => ['headline' => null, 'tagline' => null, 'points' => [], 'footer' => null]]);
 });
 
 it('keeps the site settings closed without the ability', function () {

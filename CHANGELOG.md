@@ -3,7 +3,7 @@
 Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis dengan bagian
 **Backend**, **Frontend** (apakah perlu `vendor:publish --tag=lir-kit-js --force`), dan **Upgrade** (langkah khusus).
 
-## [0.32.0] - 2026-12-06: masuk hanya lewat SSO, skill Boost
+## [0.32.0] - 2026-12-06: masuk hanya lewat SSO, isi halaman masuk dari UI, skill Boost
 
 ### Backend
 - Baru: **Hanya lewat SSO**. Bila dinyalakan (kartu SSO di Pengaturan > Metode Masuk, atau `LIR_SSO_ONLY=true` selama pengaturan dari `.env`), kata sandi dan kode email ditutup untuk semua orang. Hanya berlaku selama SSO siap, dan layar menolak menyalakannya bila yang menyimpan belum pernah masuk lewat SSO, supaya tidak terkunci.
@@ -11,16 +11,21 @@ Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis d
 - Prop `ssoLogin` dari `LirKit::loginProps()` mendapat kunci baru `only`. `GET /lir-kit/sso` mengirim `only`, `GET /lir-kit/login-method` mengirim `sso_only`. Layar lama yang tidak mengirim `only` tidak mengubahnya.
 - Undangan pengguna saat hanya lewat SSO berisi petunjuk masuk lewat SSO, tanpa tautan membuat kata sandi.
 - Perintah baru `php artisan lir-kit:sso-only off|on`: jalan keluar bila penyedia SSO bermasalah dan tidak ada yang bisa masuk.
+- Baru: **isi halaman masuk dari UI.** Judul, kalimat di bawahnya, sampai 5 poin (teks dan ikon), dan catatan bawah panel samping halaman masuk disimpan di `lir_settings` kunci `auth_page` (tanpa migrasi). Rute `GET|PUT /lir-kit/auth-page` (ability desain, hanya aplikasi atau MAIN), dicatat di log audit sebagai `ubah_halaman_masuk`. `LirKit::site()` mendapat kunci baru `auth` (juga `LirKit::authPage()`).
 - Laravel Boost: paket kini membawa skill `git-commit` dan `changelog-generator` (`resources/boost/skills`). Proyek dengan `susantokun/lir-kit` di `packages` pada `boost.json` mendapatkannya lewat `php artisan boost:update`.
 
 ### Frontend
 - Kartu SSO: tombol **Hanya lewat SSO** (tampil saat SSO aktif). Kartu Metode masuk memberi tahu bila pilihannya sedang tidak berlaku karena hanya lewat SSO.
+- Pengaturan > Desain: kartu baru **Isi halaman masuk** (`auth-page-card.tsx`), tampil di bawah pengaturan halaman masuk bila desain milik aplikasi atau MAIN. Pemilih ikon menu pindah ke `icon-picker.tsx` dan dipakai bersama editor menu.
+- `AuthSplitLayout`: **deskripsi singkat dari Pengaturan > Situs kini tampil di bawah nama** (kiri atas, dan di atas formulir pada layar kecil), tidak lagi menggantikan kalimat di bawah judul. Judul, kalimat di bawahnya, poin, dan catatan bawah memakai isi yang disimpan, lalu `config/brand.ts` untuk yang kosong.
 - `SsoLogin`: saat `only`, tombolnya menjadi tombol utama tanpa pemisah "atau", dan menampilkan pesan bila masuk lewat SSO gagal.
 - Perlu `vendor:publish --tag=lir-kit-js --force` (lalu pulihkan `adapters.ts`).
 - Starter: `pages/auth/login.tsx` hanya menampilkan tombol SSO saat `ssoLogin.only`.
+- Starter: catatan bawah bawaan di `config/brand.ts` kini "Ubah teks ini di Pengaturan > Desain."
 
 ### Upgrade
 - Halaman masuk adalah berkas starter milik proyek, jadi tidak ikut diperbarui. Tanpa diperbarui, formulir kata sandi tetap tampil tetapi ditolak server dengan pesan di atas. Untuk tampilan yang sesuai, salin perubahan `ssoOnly` dari `vendor/susantokun/lir-kit/stubs/starter/js/pages/auth/login.tsx`.
+- **Perubahan tampilan:** deskripsi singkat situs pindah dari bawah judul panel ke bawah nama aplikasi. Kalimat di bawah judul kembali ke `tagline` di `config/brand.ts` sampai diisi di Pengaturan > Desain.
 - Proyek yang tidak memasang `lir.password-allowed` tetap aman bila memakai `LirKit::attemptLogin()`; login kata sandi buatan sendiri perlu memeriksa `app(\Lir\Kit\Services\LoginMethod::class)->passwordAllowed()`.
 
 ## [0.31.1] - 2026-12-06: favicon mengikuti perusahaan yang dipakai

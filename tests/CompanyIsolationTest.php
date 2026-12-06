@@ -112,6 +112,7 @@ it('keeps what every company shares for the superadmin', function (string $metho
     ['PUT', '/lir-kit/login-method'],
     ['GET', '/lir-kit/login-code-email'],
     ['PUT', '/lir-kit/sso'],
+    ['PUT', '/lir-kit/auth-page'],
     ['GET', '/lir-kit/license'],
     ['POST', '/lir-kit/license/activate'],
     ['PUT', '/lir-kit/session-policy'],
@@ -203,6 +204,7 @@ it('lets an admin of the default company run the application\'s sign-in, identit
     ['GET', '/lir-kit/login-method'],
     ['GET', '/lir-kit/login-code-email'],
     ['GET', '/lir-kit/sso'],
+    ['GET', '/lir-kit/auth-page'],
     ['GET', '/lir-kit/session-policy'],
     ['GET', '/lir-kit/license'],
 ]);

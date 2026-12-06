@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Lir\Kit\Http\Controllers\SsoLoginController;
 use Lir\Kit\Models\MenuSetting;
 use Lir\Kit\Services\Access;
+use Lir\Kit\Services\AuthPageSettings;
 use Lir\Kit\Services\DesignSettings;
 use Lir\Kit\Services\Locales;
 use Lir\Kit\Services\LoginMethod;
@@ -280,15 +281,29 @@ class LirKit
     /**
      * How the site presents itself (Pengaturan > Situs), to share with every page, also the sign-in ones (e.g. as the
      * Inertia prop `site`): the name (the app's own name until one is saved), a short line, a contact email, and the
-     * URLs of the logo and favicon (null until uploaded), and the design (see design()), which the kit's page frames apply.
+     * URLs of the logo and favicon (null until uploaded), the design (see design()), which the kit's page frames apply,
+     * and the words of the sign-in pages' branded panel (see authPage()).
      *
-     * @return array{name: string, tagline: ?string, contact_email: ?string, logo: ?string, favicon: ?string, design: array<string, ?string>}
+     * @return array{name: string, tagline: ?string, contact_email: ?string, logo: ?string, favicon: ?string, design: array<string, ?string>, auth: array{headline: ?string, tagline: ?string, points: list<array{icon: ?string, text: string}>, footer: ?string}}
      */
     public static function site(): array
     {
         $preferences = self::preferences();
 
-        return self::identity() + ['design' => self::design()] + ($preferences === null ? [] : ['preferences' => $preferences]);
+        return self::identity() + ['design' => self::design(), 'auth' => self::authPage()] + ($preferences === null ? [] : ['preferences' => $preferences]);
+    }
+
+    /**
+     * The words saved for the branded panel of the sign-in pages (Pengaturan > Desain); null and no points where the
+     * page keeps its own. Already part of site().
+     *
+     * @return array{headline: ?string, tagline: ?string, points: list<array{icon: ?string, text: string}>, footer: ?string}
+     */
+    public static function authPage(): array
+    {
+        return Features::enabled(Features::DESIGN)
+            ? app(AuthPageSettings::class)->all()
+            : ['headline' => null, 'tagline' => null, 'points' => [], 'footer' => null];
     }
 
     /**

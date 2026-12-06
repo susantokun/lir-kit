@@ -606,7 +606,7 @@ Nama, deskripsi, email kontak, logo, dan favicon: `<SiteSettingsCard />` dari `@
 ```php
 'site' => fn () => \Lir\Kit\LirKit::site(),   // name (nama aplikasi bila belum diisi), tagline, contact_email, logo, favicon (URL atau null)
 ```
-Starter memakainya di sidebar dan favicon (`layouts/app-layout.tsx`). Halaman masuk (`AuthSplitLayout`) juga memakai nama, logo, dan deskripsinya; logo dan deskripsi yang belum diisi diganti `logo` dan `tagline` dari `config/brand.ts`. Berkas disimpan di disk `lir-kit.disk` (null = disk bawaan) dan disajikan lewat rute kit, jadi disk privat pun aman.
+Starter memakainya di sidebar dan favicon (`layouts/app-layout.tsx`). Halaman masuk (`AuthSplitLayout`) juga memakai nama dan logonya, dengan deskripsi singkat di bawah nama; logo yang belum diisi diganti `logo` dari `config/brand.ts`. Berkas disimpan di disk `lir-kit.disk` (null = disk bawaan) dan disajikan lewat rute kit, jadi disk privat pun aman.
 Foto profil adalah urusan aplikasi: halaman Profil starter memakai `ImagePicker` dan memanggil `POST|DELETE /profile/avatar` (simpan berkasnya, bagikan URL-nya sebagai `auth.user.avatar`).
 
 ## 6d. Pakai License
@@ -686,6 +686,10 @@ Nilainya disimpan di `config/lir-kit.php` (`design.color`); `LIR_THEME_COLOR` di
 Syaratnya prop `site` dibagikan (`LirKit::site()`, lihat 6c) dan halaman memakai `AppShell` atau `AuthSplitLayout`. Untuk bingkai buatan sendiri, panggil `useDesign()` dari `@/lir-kit/design`
 (mengembalikan desain yang berlaku; huruf, warna, dan sudut diterapkan otomatis). Warna utama juga dipakai pada garis atas email kit. Untuk kode warna sendiri, warna teks tombol dipilih otomatis,
 tetapi periksa sendiri warna yang sangat terang di mode terang.
+
+**Isi halaman masuk.** Kartu **Isi halaman masuk** di Pengaturan > Desain (bagian dari `DesignSettingsCard`, hanya untuk aplikasi atau MAIN) mengatur tulisan panel samping halaman masuk: judul, kalimat di bawahnya, sampai 5 poin (teks dan ikon dari daftar ikon menu), dan catatan bawah.
+Disimpan di `lir_settings` kunci `auth_page` (tanpa migrasi), lewat `GET|PUT /lir-kit/auth-page` (ability desain, `lir.platform:main`), dan dibagikan sebagai `site.auth` (`LirKit::authPage()`).
+`AuthSplitLayout` memakainya di atas `headline`, `tagline`, `points`, dan `footer` dari `config/brand.ts`; isian yang kosong tetap memakai `brand.ts`. Teks yang disimpan tampil apa adanya di semua bahasa.
 ## 6g. Kesiapan sistem
 
 **Pengaturan > Sistem > Kesiapan Sistem** (`<SystemHealthCard />` dari `@/lir-kit/system-health-card`; starter: `pages/settings/system-health.tsx`, alamat `/settings/system-health`) dan `php artisan lir-kit:doctor` memeriksa hal yang sama: `APP_ENV`, mode debug, HTTPS, cookie sesi aman, database dan migrasi, penyimpanan berkas, antrean dan workernya, penjadwal, serta keutuhan log audit. Perintahnya berstatus gagal bila ada pemeriksaan yang gagal, jadi bisa dipakai di skrip deploy.

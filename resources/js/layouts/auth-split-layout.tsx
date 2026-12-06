@@ -1,6 +1,7 @@
 import { Head, usePage } from '@inertiajs/react';
-import type { LucideIcon } from 'lucide-react';
+import { CircleCheckIcon, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { MENU_ICONS } from '../menu-icons';
 import { BrandMark } from '../shell/brand-mark';
 import { LanguageSwitch } from '../shell/language';
 import { SwitchConfirm } from '../shell/switch-confirm';
@@ -14,9 +15,10 @@ export const ENTER =
   'motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-3 motion-safe:duration-700 motion-safe:fill-mode-backwards';
 
 /**
- * What the branded left panel says: a headline, a tagline, up to three selling points, and a closing line. The name,
- * logo, and "Deskripsi singkat" of Pengaturan > Situs (the shared prop `site`) are shown in place of `name`, `logo`,
- * and `tagline`; those stand in where the site has none.
+ * What the branded left panel says: a headline, a tagline, a few selling points, and a closing line. The name and logo
+ * of Pengaturan > Situs (the shared prop `site`) are shown in place of `name` and `logo`, with its "Deskripsi singkat"
+ * under the name. The words saved under Pengaturan > Desain (`site.auth`) are shown in place of `headline`,
+ * `tagline`, `points`, and `footer`; these stand in for whatever was left empty there.
  */
 export type AuthBrand = {
   name: string;
@@ -49,11 +51,42 @@ export function AuthSplitLayout({
   const background = design.auth_background ?? 'dots';
   // The identity saved in Pengaturan > Situs comes first, like the sidebar; the brand's own values stand in for what is missing.
   const { site } = usePage<{
-    site?: { name?: string | null; tagline?: string | null; logo?: string | null };
+    site?: {
+      name?: string | null;
+      tagline?: string | null;
+      logo?: string | null;
+      auth?: {
+        headline?: string | null;
+        tagline?: string | null;
+        points?: { icon: string | null; text: string }[];
+        footer?: string | null;
+      };
+    };
   }>().props;
   const name = site?.name || brand.name;
   const logo = site?.logo || brand.logo;
-  const tagline = site?.tagline || brand.tagline;
+  const description = site?.tagline || null;
+  const saved = site?.auth;
+  const headline = saved?.headline || brand.headline;
+  const tagline = saved?.tagline || brand.tagline;
+  const footer = saved?.footer || brand.footer;
+  const points = saved?.points?.length
+    ? saved.points.map(({ icon, text }) => ({ icon: (icon && MENU_ICONS[icon]) || CircleCheckIcon, text }))
+    : (brand.points ?? []);
+  // The name with the short description under it, as at the top of the sidebar.
+  const identity = (mark: string, inverted = false) => (
+    <div className={`flex items-center gap-3 ${ENTER}`}>
+      <BrandMark src={logo} className={inverted ? `${mark} bg-primary-foreground text-primary` : mark} />
+      <div className="flex min-w-0 flex-col">
+        <span className="text-lg leading-tight font-semibold">{name}</span>
+        {description && (
+          <span className={`text-sm leading-snug ${inverted ? 'text-primary-foreground/70' : 'text-muted-foreground'}`}>
+            {description}
+          </span>
+        )}
+      </div>
+    </div>
+  );
 
   if (centered) {
     return (
@@ -63,10 +96,7 @@ export function AuthSplitLayout({
           <AuthDecoration variant={background} onPage />
           <LanguageSwitch className="absolute top-3 right-3" />
           <SwitchConfirm />
-          <div className={`relative flex items-center gap-3 text-lg font-semibold ${ENTER}`}>
-            <BrandMark src={logo} className="size-9" />
-            {name}
-          </div>
+          <div className="relative">{identity('size-9')}</div>
           <div className="relative flex w-full max-w-md flex-col gap-7 rounded-2xl border bg-card p-7 shadow-lg sm:p-9">
             {children}
           </div>
@@ -89,20 +119,12 @@ export function AuthSplitLayout({
         >
           <AuthDecoration variant={background} />
 
-          <div
-            className={`relative flex items-center gap-2.5 text-lg font-semibold ${ENTER}`}
-          >
-            <BrandMark
-              src={logo}
-              className="size-9 bg-primary-foreground text-primary"
-            />
-            {name}
-          </div>
+          <div className="relative">{identity('size-9', true)}</div>
 
           <div className="relative flex max-w-lg flex-col gap-8">
             <div className={`flex flex-col gap-3 ${ENTER}`} style={enter(120)}>
               <h2 className="text-4xl leading-tight font-semibold">
-                {brand.headline}
+                {headline}
               </h2>
               {tagline && (
                 <p className="text-base text-primary-foreground/75">
@@ -110,9 +132,9 @@ export function AuthSplitLayout({
                 </p>
               )}
             </div>
-            {brand.points && brand.points.length > 0 && (
+            {points.length > 0 && (
               <ul className="flex flex-col gap-4">
-                {brand.points.map(({ icon: Icon, text }, i) => (
+                {points.map(({ icon: Icon, text }, i) => (
                   <li
                     key={text}
                     className={`flex items-center gap-3 text-sm ${ENTER}`}
@@ -132,7 +154,7 @@ export function AuthSplitLayout({
             className={`relative text-xs text-primary-foreground/60 ${ENTER}`}
             style={enter(700)}
           >
-            {brand.footer}
+            {footer}
           </p>
         </aside>
 
@@ -140,12 +162,7 @@ export function AuthSplitLayout({
           <LanguageSwitch className="absolute top-3 right-3" />
           <SwitchConfirm />
           <div className="flex w-full max-w-md flex-col gap-7 rounded-2xl border bg-card p-7 shadow-sm sm:p-9 lg:max-w-sm lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
-            <div
-              className={`flex items-center gap-3 text-lg font-semibold lg:hidden ${ENTER}`}
-            >
-              <BrandMark src={logo} className="size-9" />
-              {name}
-            </div>
+            <div className="lg:hidden">{identity('size-9')}</div>
             {children}
           </div>
         </main>

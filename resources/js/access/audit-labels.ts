@@ -21,6 +21,7 @@ const ACTIONS: Record<string, () => string> = {
   reset_template_email_kode: () => t('Kembalikan template email kode masuk'),
   ubah_situs: () => t('Ubah pengaturan situs'),
   ubah_desain: () => t('Ubah desain'),
+  ubah_halaman_masuk: () => t('Ubah isi halaman masuk'),
   aktivasi_license: () => t('Aktivasi license'),
   unggah_file_license: () => t('Unggah file license'),
   ekspor_audit: () => t('Ekspor log audit'),

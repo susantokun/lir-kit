@@ -9,8 +9,8 @@ export const APP_NAME = 'LIR-KIT';
 export const APP_SUBTITLE = t('Starter kit');
 
 /**
- * The left panel of the sign-in pages. Change the words, the three points and the icons to describe your app. The name,
- * logo and tagline give way to those saved in Pengaturan > Situs.
+ * The left panel of the sign-in pages, until its words are saved in Pengaturan > Desain (each field left empty there
+ * keeps the one here). The name and logo give way to those saved in Pengaturan > Situs.
  */
 export const authBrand: AuthBrand = {
   name: APP_NAME,
@@ -21,5 +21,5 @@ export const authBrand: AuthBrand = {
     { icon: ScaleIcon, text: t('Menu sidebar yang bisa diatur per pengguna') },
     { icon: HistoryIcon, text: t('Tampilan terang dan gelap, nyaman di ponsel') },
   ],
-  footer: t('Ubah teks ini di resources/js/config/brand.ts.'),
+  footer: t('Ubah teks ini di Pengaturan > Desain.'),
 };

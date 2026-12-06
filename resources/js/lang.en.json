@@ -929,5 +929,19 @@
     "Saat ini masuk hanya lewat SSO, jadi pilihan di bawah belum berlaku. Pilihan ini dipakai lagi setelah \"Hanya lewat SSO\" dimatikan.": "Sign-in is through SSO only for now, so the choice below does not apply yet. It applies again once \"SSO only\" is switched off.",
     "Hanya lewat SSO": "SSO only",
     "Kata sandi dan kode email ditutup untuk semua orang. Nyalakan setelah Anda sendiri berhasil masuk lewat SSO. Darurat: php artisan lir-kit:sso-only off": "Passwords and emailed codes are closed for everyone. Switch it on after you have signed in through SSO yourself. Emergency: php artisan lir-kit:sso-only off",
-    "Masuk dengan akun {name} Anda.": "Sign in with your {name} account."
+    "Masuk dengan akun {name} Anda.": "Sign in with your {name} account.",
+    "Ubah isi halaman masuk": "Change the sign-in page text",
+    "Isi halaman masuk": "Sign-in page text",
+    "Isi halaman masuk disimpan.": "Sign-in page text saved.",
+    "Tulisan di panel samping halaman masuk. Yang dikosongkan memakai teks bawaan aplikasi.": "The words on the side panel of the sign-in pages. Whatever is left empty uses the app's own text.",
+    "Kalimat di bawah judul": "Line under the headline",
+    "Poin keunggulan": "Highlights",
+    "Poin {n}": "Point {n}",
+    "Hapus poin": "Remove point",
+    "Isi teks setiap poin, atau hapus poin yang kosong.": "Fill in every point, or remove the empty ones.",
+    "Belum ada poin: halaman memakai poin bawaan.": "No points yet: the page uses its own.",
+    "Tambah poin": "Add a point",
+    "Catatan bawah": "Closing line",
+    "Simpan isi halaman masuk": "Save sign-in page text",
+    "Ubah teks ini di Pengaturan > Desain.": "Change this text in Settings > Design."
 }

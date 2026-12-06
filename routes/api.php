@@ -8,6 +8,7 @@ use Lir\Kit\Services\Webhooks;
 use Lir\Kit\Http\Controllers\ApiTokensController;
 use Lir\Kit\Services\ApiTokens;
 use Lir\Kit\Http\Controllers\AuditLogController;
+use Lir\Kit\Http\Controllers\AuthPageController;
 use Lir\Kit\Http\Controllers\DesignSettingsController;
 use Lir\Kit\Http\Controllers\LicenseController;
 use Lir\Kit\Http\Controllers\LoginSettingsController;
@@ -148,6 +149,8 @@ Route::middleware(config('lir-kit.routes.api_middleware'))->prefix(config('lir-k
     if (Features::enabled(Features::DESIGN)) {
         Route::get('design', [DesignSettingsController::class, 'show'])->name('design.show');
         Route::put('design', [DesignSettingsController::class, 'update'])->middleware('lir.company-writable')->name('design.update');
+        Route::middleware('lir.platform:main')->get('auth-page', [AuthPageController::class, 'show'])->name('auth-page.show');
+        Route::middleware('lir.platform:main')->put('auth-page', [AuthPageController::class, 'update'])->name('auth-page.update');
     }
 
     if (Features::enabled(Features::HEALTH)) {
