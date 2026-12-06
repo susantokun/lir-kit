@@ -164,6 +164,21 @@ it('keeps the identity of the application on the pages, and a colour of its own 
         ->and(app(DesignSettings::class)->mailAccent())->toBe('#111111');
 });
 
+it('shows the favicon of the company in use, or the application\'s when it has none', function () {
+    Storage::fake('local');
+    config(['lir-kit.disk' => 'local']);
+
+    inside($this, $this->root, $this->main)->post('/lir-kit/site', ['favicon' => UploadedFile::fake()->image('f.png')], ['Accept' => 'application/json'])->assertOk();
+    inside($this, $this->boss, $this->alpha)->post("/lir-kit/tenants/{$this->alpha->ulid}/identity", ['favicon' => UploadedFile::fake()->image('g.png')], ['Accept' => 'application/json'])->assertOk();
+
+    $favicon = fn (Tenant $company) => app(Tenancy::class)->actingAs($company->id, fn () => LirKit::site()['favicon']);
+    $application = app(SiteSettings::class)->pictureUrl('favicon');
+
+    expect($favicon($this->alpha))->toBe(app(SiteSettings::class)->pictureUrl('favicon', $this->alpha))->toContain('company=')
+        ->and($favicon($this->beta))->toBe($application)
+        ->and($favicon($this->main))->toBe($application);
+});
+
 it('lets an owner move a company to another address, but not the main one', function () {
     $url = "/lir-kit/tenants/{$this->alpha->ulid}";
     app(Tenancy::class)->setLevel($this->alpha, $this->boss->id, 'admin');

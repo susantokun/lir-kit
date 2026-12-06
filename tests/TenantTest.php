@@ -2,10 +2,12 @@
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Lir\Kit\Concerns\BelongsToTenant;
 use Lir\Kit\LirKit;
@@ -13,6 +15,7 @@ use Lir\Kit\Models\Tenant;
 use Lir\Kit\Models\TenantInvitation;
 use Lir\Kit\Notifications\TenantInvitationNotification;
 use Lir\Kit\Services\Access;
+use Lir\Kit\Services\SiteSettings;
 use Lir\Kit\Services\TenantInvitations;
 use Lir\Kit\Services\Tenancy;
 use Lir\Kit\Tests\TestCase;
@@ -134,6 +137,19 @@ it('lets the invited person join with their own account only', function () {
 
     expect(app(Tenancy::class)->levelOf($this->stranger->id, $this->alpha))->toBe('member')
         ->and(TenantInvitation::query()->count())->toBe(0);
+});
+
+it('shows the favicon of the company on its invitation, or the application\'s when it has none', function () {
+    Storage::fake('local');
+    config(['lir-kit.disk' => 'local']);
+    $site = app(SiteSettings::class);
+    $site->save([], ['favicon' => UploadedFile::fake()->image('app.png')]);
+    $site->save([], ['favicon' => UploadedFile::fake()->image('alpha.png')], [], $this->alpha);
+
+    $this->get('/invitations/'.invite($this->alpha, 'baru@contoh.co.id'))->assertOk()
+        ->assertViewHas('favicon', $site->pictureUrl('favicon', $this->alpha));
+    $this->get('/invitations/'.invite($this->beta, 'lain@contoh.co.id'))->assertOk()
+        ->assertViewHas('favicon', $site->pictureUrl('favicon'));
 });
 
 it('shows the invitation with the name and color of the company', function () {

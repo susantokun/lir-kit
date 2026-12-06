@@ -16,8 +16,9 @@ use Lir\Kit\Models\Tenant;
  * kit's own route, so they work on a private disk too. Without anything saved the name is the app's name and there are
  * no pictures.
  *
- * The pages always show the application's, whichever company is in use. A company's logo, favicon, line and contact
- * saved on its page are its own data, read with presentFor().
+ * The pages show the application's name, logo and line, whichever company is in use; the browser tab shows the
+ * favicon of the company in use, or the application's when it has none. A company's logo, line and contact saved on
+ * its page are its own data, read with presentFor().
  */
 class SiteSettings
 {
@@ -63,13 +64,17 @@ class SiteSettings
     }
 
     /**
-     * What the pages show: the application's identity.
+     * What the pages show: the application's identity, with the favicon of the company in use when it has one.
      *
      * @return array{name: string, tagline: ?string, contact_email: ?string, logo: ?string, favicon: ?string}
      */
     public function present(): array
     {
-        return $this->presentFor(null);
+        $site = $this->presentFor(null);
+        $company = app(Tenancy::class)->identityCompany();
+        $favicon = $company === null ? null : $this->own($company)['favicon'];
+
+        return $favicon === null ? $site : array_replace($site, ['favicon' => $favicon]);
     }
 
     /**

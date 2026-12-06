@@ -3,6 +3,17 @@
 Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis dengan bagian
 **Backend**, **Frontend** (apakah perlu `vendor:publish --tag=lir-kit-js --force`), dan **Upgrade** (langkah khusus).
 
+## [0.31.1] - 2026-12-06: favicon mengikuti perusahaan yang dipakai
+
+### Backend
+- Tab peramban kini memakai **favicon perusahaan yang sedang dipakai** bila perusahaan itu punya favicon sendiri (diunggah di halaman detail Perusahaan); bila tidak, favicon dari Pengaturan > Situs (MAIN). `LirKit::site()['favicon']` dan halaman undangan perusahaan mengikuti aturan ini. Nama, logo, dan deskripsi tetap milik aplikasi.
+
+### Frontend
+- Tidak ada perubahan; tidak perlu `vendor:publish`. Starter sudah memasang favicon dari prop `site`.
+
+### Upgrade
+- Tidak ada langkah khusus.
+
 ## [0.31.0] - 2026-12-05: menu License tersembunyi bila license tidak diberlakukan
 
 ### Backend
