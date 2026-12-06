@@ -94,6 +94,10 @@ class OtpLoginController extends Controller
 
     private function ensureAllowed(): void
     {
+        if ($this->method->ssoOnly()) {
+            throw ValidationException::withMessages(['email' => $this->method->ssoOnlyMessage()]);
+        }
+
         if (! $this->method->otpAllowed()) {
             throw ValidationException::withMessages(['email' => __('Masuk dengan kode email tidak diaktifkan.')]);
         }

@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Lir\Kit\Contracts\LoginHooks;
 use Lir\Kit\Exceptions\SsoFailed;
+use Lir\Kit\Models\SsoIdentity;
 use Lir\Kit\Services\OidcClient;
 use Lir\Kit\Services\SsoSettings;
 
@@ -41,6 +42,7 @@ class SsoSettingsController extends Controller
             'allowed_domains' => ['nullable', 'string', 'max:1000'],
             'auto_create' => ['required', 'boolean'],
             'require_verified_email' => ['required', 'boolean'],
+            'only' => ['sometimes', 'boolean'],
         ], ['scopes.regex' => __('Scope harus memuat "openid".')]);
 
         $errors = [];
@@ -61,6 +63,15 @@ class SsoSettingsController extends Controller
 
         if ($data['auto_create'] && $domains === []) {
             $errors['allowed_domains'] = __('Membuat akun otomatis wajib dibatasi ke domain email tertentu.');
+        }
+
+        // Whoever closes the other ways in must already get in through SSO, or they lock themselves out.
+        if (($data['only'] ?? false) && ! $this->settings->all()['only']) {
+            if (! $data['enabled']) {
+                $errors['only'] = __('Aktifkan SSO dulu.');
+            } elseif (! SsoIdentity::query()->where('user_id', (string) $request->user()->getAuthIdentifier())->exists()) {
+                $errors['only'] = __('Masuk sekali lewat SSO dengan akun Anda sebelum mewajibkannya, supaya Anda tidak terkunci.');
+            }
         }
 
         if ($errors !== []) {

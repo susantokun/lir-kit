@@ -9,6 +9,7 @@ use Lir\Kit\Models\Setting;
 /**
  * How people may sign in (password, emailed code, or both) and the rules of the one-time code.
  * Installation-wide: it must be known before anyone has signed in. Defaults live in config/lir-kit.php.
+ * With SSO set as the only way in (SsoSettings::only()), neither the password nor the code is allowed, whatever the mode.
  */
 class LoginMethod
 {
@@ -59,12 +60,28 @@ class LoginMethod
 
     public function passwordAllowed(): bool
     {
-        return $this->mode() !== self::OTP;
+        return $this->mode() !== self::OTP && ! $this->ssoOnly();
     }
 
     public function otpAllowed(): bool
     {
-        return $this->mode() !== self::PASSWORD;
+        return $this->mode() !== self::PASSWORD && ! $this->ssoOnly();
+    }
+
+    /**
+     * Whether SSO is the one way in.
+     */
+    public function ssoOnly(): bool
+    {
+        return Features::enabled(Features::SSO) && app(SsoSettings::class)->only();
+    }
+
+    /**
+     * What a refused password or code is told while SSO is the one way in.
+     */
+    public function ssoOnlyMessage(): string
+    {
+        return __('Masuk hanya bisa lewat :name.', ['name' => app(SsoSettings::class)->all()['label']]);
     }
 
     /**

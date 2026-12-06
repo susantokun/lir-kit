@@ -99,6 +99,9 @@ return [
         'allowed_domains' => env('LIR_SSO_DOMAINS', ''),
         'auto_create' => env('LIR_SSO_AUTO_CREATE', false),
         'require_verified_email' => env('LIR_SSO_REQUIRE_VERIFIED_EMAIL', true),
+        // Hanya lewat SSO: kata sandi dan kode email ditutup untuk semua orang selama SSO siap dipakai.
+        // Darurat (penyedia bermasalah): php artisan lir-kit:sso-only off
+        'only' => env('LIR_SSO_ONLY', false),
         'timeout' => 10,
     ],
 

@@ -33,6 +33,7 @@ type Payload = {
   allowed_domains: string[];
   auto_create: boolean;
   require_verified_email: boolean;
+  only: boolean;
   has_secret: boolean;
   /** False while the values still come from .env and config. */
   saved: boolean;
@@ -49,6 +50,7 @@ type Form = {
   allowed_domains: string;
   auto_create: boolean;
   require_verified_email: boolean;
+  only: boolean;
 };
 
 /**
@@ -92,6 +94,7 @@ const formOf = (data: Payload): Form => ({
   allowed_domains: data.allowed_domains.join(', '),
   auto_create: data.auto_create,
   require_verified_email: data.require_verified_email,
+  only: data.only,
 });
 
 /**
@@ -210,7 +213,7 @@ export function SsoSettingsCard() {
   );
 
   const toggle = (
-    key: 'enabled' | 'auto_create' | 'require_verified_email',
+    key: 'enabled' | 'auto_create' | 'require_verified_email' | 'only',
     label: string,
     hint: string,
   ) => (
@@ -223,6 +226,7 @@ export function SsoSettingsCard() {
       <div className="flex flex-col gap-1">
         <FieldLabel htmlFor={`sso-${key}`}>{label}</FieldLabel>
         <FieldDescription>{hint}</FieldDescription>
+        {error(key) && <FieldError>{error(key)}</FieldError>}
       </div>
     </Field>
   );
@@ -243,6 +247,12 @@ export function SsoSettingsCard() {
             t('Aktifkan SSO'),
             t('Tombol SSO muncul di halaman masuk. Cara masuk yang lain tetap berlaku.'),
           )}
+          {form.enabled &&
+            toggle(
+              'only',
+              t('Hanya lewat SSO'),
+              t('Kata sandi dan kode email ditutup untuk semua orang. Nyalakan setelah Anda sendiri berhasil masuk lewat SSO. Darurat: php artisan lir-kit:sso-only off'),
+            )}
 
           <Field>
             <FieldLabel>{t('Mulai dari penyedia')}</FieldLabel>

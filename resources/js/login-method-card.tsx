@@ -30,6 +30,8 @@ type LoginMethod = {
   resend_seconds: number;
   max_requests_per_hour: number;
   mail_ready: boolean;
+  /** SSO is the only way in for now, so this choice waits until that is switched off. */
+  sso_only?: boolean;
 };
 
 const MODES: { value: Mode; label: string; hint: string }[] = [
@@ -148,6 +150,15 @@ export function LoginMethodCard() {
           <Skeleton className="h-40 w-full" />
         ) : (
           <FieldGroup>
+            {form.sso_only && (
+              <Alert>
+                <AlertDescription>
+                  {t(
+                    'Saat ini masuk hanya lewat SSO, jadi pilihan di bawah belum berlaku. Pilihan ini dipakai lagi setelah "Hanya lewat SSO" dimatikan.',
+                  )}
+                </AlertDescription>
+              </Alert>
+            )}
             <RadioGroup
               value={form.mode}
               onValueChange={(mode) => setForm({ ...form, mode: mode as Mode })}

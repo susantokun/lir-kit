@@ -3,14 +3,21 @@
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Http\Client\Request as ClientRequest;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Route;
 use Lir\Kit\Contracts\LoginHooks;
 use Lir\Kit\Contracts\SsoHooks;
 use Lir\Kit\LirKit;
 use Lir\Kit\Models\AuditLog;
+use Lir\Kit\Models\LoginCode;
 use Lir\Kit\Models\Setting;
 use Lir\Kit\Models\SsoIdentity;
+use Lir\Kit\Notifications\UserInvitationNotification;
+use Lir\Kit\Services\LoginMethod;
 use Lir\Kit\Services\SsoSettings;
+use Lir\Kit\Services\UserInvitation;
 use Lir\Kit\Support\DefaultLoginHooks;
 use Lir\Kit\Tests\TestUser;
 
@@ -76,7 +83,7 @@ function returnFromSso($test, array $sent, array $claims = [], array $info = [])
 }
 
 it('shows the button only once SSO is on and complete', function (array $missing) {
-    $this->get('/login')->assertJsonPath('ssoLogin', ['label' => 'Contoh', 'url' => '/login/sso/redirect']);
+    $this->get('/login')->assertJsonPath('ssoLogin', ['label' => 'Contoh', 'url' => '/login/sso/redirect', 'only' => false]);
 
     config(['lir-kit.sso' => $missing + config('lir-kit.sso')]);
 
@@ -349,4 +356,98 @@ it('tests the connection to the provider', function () {
     fakeProvider();
 
     $this->actingAs(ssoAdmin())->postJson('/lir-kit/sso/test', ['issuer' => ISSUER])->assertOk()->assertJsonPath('ok', true);
+});
+
+/** SSO as the one way in, with the password and the emailed code otherwise both open. */
+function ssoOnly(bool $ready = true): void
+{
+    config([
+        'lir-kit.login.mode' => 'both',
+        'lir-kit.sso' => ['only' => true] + ($ready ? [] : ['client_secret' => '']) + config('lir-kit.sso'),
+    ]);
+}
+
+it('closes the password and the emailed code for everyone while SSO is the one way in', function () {
+    $this->user->forceFill(['password' => Hash::make('sandi-benar')])->save();
+    ssoOnly();
+
+    // The password form of an application, behind the kit's guard as the README asks.
+    Route::post('/login', fn () => LirKit::attemptLogin((string) request('email'), (string) request('password')) ? 'masuk' : 'ditolak')
+        ->middleware(['web', 'lir.password-allowed']);
+
+    $this->get('/login')->assertJsonPath('ssoLogin.only', true);
+    $this->post('/login', ['email' => $this->user->email, 'password' => 'sandi-benar'])
+        ->assertSessionHasErrors(['email' => __('Masuk hanya bisa lewat :name.', ['name' => 'Contoh'])]);
+    $this->post('/login/otp/send', ['email' => $this->user->email])
+        ->assertSessionHasErrors(['email' => __('Masuk hanya bisa lewat :name.', ['name' => 'Contoh'])]);
+    $this->assertGuest();
+
+    expect(LirKit::attemptLogin($this->user->email, 'sandi-benar'))->toBeNull()
+        ->and(LoginCode::query()->count())->toBe(0);
+
+    returnFromSso($this, startSso($this))->assertRedirect('/');
+    $this->assertAuthenticatedAs($this->user);
+});
+
+it('keeps the other ways in open while SSO is not ready, so nobody is locked out', function () {
+    $this->user->forceFill(['password' => Hash::make('sandi-benar')])->save();
+    ssoOnly(ready: false);
+
+    expect(app(LoginMethod::class)->ssoOnly())->toBeFalse()
+        ->and(LirKit::attemptLogin($this->user->email, 'sandi-benar')?->is($this->user))->toBeTrue();
+    $this->get('/login')->assertJsonPath('ssoLogin', null);
+});
+
+it('lets only someone who already signs in through SSO make it the one way in', function () {
+    $admin = ssoAdmin();
+
+    $this->actingAs($admin)->putJson('/lir-kit/sso', ssoForm(['only' => true]))
+        ->assertUnprocessable()->assertJsonValidationErrors('only');
+    SsoIdentity::query()->create(['user_id' => (string) $admin->id, 'issuer' => ISSUER, 'subject' => 'admin-1', 'identity_hash' => SsoIdentity::hashFor(ISSUER, 'admin-1')]);
+    $this->putJson('/lir-kit/sso', ssoForm(['enabled' => false, 'only' => true]))
+        ->assertUnprocessable()->assertJsonValidationErrors('only');
+
+    expect(Setting::query()->whereKey('sso')->exists())->toBeFalse();
+
+    $this->putJson('/lir-kit/sso', ssoForm(['only' => true]))->assertOk()->assertJsonPath('only', true);
+    // A screen that does not know the switch yet leaves it as it is.
+    $this->putJson('/lir-kit/sso', ssoForm(['client_secret' => '']))->assertOk()->assertJsonPath('only', true);
+    $this->getJson('/lir-kit/login-method')->assertOk()->assertJsonPath('sso_only', true);
+});
+
+it('opens the other ways in again from the terminal when the provider fails', function () {
+    ssoOnly();
+
+    $this->artisan('lir-kit:sso-only', ['state' => 'off'])->assertSuccessful();
+
+    expect(app(SsoSettings::class)->all())->toMatchArray(['only' => false, 'client_id' => 'aplikasi'])
+        ->and(app(SsoSettings::class)->secret())->toBe('rahasia')
+        ->and(app(LoginMethod::class)->passwordAllowed())->toBeTrue()
+        ->and(AuditLog::query()->where('action', 'ubah_sso')->count())->toBe(1);
+
+    $this->artisan('lir-kit:sso-only', ['state' => 'on'])->assertSuccessful();
+    expect(app(LoginMethod::class)->ssoOnly())->toBeTrue();
+});
+
+it('refuses to make SSO the one way in from the terminal before it is ready', function () {
+    ssoOnly(ready: false);
+    app(SsoSettings::class)->setOnly(false);
+
+    $this->artisan('lir-kit:sso-only', ['state' => 'on'])->assertFailed();
+    $this->artisan('lir-kit:sso-only', ['state' => 'nanti'])->assertFailed();
+
+    expect(app(SsoSettings::class)->all()['only'])->toBeFalse();
+});
+
+it('invites people to sign in through SSO, without a link to set a password', function () {
+    Notification::fake();
+    ssoOnly();
+
+    app(UserInvitation::class)->send($this->user);
+
+    Notification::assertSentTo($this->user, UserInvitationNotification::class, function (UserInvitationNotification $notification) {
+        $body = $notification->toMail($this->user)->viewData['body'];
+
+        return str_contains($body, __('Buka :url lalu pilih "Masuk dengan :name". Tidak perlu kata sandi.', ['url' => route('login'), 'name' => 'Contoh']));
+    });
 });

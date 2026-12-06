@@ -87,7 +87,7 @@ class LoginSettingsController extends Controller
      */
     private function payload(): array
     {
-        return $this->method->all() + ['mail_ready' => $this->mailReady()];
+        return $this->method->all() + ['mail_ready' => $this->mailReady(), 'sso_only' => $this->method->ssoOnly()];
     }
 
     /**

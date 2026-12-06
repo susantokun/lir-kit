@@ -12,13 +12,16 @@ use Throwable;
  * Single sign-on through an OpenID Connect provider. Set at installation (config 'lir-kit.sso', fed by LIR_SSO_* in
  * .env) or in Pengaturan > Metode Masuk; once saved there, the saved settings win. The client secret is kept
  * encrypted and never sent back to the browser.
+ *
+ * With "only" on, SSO is the one way in: the password and the emailed code are closed for everyone while SSO is ready
+ * (see only()). `php artisan lir-kit:sso-only off` opens them again when the provider fails.
  */
 class SsoSettings
 {
     private const KEY = 'sso';
 
     /**
-     * @return array{enabled: bool, label: string, issuer: string, client_id: string, scopes: string, allowed_domains: list<string>, auto_create: bool, require_verified_email: bool, has_secret: bool, saved: bool}
+     * @return array{enabled: bool, label: string, issuer: string, client_id: string, scopes: string, allowed_domains: list<string>, auto_create: bool, require_verified_email: bool, only: bool, has_secret: bool, saved: bool}
      */
     public function all(): array
     {
@@ -34,6 +37,7 @@ class SsoSettings
             'allowed_domains' => self::domains($source['allowed_domains'] ?? []),
             'auto_create' => filter_var($source['auto_create'] ?? false, FILTER_VALIDATE_BOOL),
             'require_verified_email' => filter_var($source['require_verified_email'] ?? true, FILTER_VALIDATE_BOOL),
+            'only' => filter_var($source['only'] ?? false, FILTER_VALIDATE_BOOL),
             'has_secret' => $this->secret() !== '',
             'saved' => $stored !== [],
         ];
@@ -67,13 +71,30 @@ class SsoSettings
     }
 
     /**
-     * An empty secret keeps the saved one.
+     * Whether SSO is the one way in. Only while the button can work, so a half-done setup never locks everyone out.
+     */
+    public function only(): bool
+    {
+        return $this->ready() && $this->all()['only'];
+    }
+
+    /**
+     * Turns "only" on or off and keeps the rest as it is (also what still comes from .env).
+     */
+    public function setOnly(bool $only): void
+    {
+        $this->save(['only' => $only] + $this->all());
+    }
+
+    /**
+     * An empty secret keeps the saved one; a missing "only" keeps what is in use.
      *
      * @param  array<string, mixed>  $values
      */
     public function save(array $values): void
     {
         $stored = $this->stored();
+        $only = $values['only'] ?? $this->all()['only'];
         $secret = filled($values['client_secret'] ?? null) ? Crypt::encryptString($values['client_secret']) : ($stored['client_secret'] ?? null);
 
         Setting::query()->updateOrCreate(['key' => self::KEY], ['value' => [
@@ -86,6 +107,7 @@ class SsoSettings
             'allowed_domains' => self::domains($values['allowed_domains'] ?? []),
             'auto_create' => (bool) ($values['auto_create'] ?? false),
             'require_verified_email' => (bool) ($values['require_verified_email'] ?? true),
+            'only' => (bool) $only,
         ]]);
         Cache::forget('lir-kit:setting:'.self::KEY);
     }

@@ -37,7 +37,7 @@ class LirKit
      *   Inertia::render('auth/login', [...] + LirKit::loginProps($request))
      * The page then shows the password form, the emailed-code form, or a switch between them.
      *
-     * @return array{loginMode: string, otpEmail: ?string, otpLength: int, resendIn: int, devCode: ?string, usernameLogin: bool, ssoLogin: ?array{label: string, url: string}, ssoConflict: ?array<string, mixed>, notice?: string}
+     * @return array{loginMode: string, otpEmail: ?string, otpLength: int, resendIn: int, devCode: ?string, usernameLogin: bool, ssoLogin: ?array{label: string, url: string, only: bool}, ssoConflict: ?array<string, mixed>, notice?: string}
      */
     public static function loginProps(Request $request): array
     {
@@ -67,10 +67,10 @@ class LirKit
     }
 
     /**
-     * The SSO button (null while SSO is off or not fully set up), and the other session a person coming back from the
-     * provider is asked to end.
+     * The SSO button (null while SSO is off or not fully set up; `only` when it is the one way in), and the other
+     * session a person coming back from the provider is asked to end.
      *
-     * @return array{ssoLogin: ?array{label: string, url: string}, ssoConflict: ?array<string, mixed>}
+     * @return array{ssoLogin: ?array{label: string, url: string, only: bool}, ssoConflict: ?array<string, mixed>}
      */
     private static function ssoProps(Request $request): array
     {
@@ -83,18 +83,22 @@ class LirKit
         $pending = $request->session()->get(SsoLoginController::PENDING);
 
         return [
-            'ssoLogin' => ['label' => $settings->all()['label'], 'url' => route('lir.sso.redirect', [], false)],
+            'ssoLogin' => ['label' => $settings->all()['label'], 'url' => route('lir.sso.redirect', [], false), 'only' => $settings->only()],
             'ssoConflict' => is_array($pending) ? $pending['conflict'] : null,
         ];
     }
 
     /**
      * For the password sign-in: the account when the login (email, or username when switched on) and password are
-     * right and it is active; null otherwise. With Fortify:
+     * right and it is active; null otherwise, and always null while SSO is the only way in. With Fortify:
      *   Fortify::authenticateUsing(fn (Request $request) => LirKit::attemptLogin((string) $request->input('email'), (string) $request->input('password')));
      */
     public static function attemptLogin(string $login, string $password): ?Authenticatable
     {
+        if (app(LoginMethod::class)->ssoOnly()) {
+            return null;
+        }
+
         return app(UsernameLogin::class)->attempt($login, $password);
     }
 

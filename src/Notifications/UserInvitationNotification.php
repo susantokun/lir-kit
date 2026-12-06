@@ -17,6 +17,8 @@ class UserInvitationNotification extends Notification
         private ?string $passwordUrl,
         private ?string $inviter,
         private bool $viaCode,
+        /** The name on the SSO button, when SSO is the only way in. */
+        private ?string $sso = null,
     ) {}
 
     /**
@@ -37,7 +39,9 @@ class UserInvitationNotification extends Notification
                 : __('Anda diundang untuk memakai :app.', ['app' => $app]),
         ];
 
-        if ($this->viaCode) {
+        if ($this->sso !== null) {
+            $lines[] = __('Buka :url lalu pilih "Masuk dengan :name". Tidak perlu kata sandi.', ['url' => $this->loginUrl, 'name' => $this->sso]);
+        } elseif ($this->viaCode) {
             $lines[] = __('Buka :url, isi email ini, lalu pilih masuk dengan kode email. Kami kirim kode sekali pakai ke inbox Anda; tidak perlu kata sandi.', ['url' => $this->loginUrl]);
         } else {
             $lines[] = __('Buat kata sandi Anda lewat tautan ini: :url', ['url' => $this->passwordUrl ?? $this->loginUrl]);

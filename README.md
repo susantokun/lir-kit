@@ -277,8 +277,17 @@ const { ssoLogin, ssoConflict } = usePage().props; // dari LirKit::loginProps()
 
 > **Wajib email terverifikasi** jangan dimatikan, kecuali penyedia tidak mengirim `email_verified` **dan** emailnya dikendalikan organisasi Anda sendiri (mis. Microsoft Entra satu tenant). Selain itu akun bisa diambil alih.
 
-SSO menambah satu cara masuk; cara lain mengikuti **Metode masuk** seperti biasa. Mode "SSO saja" belum ada. Alamat penyedia wajib `https://` (`http://localhost` hanya saat `APP_ENV=local`).
+SSO menambah satu cara masuk; cara lain mengikuti **Metode masuk** seperti biasa. Alamat penyedia wajib `https://` (`http://localhost` hanya saat `APP_ENV=local`).
 ID token hanya dibaca dari token endpoint lewat TLS dan klaimnya (`iss`, `aud`, `azp`, `exp`, `nonce`, `sub`) diperiksa; alur memakai `state` sekali pakai dan PKCE.
+
+**Hanya lewat SSO.** Nyalakan **Hanya lewat SSO** di kartu SSO (atau `LIR_SSO_ONLY=true` selama pengaturan masih dari `.env`): kata sandi dan kode email ditutup untuk semua orang, apa pun pilihan **Metode masuk**.
+
+- Hanya berlaku selama SSO siap (aktif, issuer, Client ID, dan Client Secret terisi), jadi pengaturan setengah jadi tidak mengunci siapa pun.
+- Layar menolak menyalakannya bila Anda sendiri belum pernah masuk lewat SSO.
+- `lir.password-allowed` dan `LirKit::attemptLogin()` menolak kata sandi; rute kode email menolak kode. Pesannya: "Masuk hanya bisa lewat {nama tombol}."
+- `ssoLogin.only` di `LirKit::loginProps()` bernilai `true`; halaman masuk starter lalu hanya menampilkan tombol SSO (dan pesan bila SSO gagal).
+- Undangan pengguna berisi petunjuk masuk lewat SSO, tanpa tautan membuat kata sandi.
+- Penyedia bermasalah dan tidak ada yang bisa masuk: `php artisan lir-kit:sso-only off` membuka lagi cara lain (tercatat di log audit). `on` menyalakannya dari terminal.
 
 ## 4b. Riwayat login dan satu sesi per akun
 
@@ -715,6 +724,7 @@ Semua ada di `@/lir-kit/...` setelah `vendor:publish --tag=lir-kit-js`, mengikut
 | `ImagePicker` | `image-picker` | pilih dan lihat gambar | `current`, `onFile`, `maxKb`, `stacked` |
 
 **Asisten AI (Laravel Boost):** paket menyertakan panduan tampilan (bingkai halaman, posisi tombol, daftar, formulir, dashboard) supaya layar buatan Claude Code sama gayanya dengan kit. Jalankan `php artisan boost:install` lalu pilih `susantokun/lir-kit`, atau tambahkan `"packages": ["susantokun/lir-kit"]` di `boost.json`. Panduan mengarahkan, bukan menjamin: tetap periksa hasilnya.
+Paket juga membawa skill `git-commit` (format pesan commit) dan `changelog-generator` (menyusun CHANGELOG); keduanya terpasang ke `.claude/skills` saat `boost:install` atau `boost:update`.
 
 Halaman masuk, lupa kata sandi, atur ulang, 2FA, dan verifikasi email sengaja tetap berkas starter milik proyek (tempat merek dan teks Anda), sehingga perubahannya tidak ikut lewat update.
 

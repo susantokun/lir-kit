@@ -28,6 +28,7 @@ use Lir\Kit\Listeners\AddMailCc;
 use Lir\Kit\Console\GrantRoleCommand;
 use Lir\Kit\Console\InstallCommand;
 use Lir\Kit\Console\LicenseCheckCommand;
+use Lir\Kit\Console\SsoOnlyCommand;
 use Lir\Kit\Console\VerifyAuditCommand;
 use Lir\Kit\Http\Middleware\ApplyLocale;
 use Lir\Kit\Http\Middleware\EnsureCompanyManager;
@@ -169,6 +170,7 @@ class LirKitServiceProvider extends ServiceProvider
                 Features::enabled(Features::AUDIT) ? VerifyAuditCommand::class : null,
                 Features::enabled(Features::LICENSE) ? LicenseCheckCommand::class : null,
                 Features::enabled(Features::NOTIFICATIONS) ? NotifyCommand::class : null,
+                Features::enabled(Features::SSO) ? SsoOnlyCommand::class : null,
             ])));
 
             $this->publishes([__DIR__.'/../config/lir-kit.php' => config_path('lir-kit.php')], 'lir-kit-config');

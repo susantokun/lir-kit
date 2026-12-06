@@ -275,5 +275,9 @@
     "alamat": "address",
     "kejadian": "events",
     "nama": "name",
-    "masa berlaku": "validity"
+    "masa berlaku": "validity",
+    "Masuk hanya bisa lewat :name.": "Sign-in is only possible through :name.",
+    "Aktifkan SSO dulu.": "Turn on SSO first.",
+    "Masuk sekali lewat SSO dengan akun Anda sebelum mewajibkannya, supaya Anda tidak terkunci.": "Sign in through SSO with your own account once before requiring it, so you are not locked out.",
+    "Buka :url lalu pilih \"Masuk dengan :name\". Tidak perlu kata sandi.": "Open :url and choose \"Sign in with :name\". No password is needed."
 }

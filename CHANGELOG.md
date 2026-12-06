@@ -3,6 +3,26 @@
 Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis dengan bagian
 **Backend**, **Frontend** (apakah perlu `vendor:publish --tag=lir-kit-js --force`), dan **Upgrade** (langkah khusus).
 
+## [0.32.0] - 2026-12-06: masuk hanya lewat SSO, skill Boost
+
+### Backend
+- Baru: **Hanya lewat SSO**. Bila dinyalakan (kartu SSO di Pengaturan > Metode Masuk, atau `LIR_SSO_ONLY=true` selama pengaturan dari `.env`), kata sandi dan kode email ditutup untuk semua orang. Hanya berlaku selama SSO siap, dan layar menolak menyalakannya bila yang menyimpan belum pernah masuk lewat SSO, supaya tidak terkunci.
+- `lir.password-allowed`, `LirKit::attemptLogin()`, dan rute kode email menolak dengan pesan "Masuk hanya bisa lewat {nama tombol}." `LoginMethod::passwordAllowed()` dan `otpAllowed()` bernilai false; `LoginMethod::ssoOnly()` baru.
+- Prop `ssoLogin` dari `LirKit::loginProps()` mendapat kunci baru `only`. `GET /lir-kit/sso` mengirim `only`, `GET /lir-kit/login-method` mengirim `sso_only`. Layar lama yang tidak mengirim `only` tidak mengubahnya.
+- Undangan pengguna saat hanya lewat SSO berisi petunjuk masuk lewat SSO, tanpa tautan membuat kata sandi.
+- Perintah baru `php artisan lir-kit:sso-only off|on`: jalan keluar bila penyedia SSO bermasalah dan tidak ada yang bisa masuk.
+- Laravel Boost: paket kini membawa skill `git-commit` dan `changelog-generator` (`resources/boost/skills`). Proyek dengan `susantokun/lir-kit` di `packages` pada `boost.json` mendapatkannya lewat `php artisan boost:update`.
+
+### Frontend
+- Kartu SSO: tombol **Hanya lewat SSO** (tampil saat SSO aktif). Kartu Metode masuk memberi tahu bila pilihannya sedang tidak berlaku karena hanya lewat SSO.
+- `SsoLogin`: saat `only`, tombolnya menjadi tombol utama tanpa pemisah "atau", dan menampilkan pesan bila masuk lewat SSO gagal.
+- Perlu `vendor:publish --tag=lir-kit-js --force` (lalu pulihkan `adapters.ts`).
+- Starter: `pages/auth/login.tsx` hanya menampilkan tombol SSO saat `ssoLogin.only`.
+
+### Upgrade
+- Halaman masuk adalah berkas starter milik proyek, jadi tidak ikut diperbarui. Tanpa diperbarui, formulir kata sandi tetap tampil tetapi ditolak server dengan pesan di atas. Untuk tampilan yang sesuai, salin perubahan `ssoOnly` dari `vendor/susantokun/lir-kit/stubs/starter/js/pages/auth/login.tsx`.
+- Proyek yang tidak memasang `lir.password-allowed` tetap aman bila memakai `LirKit::attemptLogin()`; login kata sandi buatan sendiri perlu memeriksa `app(\Lir\Kit\Services\LoginMethod::class)->passwordAllowed()`.
+
 ## [0.31.1] - 2026-12-06: favicon mengikuti perusahaan yang dipakai
 
 ### Backend

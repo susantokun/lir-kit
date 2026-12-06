@@ -925,5 +925,9 @@
     "Belum ada alamat API yang meminta hak akses.": "No API address asks for a permission yet.",
     "Kesiapan Sistem": "System readiness",
     "Apakah server aplikasi ini siap dipakai.": "Whether the server of this application is ready.",
-    "Atur perusahaan, email, desain, menu, sambungan ke layanan lain, dan sistem aplikasi.": "Set up companies, email, design, the menu, connections to other services, and the application itself."
+    "Atur perusahaan, email, desain, menu, sambungan ke layanan lain, dan sistem aplikasi.": "Set up companies, email, design, the menu, connections to other services, and the application itself.",
+    "Saat ini masuk hanya lewat SSO, jadi pilihan di bawah belum berlaku. Pilihan ini dipakai lagi setelah \"Hanya lewat SSO\" dimatikan.": "Sign-in is through SSO only for now, so the choice below does not apply yet. It applies again once \"SSO only\" is switched off.",
+    "Hanya lewat SSO": "SSO only",
+    "Kata sandi dan kode email ditutup untuk semua orang. Nyalakan setelah Anda sendiri berhasil masuk lewat SSO. Darurat: php artisan lir-kit:sso-only off": "Passwords and emailed codes are closed for everyone. Switch it on after you have signed in through SSO yourself. Emergency: php artisan lir-kit:sso-only off",
+    "Masuk dengan akun {name} Anda.": "Sign in with your {name} account."
 }

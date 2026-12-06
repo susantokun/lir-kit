@@ -37,7 +37,7 @@ type Props = {
   otpLength?: number;
   resendIn?: number;
   devCode?: string | null;
-  /** Also from LirKit::loginProps(): the single sign-on button, when it is set up. */
+  /** Also from LirKit::loginProps(): the single sign-on button, when it is set up (`only`: the one way in). */
   ssoLogin?: SsoProps['ssoLogin'];
   ssoConflict?: SsoProps['ssoConflict'];
   /** Also from LirKit::loginProps(): usernames are on, so the first field takes either. */
@@ -69,11 +69,14 @@ export default function Login({
     notice?: string | null;
   }>().props;
   // With both methods on, the password form shows first and a link swaps to the emailed code; a code already sent keeps the code step.
-  const demoAccounts = demo ? [demo].flat() : [];
+  // With SSO as the one way in, the page has only its button.
+  const ssoOnly = !!ssoLogin?.only;
+  const demoAccounts = demo && !ssoOnly ? [demo].flat() : [];
   const [chooseOtp, setChooseOtp] = useState(false);
   const [reveal, setReveal] = useState(false);
   const showOtp =
-    loginMode === 'otp' || (loginMode === 'both' && (chooseOtp || !!otpEmail));
+    !ssoOnly &&
+    (loginMode === 'otp' || (loginMode === 'both' && (chooseOtp || !!otpEmail)));
   const conflictRaw = (form.errors as Record<string, string | undefined>)
     .session_conflict;
   const conflict = useMemo<SessionConflict | null>(() => {
@@ -92,13 +95,15 @@ export default function Login({
             {t('Selamat datang kembali')}
           </h1>
           <p className="text-sm text-muted-foreground">
-            {showOtp
-              ? t(
-                  'Masukkan email Anda, lalu kami kirim kode masuk sekali pakai. Tanpa kata sandi.',
-                )
-              : canRegister
-                ? t('Masuk dengan akun Anda.')
-                : t('Masuk dengan akun yang diberikan administrator Anda.')}
+            {ssoOnly
+              ? t('Masuk dengan akun {name} Anda.', { name: ssoLogin?.label ?? 'SSO' })
+              : showOtp
+                ? t(
+                    'Masukkan email Anda, lalu kami kirim kode masuk sekali pakai. Tanpa kata sandi.',
+                  )
+                : canRegister
+                  ? t('Masuk dengan akun Anda.')
+                  : t('Masuk dengan akun yang diberikan administrator Anda.')}
           </p>
         </div>
 
@@ -167,7 +172,7 @@ export default function Login({
         )}
         <form
           noValidate
-          hidden={showOtp}
+          hidden={showOtp || ssoOnly}
           className={ENTER}
           style={enter(160)}
           onSubmit={(e) => {
