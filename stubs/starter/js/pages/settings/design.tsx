@@ -1,3 +1,4 @@
+import { authBrand } from '@/config/brand';
 import { t } from '@/lir-kit/adapters';
 import { DesignSettingsCard } from '@/lir-kit/design-settings-card';
 import SettingsPage from '@/layouts/settings-page';
@@ -9,7 +10,7 @@ export default function Design() {
       title={t('Desain')}
       description={t('Atur warna, huruf, dan tata letak.')}
     >
-      <DesignSettingsCard />
+      <DesignSettingsCard authBrand={authBrand} />
     </SettingsPage>
   );
 }

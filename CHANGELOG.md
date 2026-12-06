@@ -3,6 +3,26 @@
 Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis dengan bagian
 **Backend**, **Frontend** (apakah perlu `vendor:publish --tag=lir-kit-js --force`), dan **Upgrade** (langkah khusus).
 
+## [0.33.0] - 2026-12-06: kartu Halaman masuk dengan pratinjau
+
+### Backend
+- Tidak ada perubahan.
+
+### Frontend
+- Pengaturan > Desain ditata ulang: semua pengaturan dalam **satu kolom** berurutan (Warna, Huruf dan bentuk, Tata letak aplikasi, Halaman masuk, Tulisan halaman masuk), dengan **pratinjau halaman masuk yang tetap terlihat di samping** saat halaman digulir (di layar sempit, di bawah kartu Halaman masuk). Pratinjau ikut berubah oleh warna, huruf, tata letak, latar, dan tulisan sebelum disimpan. Desain milik perusahaan tetap dua kolom tanpa bagian halaman masuk.
+- **Setiap bagian bisa dilipat** (Tema siap pakai, Warna, Huruf dan bentuk, Tata letak aplikasi, Halaman masuk, Tulisan halaman masuk), terlipat saat halaman dibuka kecuali Tema siap pakai. Bagian yang punya perubahan belum disimpan diberi tanda **Belum disimpan**; bagian yang ditolak saat menyimpan terbuka sendiri dengan tanda **Perlu diperbaiki**.
+- `CollapsibleCard` menerima prop opsional `open` dan `onOpenChange` untuk membuka atau menutupnya dari luar.
+- Kartu baru **Tulisan halaman masuk** menggantikan kartu "Isi halaman masuk"; keterangannya menyebut bahwa tulisan berlaku di semua halaman auth, dan kolom yang tidak tampil pada tata letak Di tengah diberi tahu.
+- **Satu tombol simpan:** "Simpan desain" kini juga menyimpan tulisan halaman masuk; tombol simpan terpisah di kartu lama dihapus, dan bilah bawah menandai tulisan yang belum disimpan. "Reset" dan "Kembalikan semua ke bawaan" ikut berlaku untuk tulisan.
+- `DesignSettingsCard` menerima prop opsional `authBrand` (`AuthBrand` dari `config/brand.ts`): kolom kosong menampilkan teks bawaan sebagai placeholder, dan pratinjau memakainya. Tanpa prop ini kolom tetap kosong.
+- `auth-page-card.tsx` (`AuthPageCard`) diganti `auth-page-fields.tsx` dan `auth-page-preview.tsx`.
+- Perlu `vendor:publish --tag=lir-kit-js --force` (lalu pulihkan `adapters.ts`).
+- Starter: `pages/settings/design.tsx` mengirim `authBrand={authBrand}`.
+
+### Upgrade
+- Hapus `resources/js/lir-kit/auth-page-card.tsx` yang tertinggal setelah publish ulang (tidak dipakai lagi).
+- Agar placeholder dan pratinjau memakai teks bawaan proyek, ubah halaman Desain proyek menjadi `<DesignSettingsCard authBrand={authBrand} />` dengan `import { authBrand } from '@/config/brand';`.
+
 ## [0.32.0] - 2026-12-06: masuk hanya lewat SSO, isi halaman masuk dari UI, skill Boost
 
 ### Backend

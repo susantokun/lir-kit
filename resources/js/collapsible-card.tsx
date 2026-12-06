@@ -10,7 +10,7 @@ import {
 /**
  * A card whose header (icon, title, one line of help, optional badge) opens and closes its body, closed by default.
  * Use it for secondary information that should not push the main content down. With `collapsible={false}` the same
- * card stands open, with nothing to click.
+ * card stands open, with nothing to click. Pass `open` and `onOpenChange` to open it from outside, e.g. on an error.
  */
 export function CollapsibleCard({
   title,
@@ -19,6 +19,8 @@ export function CollapsibleCard({
   icon,
   defaultOpen = false,
   collapsible = true,
+  open: openFromOutside,
+  onOpenChange,
   children,
 }: {
   title: ReactNode;
@@ -27,9 +29,16 @@ export function CollapsibleCard({
   icon?: ReactNode;
   defaultOpen?: boolean;
   collapsible?: boolean;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   children: ReactNode;
 }) {
-  const [open, setOpen] = useState(defaultOpen);
+  const [openInside, setOpenInside] = useState(defaultOpen);
+  const open = openFromOutside ?? openInside;
+  const setOpen = (next: boolean) => {
+    setOpenInside(next);
+    onOpenChange?.(next);
+  };
 
   const heading = (
     <>

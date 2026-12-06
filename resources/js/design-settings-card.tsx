@@ -1,14 +1,18 @@
 import { router } from '@inertiajs/react';
-import { RotateCcwIcon, SparklesIcon, Undo2Icon } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { Button } from './ui/button';
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from './ui/card';
+  LetterTextIcon,
+  LogInIcon,
+  PaletteIcon,
+  PanelLeftIcon,
+  RotateCcwIcon,
+  SparklesIcon,
+  TypeIcon,
+  Undo2Icon,
+  type LucideIcon,
+} from 'lucide-react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Badge } from './ui/badge';
+import { Button } from './ui/button';
 import {
   Field,
   FieldDescription,
@@ -19,7 +23,15 @@ import {
 import { Skeleton } from './ui/skeleton';
 import { Spinner } from './ui/spinner';
 import { ApiError, api, notify, t } from './adapters';
-import { AuthPageCard } from './auth-page-card';
+import {
+  AuthPageFields,
+  EMPTY_AUTH_PAGE,
+  authPageFormOf,
+  type AuthPage,
+  type AuthPageForm,
+} from './auth-page-fields';
+import { AuthPagePreview } from './auth-page-preview';
+import { CollapsibleCard } from './collapsible-card';
 import { previewDesign, type Design } from './design';
 import {
   CHOICES,
@@ -32,6 +44,7 @@ import {
 import { SaveBar } from './save-bar';
 import { ThemeCard } from './theme-card';
 import { ThemeColorPicker } from './theme-color-picker';
+import type { AuthBrand } from './layouts/auth-split-layout';
 
 type Payload = {
   /** What is in use. */
@@ -44,12 +57,18 @@ type Payload = {
   company: string | null;
 };
 
-const SECTIONS: {
+type Section = {
+  id: string;
+  icon: LucideIcon;
   title: string;
   description: string;
   fields: [Exclude<DesignKey, 'color'>, string, string?][];
-}[] = [
+};
+
+const SECTIONS: Section[] = [
   {
+    id: 'type',
+    icon: TypeIcon,
     title: t('Huruf dan bentuk'),
     description: t('Jenis huruf, ukuran teks, dan lengkung sudut tombol serta kartu.'),
     fields: [
@@ -60,6 +79,8 @@ const SECTIONS: {
     ],
   },
   {
+    id: 'layout',
+    icon: PanelLeftIcon,
     title: t('Tata letak aplikasi'),
     description: t('Menu samping dan lebar isi halaman.'),
     fields: [
@@ -68,15 +89,19 @@ const SECTIONS: {
       ['content_width', t('Lebar isi')],
     ],
   },
-  {
-    title: t('Halaman masuk'),
-    description: t('Tidak terlihat dari halaman ini. Simpan, lalu keluar atau buka jendela privat untuk melihatnya.'),
-    fields: [
-      ['auth_layout', t('Tata letak')],
-      ['auth_background', t('Latar')],
-    ],
-  },
 ];
+
+/** The frame of the sign-in pages: the application's alone, so a company does without it. */
+const AUTH_SECTION: Section = {
+  id: 'auth',
+  icon: LogInIcon,
+  title: t('Halaman masuk'),
+  description: t('Tata letak dan latar semua halaman masuk.'),
+  fields: [
+    ['auth_layout', t('Tata letak')],
+    ['auth_background', t('Latar')],
+  ],
+};
 
 const formOf = (design: Partial<Record<DesignKey, string | null>>): DesignForm =>
   Object.fromEntries(
@@ -93,23 +118,48 @@ function resolve(form: DesignForm, installed: Design): Design {
 }
 
 /**
- * Pengaturan > Desain: how the application, or one company, looks. Talks to /lir-kit/design. A choice is shown right
- * away and kept once saved; leaving the page without saving puts the saved look back.
+ * Pengaturan > Desain: how the application, or one company, looks. Talks to /lir-kit/design, and for the words of the
+ * sign-in pages to /lir-kit/auth-page (application or MAIN only). A choice is shown right away and kept once saved;
+ * leaving the page without saving puts the saved look back. Pass `authBrand` (config/brand.ts in the starter) to show
+ * the sign-in pages' own words where nothing is typed.
  */
-export function DesignSettingsCard() {
+export function DesignSettingsCard({ authBrand }: { authBrand?: AuthBrand } = {}) {
   const [saved, setSaved] = useState<Payload | null>(null);
   const [form, setForm] = useState<DesignForm>(() => formOf({}));
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const [saving, setSaving] = useState(false);
+  // The words of the sign-in pages; null while loading or where they are not open to this person.
+  const [authSaved, setAuthSaved] = useState<AuthPageForm | null>(null);
+  const [authForm, setAuthForm] = useState<AuthPageForm>(EMPTY_AUTH_PAGE);
+  // The sections that are unfolded: the ready-made themes, the quickest start; the rest wait folded below.
+  const [opened, setOpened] = useState<string[]>(['themes']);
 
   const load = (payload: Payload) => {
     setSaved(payload);
     setForm(formOf(payload.chosen));
   };
 
+  const loadAuth = (page: AuthPage) => {
+    setAuthSaved(authPageFormOf(page));
+    setAuthForm(authPageFormOf(page));
+  };
+
   useEffect(() => {
     api<Payload>('/design')
-      .then(load)
+      .then((payload) => {
+        load(payload);
+
+        // A company has no sign-in pages of its own.
+        if (!payload.company) {
+          api<AuthPage>('/auth-page')
+            .then(loadAuth)
+            .catch((e: ApiError) => {
+              if (e.status !== 403 && e.status !== 404) {
+                notify(e.message, true);
+              }
+            });
+        }
+      })
       .catch((e: ApiError) => notify(e.message, true));
 
     return () => previewDesign(null);
@@ -124,8 +174,11 @@ export function DesignSettingsCard() {
     previewDesign(resolve(next, saved.installed));
   };
   const set = (key: DesignKey, value: string) => change({ ...form, [key]: value });
-  const dirty = DESIGN_KEYS.some((key) => form[key] !== (saved.chosen[key] ?? ''));
+  const designDirty = DESIGN_KEYS.some((key) => form[key] !== (saved.chosen[key] ?? ''));
+  const authDirty = authSaved !== null && JSON.stringify(authForm) !== JSON.stringify(authSaved);
+  const dirty = designDirty || authDirty;
   const error = (key: DesignKey) => errors[key]?.[0];
+  const shown = resolve(form, saved.installed);
   // A company has no sign-in pages of its own: the server keeps neither of these, so a theme does without them there.
   const themeValues = (values: Partial<DesignForm>) =>
     Object.entries(values).filter(([key]) => !saved.company || !key.startsWith('auth_'));
@@ -133,39 +186,114 @@ export function DesignSettingsCard() {
   // Back to what is saved, e.g. after trying other themes; the buttons beside it go back to the installation's look.
   const reset = () => {
     setForm(formOf(saved.chosen));
+    setAuthForm(authSaved ?? EMPTY_AUTH_PAGE);
     setErrors({});
     previewDesign(null);
   };
 
+  // The look and the words are kept apart on the server; one button saves whichever of them changed.
   const save = async () => {
     setSaving(true);
     setErrors({});
+    let failed: Record<string, string[]> = {};
+    let designSaved = false;
 
-    try {
-      load(await api<Payload>('/design', { method: 'PUT', body: form }));
-      notify(t('Desain disimpan.'));
-      // The preview stays until the pages have the saved design, so nothing flickers in between.
-      router.reload({ only: ['site'], onFinish: () => previewDesign(null) });
-    } catch (e) {
-      const err = e as ApiError;
-      setErrors(err.errors ?? {});
+    const attempt = async (request: () => Promise<void>) => {
+      try {
+        await request();
 
-      if (!err.errors) {
-        notify(err.message, true);
+        return true;
+      } catch (e) {
+        const err = e as ApiError;
+        failed = { ...failed, ...(err.errors ?? {}) };
+
+        if (!err.errors) {
+          notify(err.message, true);
+        }
+
+        return false;
       }
-    } finally {
-      setSaving(false);
+    };
+
+    if (designDirty) {
+      designSaved = await attempt(async () => load(await api<Payload>('/design', { method: 'PUT', body: form })));
+    }
+
+    const authDone = !authDirty || (await attempt(async () => loadAuth(await api<AuthPage>('/auth-page', { method: 'PUT', body: authForm }))));
+
+    setErrors(failed);
+    setSaving(false);
+    const failing = sectionsOf(Object.keys(failed));
+    setOpened((open) => [...new Set([...open, ...failing])]);
+
+    if ((designSaved || !designDirty) && authDone) {
+      notify(t('Desain disimpan.'));
+    }
+
+    if (designSaved || (authDirty && authDone)) {
+      // The preview stays until the pages have the saved design, so nothing flickers in between.
+      router.reload({ only: ['site'], onFinish: () => designSaved && previewDesign(null) });
     }
   };
 
-  const section = ({ title, description, fields }: (typeof SECTIONS)[number]) => (
-    <Card key={title}>
-      <CardHeader>
-        <CardTitle>{title}</CardTitle>
-        <CardDescription>{description}</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <FieldGroup>
+  const TEXT_KEYS = ['headline', 'tagline', 'points', 'footer'];
+  // Which section a field belongs to, for the errors the server answers.
+  function sectionsOf(keys: string[]): string[] {
+    return keys.map((key) => {
+      if (key === 'color') {
+        return 'color';
+      }
+
+      if (TEXT_KEYS.includes(key.split('.')[0])) {
+        return 'text';
+      }
+
+      return [...SECTIONS, AUTH_SECTION].find(({ fields }) => fields.some(([field]) => field === key))?.id ?? '';
+    });
+  }
+
+  const changed = (keys: DesignKey[]) => keys.some((key) => form[key] !== (saved.chosen[key] ?? ''));
+
+  /** A folding card with a mark for what is not saved yet or needs fixing. */
+  const panel = (
+    id: string,
+    Icon: LucideIcon,
+    title: string,
+    description: string,
+    unsaved: boolean,
+    children: ReactNode,
+  ) => {
+    const failing = sectionsOf(Object.keys(errors)).includes(id);
+
+    return (
+      <CollapsibleCard
+        key={id}
+        icon={<Icon className="size-4 text-muted-foreground" />}
+        title={title}
+        description={description}
+        badge={
+          failing ? (
+            <Badge variant="destructive">{t('Perlu diperbaiki')}</Badge>
+          ) : unsaved ? (
+            <Badge variant="secondary">{t('Belum disimpan')}</Badge>
+          ) : undefined
+        }
+        open={opened.includes(id)}
+        onOpenChange={(open) => setOpened((list) => (open ? [...list, id] : list.filter((item) => item !== id)))}
+      >
+        {children}
+      </CollapsibleCard>
+    );
+  };
+
+  const section = ({ id, icon, title, description, fields }: Section) =>
+    panel(
+      id,
+      icon,
+      title,
+      description,
+      changed(fields.map(([key]) => key)),
+      <FieldGroup>
           {fields.map(([key, label, hint]) => (
             <Field key={key} data-invalid={!!error(key)}>
               <FieldLabel>{label}</FieldLabel>
@@ -180,24 +308,49 @@ export function DesignSettingsCard() {
               {error(key) && <FieldError>{error(key)}</FieldError>}
             </Field>
           ))}
-        </FieldGroup>
-      </CardContent>
-    </Card>
+      </FieldGroup>,
+    );
+
+  const colorCard = panel(
+    'color',
+    PaletteIcon,
+    t('Warna'),
+    saved.company
+      ? t('Dipakai untuk tombol, sorotan menu, dan email undangan {company}.', { company: saved.company })
+      : t('Dipakai untuk tombol, sorotan menu, halaman masuk, dan email.'),
+    changed(['color']),
+    <Field data-invalid={!!error('color')}>
+          <FieldLabel>{t('Warna utama')}</FieldLabel>
+          <ThemeColorPicker
+            // A theme changes the color from outside, so the typed code starts afresh.
+            key={form.color}
+            value={form.color}
+            installed={saved.installed.color ?? null}
+            invalid={!!error('color')}
+            onChange={(value) => set('color', value)}
+          />
+          {error('color') && <FieldError>{error('color')}</FieldError>}
+    </Field>,
+  );
+
+  const authPreview = (
+    <AuthPagePreview
+      form={authForm}
+      brand={authBrand}
+      layout={shown.auth_layout ?? null}
+      background={shown.auth_background ?? null}
+    />
   );
 
   return (
-    <div className="@container flex w-full flex-col gap-6">
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <SparklesIcon className="size-4 text-primary" />
-            {t('Tema siap pakai')}
-          </CardTitle>
-          <CardDescription>
-            {t('Satu klik mengisi semua pengaturan di bawah; masing-masing tetap bisa diubah.')}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-3 @md:grid-cols-2 @4xl:grid-cols-4">
+    <div className="@container flex w-full flex-col gap-3">
+      {panel(
+        'themes',
+        SparklesIcon,
+        t('Tema siap pakai'),
+        t('Satu klik mengisi semua pengaturan di bawah; masing-masing tetap bisa diubah.'),
+        false,
+        <div className="grid gap-3 @md:grid-cols-2 @4xl:grid-cols-4">
           {DESIGN_THEMES.map((theme) => (
             <ThemeCard
               key={theme.name}
@@ -206,44 +359,53 @@ export function DesignSettingsCard() {
               onPick={() => change({ ...form, ...Object.fromEntries(themeValues(theme.values)) } as DesignForm)}
             />
           ))}
-        </CardContent>
-      </Card>
+        </div>,
+      )}
 
-      {/* Two columns when there is room; the width of this card decides, not the screen's. */}
-      <div className="grid items-start gap-6 @5xl:grid-cols-2">
-        <div className="flex min-w-0 flex-col gap-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>{t('Warna')}</CardTitle>
-              <CardDescription>
-                {saved.company
-                  ? t('Dipakai untuk tombol, sorotan menu, dan email undangan {company}.', { company: saved.company })
-                  : t('Dipakai untuk tombol, sorotan menu, halaman masuk, dan email.')}
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Field data-invalid={!!error('color')}>
-                <FieldLabel>{t('Warna utama')}</FieldLabel>
-                <ThemeColorPicker
-                  // A theme changes the color from outside, so the typed code starts afresh.
-                  key={form.color}
-                  value={form.color}
-                  installed={saved.installed.color ?? null}
-                  invalid={!!error('color')}
-                  onChange={(value) => set('color', value)}
-                />
-                {error('color') && <FieldError>{error('color')}</FieldError>}
-              </Field>
-            </CardContent>
-          </Card>
-          {section(SECTIONS[0])}
+      {saved.company ? (
+        // Two columns when there is room; the width of this card decides, not the screen's.
+        <div className="grid items-start gap-3 @5xl:grid-cols-2">
+          <div className="flex min-w-0 flex-col gap-3">
+            {colorCard}
+            {section(SECTIONS[0])}
+          </div>
+          <div className="flex min-w-0 flex-col gap-3">{section(SECTIONS[1])}</div>
         </div>
-        <div className="flex min-w-0 flex-col gap-6">
-          {/* The sign-in pages belong to the application: the company is not known there yet. */}
-          {SECTIONS.slice(1, saved.company ? 2 : 3).map(section)}
-          {!saved.company && <AuthPageCard />}
+      ) : (
+        // The settings in one column, in the order they are met; beside them the sign-in page, which every one of
+        // them changes, stays in view while the page scrolls.
+        <div className="grid items-start gap-3 @5xl:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)]">
+          <div className="flex min-w-0 flex-col gap-3">
+            {colorCard}
+            {section(SECTIONS[0])}
+            {section(SECTIONS[1])}
+            {section(AUTH_SECTION)}
+            {/* In one column the preview sits by the sign-in settings instead. */}
+            <div className="@5xl:hidden">{authPreview}</div>
+            {panel(
+              'text',
+              LetterTextIcon,
+              t('Tulisan halaman masuk'),
+              t('Panel samping halaman masuk. Yang dikosongkan memakai teks bawaan aplikasi.'),
+              authDirty,
+              authSaved === null ? (
+                <Skeleton className="h-64 w-full" />
+              ) : (
+                <FieldGroup>
+                  <AuthPageFields
+                    form={authForm}
+                    onChange={setAuthForm}
+                    errors={errors}
+                    brand={authBrand}
+                    centered={shown.auth_layout === 'centered'}
+                  />
+                </FieldGroup>
+              ),
+            )}
+          </div>
+          <div className="hidden min-w-0 @5xl:sticky @5xl:top-20 @5xl:block">{authPreview}</div>
         </div>
-      </div>
+      )}
 
       <SaveBar dirty={dirty} preview>
         <Button type="button" variant="outline" disabled={saving || !dirty} onClick={reset}>
@@ -253,8 +415,13 @@ export function DesignSettingsCard() {
         <Button
           type="button"
           variant="outline"
-          disabled={saving || DESIGN_KEYS.every((key) => form[key] === '')}
-          onClick={() => change(formOf({}))}
+          disabled={
+            saving || (DESIGN_KEYS.every((key) => form[key] === '') && JSON.stringify(authForm) === JSON.stringify(EMPTY_AUTH_PAGE))
+          }
+          onClick={() => {
+            change(formOf({}));
+            setAuthForm(EMPTY_AUTH_PAGE);
+          }}
         >
           <RotateCcwIcon data-icon="inline-start" />
           {/* The icon alone on narrow screens, so the bar stays short. */}

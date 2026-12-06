@@ -687,7 +687,8 @@ Syaratnya prop `site` dibagikan (`LirKit::site()`, lihat 6c) dan halaman memakai
 (mengembalikan desain yang berlaku; huruf, warna, dan sudut diterapkan otomatis). Warna utama juga dipakai pada garis atas email kit. Untuk kode warna sendiri, warna teks tombol dipilih otomatis,
 tetapi periksa sendiri warna yang sangat terang di mode terang.
 
-**Isi halaman masuk.** Kartu **Isi halaman masuk** di Pengaturan > Desain (bagian dari `DesignSettingsCard`, hanya untuk aplikasi atau MAIN) mengatur tulisan panel samping halaman masuk: judul, kalimat di bawahnya, sampai 5 poin (teks dan ikon dari daftar ikon menu), dan catatan bawah.
+**Isi halaman masuk.** Kartu **Halaman masuk** dan **Tulisan halaman masuk** di Pengaturan > Desain (bagian dari `DesignSettingsCard`, hanya untuk aplikasi atau MAIN) mengatur tata letak, latar, dan tulisan panel samping semua halaman auth (masuk, lupa dan atur ulang kata sandi, konfirmasi kata sandi, verifikasi dua langkah dan email): judul, kalimat di bawahnya, sampai 5 poin (teks dan ikon dari daftar ikon menu), dan catatan bawah.
+Pratinjaunya berubah selagi diketik, dan tombol **Simpan desain** menyimpan desain dan tulisan sekaligus. Beri `<DesignSettingsCard authBrand={authBrand} />` (seperti halaman starter) agar kolom yang kosong menampilkan teks bawaan dari `config/brand.ts`.
 Disimpan di `lir_settings` kunci `auth_page` (tanpa migrasi), lewat `GET|PUT /lir-kit/auth-page` (ability desain, `lir.platform:main`), dan dibagikan sebagai `site.auth` (`LirKit::authPage()`).
 `AuthSplitLayout` memakainya di atas `headline`, `tagline`, `points`, dan `footer` dari `config/brand.ts`; isian yang kosong tetap memakai `brand.ts`. Teks yang disimpan tampil apa adanya di semua bahasa.
 ## 6g. Kesiapan sistem
