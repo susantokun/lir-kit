@@ -1,0 +1,78 @@
+/*
+ * Item menu dan pilihan daftar diklik seperti tombol, tapi shadcn memberinya kursor panah. Ditaruh di luar layer
+ * agar menang atas utility cursor milik komponen.
+ */
+[role='menuitem']:not([data-disabled]),
+[role='menuitemradio']:not([data-disabled]),
+[role='menuitemcheckbox']:not([data-disabled]),
+[role='option']:not([data-disabled]) {
+    cursor: pointer;
+}
+
+/*
+ * Gerakan yang dipakai starter: cahaya mengambang di panel masuk. Impor dari app.css:
+ *   @import './lir-kit-starter.css';
+ * dan pastikan Tailwind memindai kit (resources/js/lir-kit ada di dalam resources/js, jadi sudah).
+ */
+@keyframes float-slow {
+    0%,
+    100% {
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+    50% {
+        transform: translate3d(2rem, -1.5rem, 0) scale(1.08);
+    }
+}
+
+.animate-float-slow {
+    animation: float-slow 14s ease-in-out infinite;
+}
+
+.animate-float-slower {
+    animation: float-slow 20s ease-in-out infinite reverse;
+}
+
+/* Gerakan dikurangi (perangkat atau pilihan "Kurangi animasi"): cahaya berhenti; sisanya diatur kit (memudar singkat). */
+@media (prefers-reduced-motion: reduce) {
+    .animate-float-slow,
+    .animate-float-slower {
+        animation: none;
+    }
+}
+
+html[data-lir-motion='reduce'] :is(.animate-float-slow, .animate-float-slower) {
+    animation: none;
+}
+
+/* Mencetak halaman mencetak isinya: tanpa sidebar, tanpa bilah atas, tanpa tabel terpotong atau bergulir. */
+@media print {
+    [data-slot='sidebar'],
+    [data-slot='sidebar-gap'],
+    [data-slot='sidebar-container'],
+    [data-slot='sidebar-inset'] > header {
+        display: none !important;
+    }
+
+    [data-slot='sidebar-inset'] {
+        margin: 0 !important;
+        min-height: 0 !important;
+    }
+
+    [data-slot='table-container'] {
+        overflow: visible !important;
+    }
+
+    [data-slot='card'] {
+        overflow: visible !important;
+        break-inside: avoid;
+    }
+
+    tr {
+        break-inside: avoid;
+    }
+
+    main {
+        padding: 0 !important;
+        animation: none !important;
+    }
+}

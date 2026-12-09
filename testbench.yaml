@@ -1,0 +1,53 @@
+providers:
+  - Lir\Kit\LirKitServiceProvider
+  - Workbench\App\Providers\WorkbenchServiceProvider
+
+migrations:
+  - workbench/database/migrations
+
+seeders:
+  - Workbench\Database\Seeders\DatabaseSeeder
+
+workbench:
+  start: /
+  install: true
+  health: false
+  discovers:
+    web: false
+    api: false
+    commands: false
+    components: false
+    views: true
+  build:
+    - asset-publish
+    - db-wipe
+    - migrate-fresh:
+        --seed: true
+        --seeder: 'Workbench\Database\Seeders\DatabaseSeeder'
+  assets: []
+  sync:
+    - from: workbench/public/build
+      to: public/build
+
+env:
+  APP_NAME: "LIR-KIT"
+  APP_ENV: local
+  APP_LOCALE: id
+  APP_DEBUG: true
+  # MySQL (bawaan Laragon). Database ini dikosongkan setiap `composer build`: pakai database khusus playground.
+  DB_CONNECTION: mysql
+  DB_HOST: 127.0.0.1
+  DB_PORT: 3306
+  DB_DATABASE: lir_kit_playground
+  DB_USERNAME: root
+  DB_PASSWORD: ""
+  SESSION_DRIVER: file
+  CACHE_STORE: file
+  QUEUE_CONNECTION: database
+  MAIL_MAILER: log
+  LIR_USER_MODEL: Workbench\App\Models\User
+  LIR_REGISTER_GATE: true
+  LIR_LICENSE_SERVER_URL:
+  LIR_LICENSE_PUBLIC_KEY:
+  LIR_LICENSE_ENFORCE: false
+  LIR_SUBSCRIPTION: false

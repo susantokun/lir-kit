@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "vite",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["dev"],
+      "port": 5173
+    },
+    {
+      "name": "playground",
+      "runtimeExecutable": "php",
+      "runtimeArgs": ["vendor/bin/testbench", "serve", "--ansi"],
+      "port": 8000
+    }
+  ]
+}

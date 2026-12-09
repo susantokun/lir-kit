@@ -1,0 +1,24 @@
+/*
+ * Form di mana pun: kolom berisi kontrol wajib (`required` atau `aria-required`) mendapat bintang merah setelah
+ * labelnya, dan pesan galat kecil tepat di bawah kontrolnya. Diimpor oleh bingkai halaman kit.
+ */
+[data-slot='field']:has(:required, [aria-required='true']) > [data-slot='field-label']::after,
+[data-slot='field']:has(:required, [aria-required='true']) > div > [data-slot='field-label']::after {
+    content: '*';
+    margin-left: -0.25rem;
+    color: var(--destructive);
+}
+
+[data-slot='field-error'] {
+    font-size: 0.75rem;
+    line-height: 1rem;
+}
+
+[data-slot='field'] > [data-slot='field-error'] {
+    margin-top: -0.25rem;
+}
+
+/* Label, bintang, lalu "?" bantuannya. */
+[data-slot='field-label'] > button[aria-expanded] {
+    order: 1;
+}

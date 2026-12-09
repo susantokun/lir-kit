@@ -1,0 +1,298 @@
+import { useRef, useState } from 'react';
+import { Button } from '../ui/button';
+import { Field, FieldError, FieldLabel } from '../ui/field';
+import { Input } from '../ui/input';
+import { Textarea } from '../ui/textarea';
+import { DatePicker, DateTimePicker } from '../date-picker';
+import { toIso } from '../dates';
+import { KIT_API, notify, t } from '../adapters';
+import { HelpLabel } from '../help-label';
+import { SearchSelect } from '../search-select';
+import { ImageZoom } from '../image-zoom';
+import { UserAvatar } from '../shell/user-menu';
+
+export type UserStatus = 'active' | 'inactive' | 'suspended' | 'banned';
+
+/** Kolom profil yang disimpan aplikasi ini (config 'lir-kit.profile.enabled' dan kolom yang ada). */
+export type ProfileSupport = {
+  avatar: boolean;
+  birthday: boolean;
+  gender: boolean;
+  biodata: boolean;
+  status_reason: boolean;
+  suspension: boolean;
+};
+
+export type ProfileValues = {
+  password: string;
+  password_confirmation: string;
+  birthday: string;
+  gender: string;
+  biodata: string;
+  status_reason: string;
+  suspended_until: string;
+};
+
+export const EMPTY_PROFILE: ProfileValues = {
+  password: '',
+  password_confirmation: '',
+  birthday: '',
+  gender: '',
+  biodata: '',
+  status_reason: '',
+  suspended_until: '',
+};
+
+export const statusName = (status: UserStatus) =>
+  ({
+    active: t('Diaktifkan'),
+    inactive: t('Dinonaktifkan'),
+    suspended: t('Ditangguhkan'),
+    banned: t('Dilarang'),
+  })[status];
+
+/** Bagian profil dalam isi permintaan: hanya yang disimpan aplikasi ini. */
+export function profileBody(values: ProfileValues, support: ProfileSupport, status: UserStatus) {
+  return {
+    ...(values.password ? { password: values.password, password_confirmation: values.password_confirmation } : {}),
+    ...(support.birthday ? { birthday: values.birthday || null } : {}),
+    ...(support.gender ? { gender: values.gender || null } : {}),
+    ...(support.biodata ? { biodata: values.biodata.trim() || null } : {}),
+    ...(support.status_reason && status !== 'active' ? { status_reason: values.status_reason.trim() || null } : {}),
+    ...(support.suspension && status === 'suspended' ? { suspended_until: values.suspended_until || null } : {}),
+  };
+}
+
+const xsrf = () => {
+  const match = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/);
+
+  return match ? decodeURIComponent(match[1]) : '';
+};
+
+/** Foto orang lain: langsung disimpan begitu dipilih. Berkas dikirim sebagai form, bukan JSON. */
+export function AvatarField({
+  userId,
+  name,
+  avatar,
+  onChanged,
+}: {
+  userId: string;
+  name: string;
+  avatar: string | null;
+  onChanged: () => void;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+
+  const send = async (file: File | null) => {
+    setBusy(true);
+    const body = new FormData();
+
+    if (file) {
+      body.set('avatar', file);
+    }
+
+    try {
+      const response = await fetch(`${KIT_API}/users/${userId}/avatar`, {
+        method: file ? 'POST' : 'DELETE',
+        credentials: 'same-origin',
+        headers: { Accept: 'application/json', 'X-XSRF-TOKEN': xsrf() },
+        body: file ? body : undefined,
+      });
+      const data = (await response.json().catch(() => ({}))) as { message?: string };
+
+      if (response.ok) {
+        notify(file ? t('Foto diperbarui.') : t('Foto dihapus.'));
+        onChanged();
+      } else {
+        notify(data.message || `HTTP ${response.status}`, true);
+      }
+    } finally {
+      setBusy(false);
+
+      if (input.current) {
+        input.current.value = '';
+      }
+    }
+  };
+
+  return (
+    <div className="flex items-center gap-3">
+      <ImageZoom src={avatar} alt={name} className="size-14 shrink-0 rounded-full">
+        <UserAvatar user={{ name, avatar }} className="size-14" />
+      </ImageZoom>
+      <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => input.current?.click()}>
+        {t('Ganti avatar')}
+      </Button>
+      {avatar && (
+        <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => void send(null)}>
+          {t('Hapus')}
+        </Button>
+      )}
+      <input
+        ref={input}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        className="hidden"
+        onChange={(e) => e.target.files?.[0] && void send(e.target.files[0])}
+      />
+    </div>
+  );
+}
+
+type Props = {
+  values: ProfileValues;
+  support: ProfileSupport;
+  errors: Record<string, string[]>;
+  onChange: (values: Partial<ProfileValues>) => void;
+};
+
+/** Kata sandi, tanggal lahir, jenis kelamin, dan biografi; berada di grid dua kolom form pengguna. */
+export function ProfileFields({
+  values,
+  support,
+  errors,
+  onChange,
+  editing,
+  isSelf,
+}: Props & { editing: boolean; isSelf: boolean }) {
+  const error = (key: string) => errors[key]?.[0];
+
+  return (
+    <>
+      {!isSelf && (
+        <>
+          <Field data-invalid={!!error('password')}>
+            <HelpLabel
+              htmlFor="u-new-password"
+              help={editing ? t('Kosongkan bila tidak ingin diganti.') : t('Kosongkan bila orangnya membuat sendiri lewat undangan.')}
+            >
+              {t('Password')}
+            </HelpLabel>
+            <Input
+              id="u-new-password"
+              type="password"
+              autoComplete="new-password"
+              value={values.password}
+              aria-invalid={!!error('password')}
+              onChange={(e) => onChange({ password: e.target.value })}
+            />
+            {error('password') && <FieldError>{error('password')}</FieldError>}
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="u-password-confirmation">{t('Konfirmasi Password')}</FieldLabel>
+            <Input
+              id="u-password-confirmation"
+              type="password"
+              autoComplete="new-password"
+              value={values.password_confirmation}
+              onChange={(e) => onChange({ password_confirmation: e.target.value })}
+            />
+          </Field>
+        </>
+      )}
+      {support.birthday && (
+        <Field data-invalid={!!error('birthday')}>
+          <FieldLabel htmlFor="u-birthday">{t('Tanggal Lahir')}</FieldLabel>
+          <DatePicker
+            id="u-birthday"
+            value={values.birthday}
+            max={toIso(new Date())}
+            invalid={!!error('birthday')}
+            onChange={(birthday) => onChange({ birthday })}
+          />
+          {error('birthday') && <FieldError>{error('birthday')}</FieldError>}
+        </Field>
+      )}
+      {support.gender && (
+        <Field data-invalid={!!error('gender')}>
+          <FieldLabel htmlFor="u-gender">{t('Jenis Kelamin')}</FieldLabel>
+          <SearchSelect
+            id="u-gender"
+            value={values.gender}
+            options={[
+              { value: '', label: t('Tidak diisi') },
+              { value: 'male', label: t('Laki-laki') },
+              { value: 'female', label: t('Perempuan') },
+            ]}
+            onChange={(gender) => onChange({ gender })}
+          />
+          {error('gender') && <FieldError>{error('gender')}</FieldError>}
+        </Field>
+      )}
+      {support.biodata && (
+        <Field className="sm:col-span-2" data-invalid={!!error('biodata')}>
+          <FieldLabel htmlFor="u-biodata">{t('Biodata')}</FieldLabel>
+          <Textarea
+            id="u-biodata"
+            rows={2}
+            maxLength={2000}
+            value={values.biodata}
+            aria-invalid={!!error('biodata')}
+            onChange={(e) => onChange({ biodata: e.target.value })}
+          />
+          {error('biodata') && <FieldError>{error('biodata')}</FieldError>}
+        </Field>
+      )}
+    </>
+  );
+}
+
+/** Status, dan selain aktif: sampai kapan dan alasannya. */
+export function StatusFields({
+  status,
+  statuses,
+  onStatus,
+  values,
+  support,
+  errors,
+  onChange,
+  disabled,
+}: Props & { status: UserStatus; statuses: UserStatus[]; onStatus: (status: UserStatus) => void; disabled: boolean }) {
+  const error = (key: string) => errors[key]?.[0];
+
+  return (
+    <>
+      <Field data-invalid={!!error('status')}>
+        <FieldLabel htmlFor="u-status">{t('Status')}</FieldLabel>
+        <SearchSelect
+          id="u-status"
+          value={status}
+          disabled={disabled}
+          options={statuses.map((value) => ({ value, label: statusName(value) }))}
+          onChange={(value) => onStatus(value as UserStatus)}
+        />
+        {error('status') && <FieldError>{error('status')}</FieldError>}
+      </Field>
+      {status === 'suspended' && support.suspension && (
+        <Field data-invalid={!!error('suspended_until')}>
+          <FieldLabel htmlFor="u-until">{t('Ditangguhkan sampai')}</FieldLabel>
+          <DateTimePicker
+            id="u-until"
+            required
+            value={values.suspended_until}
+            min={toIso(new Date())}
+            invalid={!!error('suspended_until')}
+            onChange={(suspended_until) => onChange({ suspended_until })}
+          />
+          {error('suspended_until') && <FieldError>{error('suspended_until')}</FieldError>}
+        </Field>
+      )}
+      {status !== 'active' && support.status_reason && (
+        <Field className="sm:col-span-2" data-invalid={!!error('status_reason')}>
+          <FieldLabel htmlFor="u-reason">{t('Alasan')}</FieldLabel>
+          <Textarea
+            id="u-reason"
+            aria-required
+            rows={2}
+            maxLength={255}
+            value={values.status_reason}
+            aria-invalid={!!error('status_reason')}
+            onChange={(e) => onChange({ status_reason: e.target.value })}
+          />
+          {error('status_reason') && <FieldError>{error('status_reason')}</FieldError>}
+        </Field>
+      )}
+    </>
+  );
+}

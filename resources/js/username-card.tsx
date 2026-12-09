@@ -1,0 +1,73 @@
+import { useEffect, useState } from 'react';
+import { Field, FieldError, FieldLabel } from './ui/field';
+import { Input } from './ui/input';
+import { ApiError, api, notify, t } from './adapters';
+import { FormCard } from './layouts/form-card';
+import { HelpLabel } from './help-label';
+
+type Payload = { enabled: boolean; username: string | null };
+
+/** Username orang yang masuk, untuk halaman Profil. Tidak tampil selama username mati. */
+export function UsernameCard() {
+  const [enabled, setEnabled] = useState(false);
+  const [username, setUsername] = useState('');
+  const [error, setError] = useState<string>();
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    api<Payload>('/username')
+      .then((data) => {
+        setEnabled(data.enabled);
+        setUsername(data.username ?? '');
+      })
+      .catch(() => setEnabled(false));
+  }, []);
+
+  if (!enabled) {
+    return null;
+  }
+
+  const save = async () => {
+    setSaving(true);
+    setError(undefined);
+
+    try {
+      const data = await api<Payload>('/username', { method: 'PUT', body: { username } });
+      setUsername(data.username ?? '');
+      notify(t('Username disimpan.'));
+    } catch (e) {
+      const err = e as ApiError;
+      setError(err.errors?.username?.[0]);
+
+      if (!err.errors) {
+        notify(err.message, true);
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <FormCard
+      title={t('Username')}
+      description={t('Bisa dipakai untuk masuk, selain email.')}
+      busy={saving}
+      onSubmit={save}
+    >
+      <Field data-invalid={!!error}>
+        <HelpLabel htmlFor="p-username" help={t('3-40 karakter: huruf kecil, angka, titik, strip, atau garis bawah.')}>{t('Username')}</HelpLabel>
+        <Input
+          id="p-username"
+          aria-required
+          autoComplete="username"
+          spellCheck={false}
+          maxLength={40}
+          value={username}
+          aria-invalid={!!error}
+          onChange={(e) => setUsername(e.target.value.toLowerCase())}
+        />
+        {error && <FieldError>{error}</FieldError>}
+      </Field>
+    </FormCard>
+  );
+}

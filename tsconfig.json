@@ -1,0 +1,41 @@
+{
+    "compilerOptions": {
+        "target": "ESNext",
+        "module": "ESNext",
+        "moduleResolution": "bundler",
+        "resolveJsonModule": true,
+        "allowJs": true,
+        "noEmit": true,
+        "isolatedModules": true,
+        "esModuleInterop": true,
+        "forceConsistentCasingInFileNames": true,
+        "strict": true,
+        "skipLibCheck": true,
+        "jsx": "react-jsx",
+        "types": [
+            "vite/client"
+        ],
+        "paths": {
+            "@/lir-kit/*": [
+                "./resources/js/*"
+            ],
+            "@/config/*": [
+                "./stubs/starter/js/config/*"
+            ],
+            "@/layouts/*": [
+                "./stubs/starter/js/layouts/*"
+            ],
+            "@/*": [
+                "./workbench/resources/js/*"
+            ],
+            "@lir-kit/*": [
+                "./resources/js/*"
+            ]
+        }
+    },
+    "include": [
+        "resources/js/**/*",
+        "stubs/starter/js/**/*",
+        "workbench/resources/js/**/*"
+    ]
+}
