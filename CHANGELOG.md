@@ -3,6 +3,17 @@
 Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis dengan bagian
 **Backend**, **Frontend** (apakah perlu `vendor:publish --tag=lir-kit-js --force`), dan **Upgrade** (langkah khusus).
 
+## [1.0.3] - 2026-12-11
+
+### Backend
+- **Kesiapan Sistem:** pemeriksaan jumlah pemegang peran tertinggi kini hanya tampil bagi pemegang peran itu sendiri; pengguna lain
+  dengan hak Kesiapan Sistem tidak lagi melihatnya. `php artisan lir-kit:doctor` tetap menampilkannya.
+
+### Frontend
+- Label submenu sidebar (level 2 dan 3) kini selalu satu baris dan dipotong dengan elipsis bila terlalu panjang (misalnya
+  "Queues & Schedule" dalam bahasa Inggris), sama seperti menu level 1. Teks lengkapnya tetap tampil sebagai tooltip.
+- Perlu `vendor:publish --tag=lir-kit-js --force` (atau `php artisan lir-kit:update`), lalu pulihkan `adapters.ts`.
+
 ## [1.0.2] - 2026-12-11
 
 ### Backend
