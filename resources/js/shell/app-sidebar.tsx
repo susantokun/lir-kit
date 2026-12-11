@@ -104,12 +104,12 @@ function CountBadge({
 }
 
 /**
- * Label menu yang tidak pernah keluar dari tombolnya: level 1 dipotong satu baris, submenu boleh dua baris. Teks
- * lengkapnya selalu bisa dibaca lewat tooltip saat disorot.
+ * Label menu yang tidak pernah keluar dari tombolnya: semua level dipotong satu baris dengan elipsis. Teks lengkapnya
+ * selalu bisa dibaca lewat tooltip saat disorot.
  */
-function MenuLabel({ label, wrap = false }: { label: string; wrap?: boolean }) {
+function MenuLabel({ label }: { label: string }) {
   return (
-    <span title={label} className={wrap ? 'line-clamp-2 min-w-0 flex-1 break-words' : 'min-w-0 flex-1 truncate'}>
+    <span title={label} className="min-w-0 flex-1 truncate">
       {label}
     </span>
   );
@@ -221,7 +221,7 @@ function NavEntry({ item, path }: { item: KitNavItem; path: string }) {
                   render={linkFor(child)}
                 >
                   <child.icon />
-                  <MenuLabel label={child.label} wrap />
+                  <MenuLabel label={child.label} />
                   <CountBadge count={child.badge} className="ml-auto" />
                 </SidebarMenuSubButton>
               </SidebarMenuSubItem>
@@ -258,7 +258,7 @@ function NavFolder({
         }
       >
         <folder.icon />
-        <MenuLabel label={folder.label} wrap />
+        <MenuLabel label={folder.label} />
         <CountBadge count={folder.badge} className="ml-auto" />
         <ChevronRightIcon
           className={`transition-transform duration-200 group-data-open/folder:rotate-90 ${folder.badge ? '' : 'ml-auto'}`}        />
@@ -272,7 +272,7 @@ function NavFolder({
                 render={linkFor(leaf)}
               >
                 <leaf.icon />
-                <MenuLabel label={leaf.label} wrap />
+                <MenuLabel label={leaf.label} />
                 <CountBadge count={leaf.badge} className="ml-auto" />
               </SidebarMenuSubButton>
             </SidebarMenuSubItem>
