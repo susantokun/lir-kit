@@ -258,6 +258,21 @@ it('passes the superadmin check once someone holds the role', function () {
     expect(healthStatuses()['superadmin'])->toBe('ok');
 });
 
+it('shows the superadmin check only to superadmins', function () {
+    config(['lir-kit.register_gate' => true]);
+    $access = app(Access::class);
+    $manager = $this->manager();
+
+    $keys = fn () => array_column($this->getJson('/lir-kit/health')->assertOk()->json('data'), 'key');
+
+    $this->actingAs($manager);
+    expect($keys())->not->toContain('superadmin');
+
+    $access->syncRoles($manager->getKey(), [$access->superadminRole()->getKey()]);
+    $access->forget();
+    expect($keys())->toContain('superadmin');
+});
+
 it('leaves the superadmin check out when the application decides abilities itself', function () {
     config(['lir-kit.register_gate' => false]);
 
