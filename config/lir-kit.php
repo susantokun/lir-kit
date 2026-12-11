@@ -466,9 +466,10 @@ return [
     'redirect_after_login' => '/',
 
     /*
-    | Halaman Inertia untuk 403, 404, 429, dan 503 di halaman web (bukan JSON). Dipakai hanya bila berkasnya ada di
-    | `inertia.pages.paths` dan aplikasi tidak punya view `errors/{status}.blade.php` sendiri; selain itu halaman
-    | bawaan Laravel yang tampil. Isi null untuk mematikannya.
+    | Halaman Inertia untuk 403, 404, 419, 429, 503, dan 500 (500 hanya selama APP_DEBUG mati) di halaman web: di dalam
+    | layout aplikasi bagi yang sudah masuk, berdiri sendiri bagi tamu. Kit menambah rute fallback (middleware `web`,
+    | selain alamat API) agar 404 membawa sesi dan akun. Dipakai hanya bila berkasnya ada di `inertia.pages.paths` dan
+    | aplikasi tidak punya view `errors/{status}.blade.php` sendiri. Isi null untuk mematikannya.
     */
     'error_page' => 'errors/error',
 

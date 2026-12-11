@@ -3,6 +3,30 @@
 Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis dengan bagian
 **Backend**, **Frontend** (apakah perlu `vendor:publish --tag=lir-kit-js --force`), dan **Upgrade** (langkah khusus).
 
+## [1.0.2] - 2026-12-11
+
+### Backend
+- **Halaman error sama di semua proyek:** bagi yang sudah masuk, halaman error kini tampil di dalam layout aplikasi (sidebar dan
+  header tetap); tamu tetap mendapat halaman bermerek yang berdiri sendiri. Prop bersama aplikasi (akun, menu, situs) ikut terbawa
+  lewat middleware Inertia aplikasi.
+- Kit menambah **rute fallback** (middleware `web`, selain `api/`, `lir-api/`, dan `lir-kit/`) agar alamat yang tidak dikenal tetap
+  membaca sesi, sehingga 404 tahu siapa yang masuk. Fallback milik aplikasi menggantikannya. Rute ini hanya ada bila halaman error menyala.
+- Status yang ditangani bertambah: **419** (sesi berakhir, tombol Muat ulang) dan **500** untuk galat server, hanya selama `APP_DEBUG` mati.
+  Galat validasi, login, dan respons jadi tetap ditangani Laravel; bila halaman error ikut gagal, halaman bawaan Laravel yang tampil.
+
+### Frontend
+- `layouts/error-page.tsx` kini mengekspor `ErrorPage` (tamu), `ErrorPanel` (di dalam layout aplikasi), dan `errorCopy(status)`.
+- Halaman starter `pages/errors/error.tsx` memilih di antara keduanya menurut status masuk.
+- `ErrorPanel` menyatu dengan area konten: angka besar dengan cahaya warna tema, alamat yang dibuka (404), dan tombol
+  **Cari halaman** yang membuka pencarian header (Ctrl K).
+- Perlu `vendor:publish --tag=lir-kit-js --force` (atau `php artisan lir-kit:update`), lalu pulihkan `adapters.ts`.
+
+### Upgrade
+- Salin ulang `vendor/susantokun/lir-kit/stubs/starter/js/pages/errors/error.tsx` ke `resources/js/pages/errors/error.tsx`.
+- Proyek yang sudah punya halaman error sendiri lewat `Inertia::handleExceptionsUsing()` di `bootstrap/app.php` tetap memakai miliknya.
+  Untuk memakai halaman kit: hapus blok itu dan halaman error milik proyek, lalu salin halaman starter di atas. `Route::fallback`
+  milik proyek boleh dihapus (kit menyediakannya) atau dibiarkan.
+
 ## [1.0.1] - 2026-12-11
 
 ### Backend

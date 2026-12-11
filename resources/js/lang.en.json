@@ -1276,7 +1276,10 @@
     "Sedang dalam perawatan": "Under maintenance",
     "Layanan sedang diperbarui dan akan segera kembali. Silakan coba beberapa saat lagi.": "The service is being updated and will be back soon. Please try again in a moment.",
     "Terjadi kesalahan": "Something went wrong",
-    "Permintaan tidak dapat diproses.": "The request could not be processed.",
     "Kembali": "Back",
-    "Coba lagi": "Try again"
+    "Coba lagi": "Try again",
+    "Sesi berakhir": "Session expired",
+    "Halaman terlalu lama dibiarkan terbuka. Muat ulang, lalu coba lagi.": "The page was left open too long. Reload, then try again.",
+    "Ada masalah di server. Coba lagi, dan hubungi admin bila terus berulang.": "Something went wrong on the server. Try again, and contact an admin if it keeps happening.",
+    "Cari halaman": "Search pages"
 }

@@ -20,6 +20,9 @@ class WorkbenchServiceProvider extends ServiceProvider
 
         // Vite menulis berkas hot dan build-nya di sini; helper Vite membacanya dari tempat yang sama.
         $this->app->usePublicPath(dirname(__DIR__, 3).'/workbench/public');
+
+        // Halaman playground dan starter, sama dengan yang dimuat app.tsx; kit memeriksanya saat mendaftarkan halaman error.
+        config(['inertia.pages.paths' => [dirname(__DIR__, 2).'/resources/js/pages', dirname(__DIR__, 3).'/stubs/starter/js/pages']]);
     }
 
     public function boot(): void
@@ -50,8 +53,6 @@ class WorkbenchServiceProvider extends ServiceProvider
                 'playground-sinkron-crm' => 'Menyinkronkan kontak ke CRM lewat antrean. Playground tidak punya CRM, jadi job ini selalu gagal dan bisa dipakai mencoba daftar job gagal.',
             ],
             'lir-kit.permissions' => ['Laporan' => ['laporan.lihat' => 'Melihat laporan', 'laporan.ekspor' => 'Mengekspor laporan']],
-            // Halaman playground dan starter, sama dengan yang dimuat app.tsx (dipakai kit untuk memeriksa halaman error).
-            'inertia.pages.paths' => [dirname(__DIR__, 2).'/resources/js/pages', dirname(__DIR__, 3).'/stubs/starter/js/pages'],
         ]);
 
         // Isi folder lang aplikasi baru: Bahasa Indonesia untuk pesan Laravel dan Fortify.

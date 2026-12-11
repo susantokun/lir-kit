@@ -78,6 +78,7 @@ use Lir\Kit\Support\ErrorPages;
 use Lir\Kit\Support\VerificationLinks;
 use Illuminate\Routing\Exceptions\InvalidSignatureException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+use Throwable;
 
 class LirKitServiceProvider extends ServiceProvider
 {
@@ -112,6 +113,10 @@ class LirKitServiceProvider extends ServiceProvider
             $this->loadRoutesFrom(__DIR__.'/../routes/public-api.php');
         }
 
+        if (! $this->app->routesAreCached()) {
+            ErrorPages::registerFallback();
+        }
+
         $this->app['router']->aliasMiddleware('lir.password-allowed', EnsurePasswordLoginAllowed::class);
         $this->app['router']->aliasMiddleware('lir.license-writable', EnsureLicenseWritable::class);
         $this->app['router']->aliasMiddleware('lir.locale', ApplyLocale::class);
@@ -127,7 +132,7 @@ class LirKitServiceProvider extends ServiceProvider
             if ($handler instanceof Handler) {
                 $handler->renderable(fn (InvalidSignatureException $e, Request $request) => VerificationLinks::render($e, $request));
                 $handler->renderable(fn (HttpExceptionInterface $e, Request $request) => ErrorMessages::render($e, $request));
-                $handler->renderable(fn (HttpExceptionInterface $e, Request $request) => ErrorPages::render($e, $request));
+                $handler->renderable(fn (Throwable $e, Request $request) => ErrorPages::render($e, $request));
             }
         });
 

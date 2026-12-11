@@ -214,4 +214,8 @@ Route::middleware(['web', HandleInertiaRequests::class])->group(function () {
             return back();
         });
     });
+
+    // Playground memasang middleware Inertia per grup (bukan di grup web), jadi punya fallback sendiri agar 404 membawa
+    // akun dan menu. Fallback aplikasi menggantikan fallback kit, seperti di proyek pemakai.
+    Route::fallback(fn () => abort(404))->where('fallbackPlaceholder', '^(?!(?:api|lir-api|lir-kit)(?:/|$)).*');
 });
