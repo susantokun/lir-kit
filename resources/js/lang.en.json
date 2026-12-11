@@ -1266,5 +1266,17 @@
     "Jingga sigap dengan menu gelap, untuk ekspedisi, gudang, dan distribusi.": "Brisk orange with a dark menu for couriers, warehouses, and distribution.",
     "Fuksia berani dengan huruf berkarakter, untuk agensi, media, dan studio desain.": "Bold fuchsia with characterful type for agencies, media, and design studios.",
     "90 hari terakhir": "Last 90 days",
-    "Selesai mengatur tata letak": "Done arranging layout"
+    "Selesai mengatur tata letak": "Done arranging layout",
+    "Akses ditolak": "Access denied",
+    "Anda tidak punya izin untuk membuka halaman ini. Hubungi admin bila Anda merasa seharusnya bisa.": "You don't have permission to open this page. Contact an admin if you think you should.",
+    "Halaman tidak ditemukan": "Page not found",
+    "Alamat yang Anda buka tidak ada atau sudah dipindahkan. Periksa lagi alamatnya, atau kembali ke beranda.": "The address you opened doesn't exist or has moved. Check the address, or go back to the home page.",
+    "Terlalu banyak permintaan": "Too many requests",
+    "Anda mengirim terlalu banyak permintaan dalam waktu singkat. Tunggu sebentar, lalu coba lagi.": "You sent too many requests in a short time. Wait a moment, then try again.",
+    "Sedang dalam perawatan": "Under maintenance",
+    "Layanan sedang diperbarui dan akan segera kembali. Silakan coba beberapa saat lagi.": "The service is being updated and will be back soon. Please try again in a moment.",
+    "Terjadi kesalahan": "Something went wrong",
+    "Permintaan tidak dapat diproses.": "The request could not be processed.",
+    "Kembali": "Back",
+    "Coba lagi": "Try again"
 }

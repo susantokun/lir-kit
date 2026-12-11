@@ -3,6 +3,26 @@
 Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis dengan bagian
 **Backend**, **Frontend** (apakah perlu `vendor:publish --tag=lir-kit-js --force`), dan **Upgrade** (langkah khusus).
 
+## [1.0.1] - 2026-12-11
+
+### Backend
+- **Aman untuk Octane dan worker antrean:** daftar hak per pengguna (`Access`) dan status lisensi (`LicenseState`) kini dibuat ulang tiap
+  permintaan atau job (`scoped`, sebelumnya `singleton`). Di Octane, hak yang dicabut tidak lagi tetap berlaku di worker lain sampai worker
+  di-restart, dan status lisensi dihitung untuk domain permintaan yang sedang berjalan. Di PHP-FPM perilakunya tidak berubah.
+- **Halaman error bermerek** untuk halaman web yang ditolak dengan 403, 404, 429, atau 503, menggantikan halaman polos bawaan Laravel. Dipakai hanya
+  bila berkas halaman `errors/error` ada dan aplikasi tidak punya view `errors/{status}.blade.php` sendiri; permintaan JSON tidak berubah.
+  Config baru `error_page` (bawaan `'errors/error'`, `null` untuk mematikan).
+
+### Frontend
+- Komponen baru `layouts/error-page.tsx` (`ErrorPage`) dan halaman starter `pages/errors/error.tsx`.
+- Sidebar sedikit lebih lebar (16rem menjadi 17rem), agar menu bertingkat seperti Antrean & Jadwal muat satu baris.
+- Perlu `vendor:publish --tag=lir-kit-js --force`, lalu pulihkan `adapters.ts`.
+
+### Upgrade
+- Terbitkan ulang komponen kit (`vendor:publish --tag=lir-kit-js --force`, lalu pulihkan `adapters.ts`).
+- Untuk halaman error bermerek, salin `vendor/susantokun/lir-kit/stubs/starter/js/pages/errors/error.tsx` ke `resources/js/pages/errors/error.tsx`.
+  Tanpa berkas itu halaman bawaan Laravel tetap dipakai.
+
 ## [1.0.0] - 2026-12-10: rilis pertama
 
 Paket Laravel + Inertia + React untuk masuk, pengguna, pengaturan, dan kerangka aplikasi yang siap pakai. Syarat: PHP 8.3+, Laravel 12/13,

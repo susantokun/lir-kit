@@ -466,6 +466,13 @@ return [
     'redirect_after_login' => '/',
 
     /*
+    | Halaman Inertia untuk 403, 404, 429, dan 503 di halaman web (bukan JSON). Dipakai hanya bila berkasnya ada di
+    | `inertia.pages.paths` dan aplikasi tidak punya view `errors/{status}.blade.php` sendiri; selain itu halaman
+    | bawaan Laravel yang tampil. Isi null untuk mematikannya.
+    */
+    'error_page' => 'errors/error',
+
+    /*
     | Nama tabel. Bawaannya berawalan agar tidak bentrok dengan tabel aplikasi yang sudah ada; aplikasi dari
     | `--fresh` memakai nama tanpa awalan. Ganti hanya sebelum tabelnya dipakai.
     */

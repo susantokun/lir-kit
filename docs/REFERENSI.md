@@ -187,6 +187,11 @@ $this->app->bind(\Lir\Kit\Contracts\LoginHooks::class, AppLoginHooks::class);
 Pengaturan lain di `config/lir-kit.php`: `menu_ability`, `mail_ability`, dan `audit_ability` (izin terpisah untuk editor menu, Email, dan Log audit; aplikasi `--fresh` sudah memisahkannya, dan menaruh hak akses aplikasi di `config/permissions.php`), `user_model`, `guard`, `login_route`, `two_factor_route`, `redirect_after_login`,
 `tenant_resolver` (mis. `fn () => app(CurrentCompany::class)->id()`), `tenant_key` (tipe kolom `tenant_id` di tabel kit: bawaan `'int'` setipe `lir_tenants.id`; isi `'string'` sebelum migrate bila `tenant_resolver` mengembalikan UUID), dan `menu_locked`.
 
+**Halaman error.** Halaman web yang ditolak dengan 403, 404, 429, atau 503 memakai halaman bermerek `errors/error` dari starter
+(nama, logo, dan latar dari Pengaturan > Situs dan Desain, dengan tombol Kembali dan Ke beranda atau Coba lagi). Kit hanya memakainya bila berkas
+halamannya ada di `inertia.pages.paths` dan aplikasi tidak punya view `resources/views/errors/{status}.blade.php` sendiri; permintaan JSON tetap
+mendapat JSON. Ganti nama halamannya lewat `error_page`, atau isi `null` untuk kembali ke halaman bawaan Laravel.
+
 ## 4. Pakai login OTP
 
 **Server.** Di tempat Anda merender halaman login, gabungkan props kit; dan tutup form kata sandi saat mode "OTP saja":

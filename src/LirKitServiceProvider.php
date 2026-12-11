@@ -74,6 +74,7 @@ use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Foundation\Exceptions\Handler;
 use Illuminate\Http\Request;
 use Lir\Kit\Support\ErrorMessages;
+use Lir\Kit\Support\ErrorPages;
 use Lir\Kit\Support\VerificationLinks;
 use Illuminate\Routing\Exceptions\InvalidSignatureException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
@@ -126,6 +127,7 @@ class LirKitServiceProvider extends ServiceProvider
             if ($handler instanceof Handler) {
                 $handler->renderable(fn (InvalidSignatureException $e, Request $request) => VerificationLinks::render($e, $request));
                 $handler->renderable(fn (HttpExceptionInterface $e, Request $request) => ErrorMessages::render($e, $request));
+                $handler->renderable(fn (HttpExceptionInterface $e, Request $request) => ErrorPages::render($e, $request));
             }
         });
 
