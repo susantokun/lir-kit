@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Lir\Kit\LirKit;
 use Lir\Kit\Models\Role;
+use Lir\Kit\Models\RolePermission;
 use Lir\Kit\Notifications\UserInvitationNotification;
 use Lir\Kit\Services\Access;
 use Lir\Kit\Tests\TestUser;
@@ -226,4 +227,18 @@ it('describes every role on the users screen so one can be picked knowingly', fu
     ])
         // Peran superadmin tidak terlihat oleh yang bukan superadmin.
         ->and($roles->has(Role::SUPERADMIN))->toBeFalse();
+});
+
+it('reads permissions again for each request or job, so a long-running worker never keeps a revoked one', function () {
+    config(['lir-kit.users_ability' => 'lir-kit.users']);
+    $user = TestUser::query()->create(['name' => 'Kasir', 'email' => 'kasir@contoh.co.id']);
+    $role = makeRole('Kasir', ['lir-kit.users']);
+    app(Access::class)->syncRoles($user->id, [$role->id]);
+    expect(app(Access::class)->allows($user, 'lir-kit.users'))->toBeTrue();
+
+    // Hak dicabut oleh proses lain (worker Octane atau antrean lain), bukan lewat instance ini.
+    RolePermission::query()->where('role_id', $role->id)->delete();
+    app()->forgetScopedInstances();
+
+    expect(app(Access::class)->allows($user, 'lir-kit.users'))->toBeFalse();
 });

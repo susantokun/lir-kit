@@ -87,9 +87,9 @@ class LirKitServiceProvider extends ServiceProvider
         // Aplikasi menggantinya dengan binding sendiri untuk menyesuaikan kit dengan aturannya.
         $this->app->bindIf(LoginHooks::class, DefaultLoginHooks::class);
         $this->app->bindIf(UserDirectory::class, EloquentUserDirectory::class);
-        $this->app->singleton(Access::class);
+        $this->app->scoped(Access::class);
         $this->app->singleton(EmailChanges::class);
-        $this->app->singleton(LicenseState::class);
+        $this->app->scoped(LicenseState::class);
         $this->app->singleton(JobRecorder::class);
         $this->app->scoped(UsernameLogin::class);
         $this->app->scoped(UserPhone::class);

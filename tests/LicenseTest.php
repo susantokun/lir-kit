@@ -6,6 +6,8 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Http;
 use Lir\Kit\LirKit;
 use Lir\Kit\Models\AuditLog;
+use Lir\Kit\Support\Licensing\LicenseState;
+use Lir\Kit\Support\Licensing\LicenseStatus;
 use Lir\Kit\Tests\TestUser;
 
 /**
@@ -194,3 +196,16 @@ it('schedules the daily check only once a portal and a public key are set', func
     expect($event()->filtersPass(app()))->toBeFalse();
 });
 
+
+it('reads the license again for each request or job, so a long-running worker never keeps a stale one', function () {
+    $setup = licenseSetup();
+    $this->actingAs($setup['user'])->post('/lir-kit/license/upload', ['file' => UploadedFile::fake()->createWithContent('a.lic', signedLicense($setup['secret']))], ['Accept' => 'application/json'])
+        ->assertJsonPath('status', 'active');
+    expect(app(LicenseState::class)->status())->toBe(LicenseStatus::Active);
+
+    // Berkas lisensi dihapus oleh proses lain, bukan lewat instance ini.
+    File::deleteDirectory(config('lir-kit.license.path'));
+    app()->forgetScopedInstances();
+
+    expect(app(LicenseState::class)->status())->toBe(LicenseStatus::Missing);
+});
