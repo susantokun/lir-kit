@@ -670,6 +670,22 @@ lonceng tetap memakai polling — realtime yang salah setel tidak membuat notifi
 **Mematikan.** `LIR_NOTIFY_REALTIME=false` (atau hapus kuncinya): rute tidak berubah, kanal tidak didaftarkan, lonceng kembali
 ke polling 60 detik. Untuk mematikan loncengnya sekalian: `features.notifications => false`.
 
+**Bila gagal: `Pusher\Pusher::__construct(): Argument #1 ($auth_key) must be of type string, null given`.** Ini bukan galat
+Reverb, melainkan kunci yang belum terbaca. Sejak `install:broadcasting`, `routes/channels.php` **dijalankan setiap boot** dan
+memanggil `Broadcast::channel()`, sehingga driver broadcaster dibuat sebelum perintah apa pun berjalan — termasuk
+`php artisan lir-kit:doctor`. Karena itu aplikasi bisa mati total hanya gara-gara `.env` belum terbaca. Urutan perbaikannya:
+
+1. Lihat apa yang dibaca aplikasi: `php artisan tinker --execute="dump(config('broadcasting.connections.reverb'));"`.
+   `key`, `secret`, dan `app_id` harus terisi.
+2. Bila kosong, periksa `.env` yang benar-benar dipakai (dengan `--env=production`, berkasnya `.env.production`).
+   `reverb:install` **melewati** variabel yang sudah ada di berkas — termasuk baris kosong seperti `REVERB_APP_KEY=`.
+3. `php artisan config:clear`. Config yang ter-cache menyimpan nilai `env()` lama (null) sampai dibersihkan; ini penyebab
+   paling sering ketika `php artisan optimize` pernah dijalankan sebelum `install:broadcasting`.
+4. Setelah terisi: `php artisan optimize` (cache ulang) lalu `php artisan lir-kit:doctor`.
+
+Kit sendiri (sejak 1.1.1) tidak membuat driver broadcaster bila kunci itu kosong, jadi lonceng hanya kembali ke polling dan
+Kesiapan Sistem menyebut variabel yang kurang. Yang tetap menuntut kunci adalah `routes/channels.php` milik aplikasi.
+
 ## 5. Pakai layar pengaturan
 
 **CC email** (Pengaturan > Email, paling banyak 10 alamat) menerima salinan email aplikasi selama "Pakai server email ini" menyala.

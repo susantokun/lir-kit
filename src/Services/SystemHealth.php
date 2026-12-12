@@ -241,6 +241,15 @@ class SystemHealth
             return ['warn', __('Menyala, tetapi BROADCAST_CONNECTION=:driver tidak mengirim apa pun. Isi BROADCAST_CONNECTION=reverb.', ['driver' => $realtime->driver()])];
         }
 
+        // Kunci broadcaster yang belum terbaca menggagalkan pembuatan driver (Pusher menolak kunci null), dan biasanya
+        // berarti .env belum diisi atau config masih ter-cache dari sebelum `install:broadcasting`.
+        if (! $realtime->configured()) {
+            return ['warn', __('Kunci broadcaster :driver belum terbaca (:variables kosong). Isi di .env lalu jalankan php artisan config:clear.', [
+                'driver' => $realtime->driver(),
+                'variables' => $realtime->missingVariables(),
+            ])];
+        }
+
         if (! $realtime->hasAuthRoute()) {
             return ['warn', __('Rute /broadcasting/auth belum ada: jalankan php artisan install:broadcasting --reverb.')];
         }

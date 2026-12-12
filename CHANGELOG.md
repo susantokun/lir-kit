@@ -3,6 +3,19 @@
 Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis dengan bagian
 **Backend**, **Frontend** (apakah perlu `vendor:publish --tag=lir-kit-js --force`), dan **Upgrade** (langkah khusus).
 
+## [1.1.1] - 2026-12-12
+
+### Backend
+- **Realtime lebih tahan salah setel:** bila kunci broadcaster (`REVERB_APP_ID`, `REVERB_APP_KEY`, `REVERB_APP_SECRET`) belum
+  terbaca, kit tidak lagi membuat driver broadcaster (yang melempar `Pusher\Pusher::__construct(): Argument #1 ($auth_key)
+  must be of type string, null given`). Kanal tidak didaftarkan, pemberitahuan tidak disiarkan, lonceng kembali ke polling.
+- **Kesiapan Sistem** menyebut variabel mana yang kosong dan menyuruh `php artisan config:clear`, bukan sekadar "driver diam".
+
+### Upgrade
+- `composer require susantokun/lir-kit:^1.1.1` lalu `php artisan lir-kit:update`. Tidak ada perubahan config.
+- Bila `php artisan lir-kit:doctor` masih gagal karena galat Pusher di atas, itu dari `routes/channels.php` milik aplikasi:
+  isi `REVERB_*` di `.env` yang dipakai, lalu `php artisan config:clear` (REFERENSI bagian 4i, "Bila gagal").
+
 ## [1.1.0] - 2026-12-12
 
 ### Backend

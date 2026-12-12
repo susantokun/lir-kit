@@ -26,6 +26,12 @@ class Realtime
     /** Driver broadcast yang tidak sampai ke browser: pengaturan menyala, tetapi tidak ada yang mendengar. */
     public const SILENT_DRIVERS = ['null', 'log', 'array'];
 
+    /** Driver yang memakai protokol Pusher dan butuh kunci (Reverb termasuk). */
+    public const PUSHER_DRIVERS = ['reverb', 'pusher'];
+
+    /** Nama variabel .env tiap kunci, untuk pesan yang bisa langsung dikerjakan. */
+    public const KEY_VARIABLES = ['app_id' => 'REVERB_APP_ID', 'key' => 'REVERB_APP_KEY', 'secret' => 'REVERB_APP_SECRET'];
+
     /**
      * Apakah aplikasi meminta lonceng seketika. Dibaca dengan nilai bawaan karena config proyek yang sudah terpasang
      * (dan tidak diperbarui `lir-kit:update`) belum memuat kunci ini.
@@ -40,7 +46,46 @@ class Realtime
      */
     public function active(): bool
     {
-        return $this->enabled() && ! $this->silent();
+        return $this->enabled() && ! $this->silent() && $this->configured();
+    }
+
+    /**
+     * Kunci broadcaster sudah lengkap. Tanpa kunci, driver tidak bisa dibuat sama sekali (Pusher menolak kunci null),
+     * jadi kit diam saja dan lonceng tetap memakai polling — bukan menggagalkan aplikasi.
+     */
+    public function configured(): bool
+    {
+        return $this->missingKeys() === [];
+    }
+
+    /**
+     * Kunci broadcaster yang belum terisi (kosong semua bila sudah lengkap), untuk Kesiapan Sistem.
+     *
+     * @return list<string>
+     */
+    public function missingKeys(): array
+    {
+        $settings = (array) config('broadcasting.connections.'.$this->driver(), []);
+        $type = (string) ($settings['driver'] ?? $this->driver());
+
+        // Hanya protokol Pusher yang menuntut kunci ini; broadcaster lain punya syaratnya sendiri.
+        if (! in_array($type, self::PUSHER_DRIVERS, true)) {
+            return [];
+        }
+
+        // Kunci dari peta (app_id, key, secret), bukan nilainya: nilainya nama variabel .env.
+        return array_values(array_filter(
+            array_keys(self::KEY_VARIABLES),
+            fn (string $field) => blank($settings[$field] ?? null),
+        ));
+    }
+
+    /**
+     * Nama variabel .env yang harus diisi, mis. "REVERB_APP_KEY, REVERB_APP_SECRET".
+     */
+    public function missingVariables(): string
+    {
+        return implode(', ', array_values(array_intersect_key(self::KEY_VARIABLES, array_flip($this->missingKeys()))));
     }
 
     /**
@@ -74,7 +119,9 @@ class Realtime
      */
     public function register(): void
     {
-        if (! $this->enabled()) {
+        // Driver tidak dibuat sama sekali selama kuncinya belum lengkap: aplikasi harus tetap hidup walau
+        // `install:broadcasting` baru setengah jalan.
+        if (! $this->active()) {
             return;
         }
 
