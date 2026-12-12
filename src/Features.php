@@ -23,6 +23,8 @@ final class Features
 
     public const SITE = 'site';
 
+    public const PWA = 'pwa';
+
     public const LICENSE = 'license';
 
     public const LOCALE = 'locale';
@@ -55,6 +57,7 @@ final class Features
         self::ACCESS => 'Pengguna, peran, dan hak akses',
         self::AUDIT => 'Log audit tahan-ubah',
         self::SITE => 'Pengaturan situs (nama, logo, favicon)',
+        self::PWA => 'Install seperti aplikasi (manifest dan ikon PWA)',
         self::LICENSE => 'License aplikasi',
         self::LOCALE => 'Pilihan bahasa per pengguna',
         self::DESIGN => 'Desain aplikasi (warna, huruf, tata letak)',

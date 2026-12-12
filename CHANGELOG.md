@@ -3,6 +3,25 @@
 Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis dengan bagian
 **Backend**, **Frontend** (apakah perlu `vendor:publish --tag=lir-kit-js --force`), dan **Upgrade** (langkah khusus).
 
+## [1.2.0] - 2026-12-12
+
+### Backend
+- **Install seperti aplikasi (PWA, bagian `pwa`):** `GET /site.webmanifest` (`lir-kit.manifest`) menyajikan manifest dari
+  nama di Pengaturan > Situs (lalu `APP_NAME`), warna di Pengaturan > Desain, dan ikon di `public/pwa`.
+  `@include('lir-kit::pwa')` menulis `<link rel="manifest">`, `theme-color` (bila aplikasi punya warna), dan judul iOS di
+  `<head>`. Chrome dan Edge menampilkan tombol **Install** di address bar tanpa service worker (sejak Chrome 108 di ponsel
+  dan 112 di desktop), asalkan aplikasi dibuka lewat HTTPS atau localhost.
+- **Ikon bawaan** `public/pwa/icon-192.png` dan `icon-512.png` disalin `lir-kit:install` (tag `lir-kit-pwa`); berkas yang
+  sudah ada tidak ditimpa tanpa `--force`, dan `lir-kit:update` tidak menyentuhnya. Ganti dengan logo aplikasi.
+  Proyek dari `lir-kit:install --fresh` langsung memuat `@include('lir-kit::pwa')` di `app.blade.php`.
+- Grup config `pwa`: `name`, `short_name`, `start_url`, `scope`, `display`, `theme_color`, `background_color`, `icons`.
+
+### Upgrade
+- `composer require susantokun/lir-kit:^1.2.0` lalu `php artisan lir-kit:update`. Tidak ada perubahan config yang wajib:
+  bagian `pwa` menyala sendiri pada config lama.
+- Proyek yang sudah berjalan: `php artisan vendor:publish --tag=lir-kit-pwa`, lalu tambahkan `@include('lir-kit::pwa')`
+  di `<head>` `resources/views/app.blade.php` (docs/REFERENSI.md bagian 6h). Tanpa dua langkah itu tidak ada yang berubah.
+
 ## [1.1.2] - 2026-12-12
 
 ### Docs

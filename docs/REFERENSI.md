@@ -13,6 +13,7 @@ Rujukan lengkap tiap bagian kit: pemasangan manual, konfigurasi, dan cara memaka
 | Pesan Laravel dan Fortify berbahasa Indonesia | `lang/id`, `lang/id.json` | `--tag=lir-kit-lang` (sudah ikut di `--fresh`) |
 | Komponen dan layout React (shell, layout auth, kartu pengaturan) | `resources/js` | disalin ke `resources/js/lir-kit` dengan `--tag=lir-kit-js` (boleh ditimpa saat update) |
 | **Starter** (halaman auth, layout aplikasi, menu, merek) | `stubs/starter` | diterbitkan **sekali** dengan `--tag=lir-kit-starter`; setelah itu milik proyek Anda |
+| Ikon install (PWA) | `stubs/pwa` | disalin ke `public/pwa` oleh `lir-kit:install`, atau `--tag=lir-kit-pwa`; setelah itu milik proyek Anda (ganti dengan logo aplikasi) |
 
 ## Syarat
 
@@ -82,6 +83,7 @@ php artisan lir-kit:install --only=otp,audit --starter         # tanpa tanya (un
 | `access` | pengguna, peran, hak akses | perintah `lir-kit:grant` |
 | `audit` | log audit tahan-ubah | perintah `lir-kit:audit-verify`; mati = aksi hanya masuk `Log::info` |
 | `site` | nama, logo, favicon | |
+| `pwa` | install seperti aplikasi (manifest `/site.webmanifest` dan ikon di `public/pwa`) | butuh `@include('lir-kit::pwa')` di `<head>` dan HTTPS (bagian 6h) |
 | `license` | license aplikasi | perintah `lir-kit:license-check`; tetap tidak membatasi apa pun sebelum `license.enforce` |
 | `locale` | pilihan bahasa per pengguna | tidak mengubah apa pun sebelum ada yang memilih bahasa (bagian 6e) |
 | `sso` | masuk dengan SSO (OpenID Connect) | tombolnya tersembunyi sampai diatur (bagian 4a) |
@@ -1076,6 +1078,41 @@ Hak aksesnya `queue_ability` (bila kosong, sama dengan Kesiapan Sistem: `health_
     ],
 ],
 ```
+
+## 6h. Install seperti aplikasi (PWA)
+
+Chrome dan Edge menampilkan tombol **Install** di address bar (dan menu ⋮ > **Install …**) saat aplikasi memenuhi syarat installability: dibuka lewat **HTTPS atau localhost**, punya `<link rel="manifest">`, dan manifestnya memuat `name`/`short_name`, ikon 192px dan 512px, `start_url`, serta `display`. **Service worker tidak diperlukan** untuk tombol itu sejak Chrome 108 (ponsel) dan 112 (desktop); service worker baru dibutuhkan bila aplikasi harus jalan offline, atau bila Anda memakai `beforeinstallprompt` untuk tombol install sendiri.
+
+Dengan bagian `pwa` menyala (bawaan), kit menyediakan:
+
+| Yang disiapkan | Lokasi |
+|---|---|
+| Manifest; namanya dari Pengaturan > Situs (lalu `APP_NAME`), warnanya dari Pengaturan > Desain | `GET /site.webmanifest` (`lir-kit.manifest`), dibangun `ManifestController` |
+| Tag `<head>`: manifest, `theme-color` (bila ada warna), dan judul iOS | `@include('lir-kit::pwa')` di `resources/views/app.blade.php` |
+| Ikon 192px dan 512px bawaan kit | `public/pwa/icon-192.png`, `public/pwa/icon-512.png` |
+| Nama, short name, `start_url`, `scope`, `display`, warna, dan ikon | grup `pwa` di `config/lir-kit.php` |
+
+Pada proyek yang sudah berjalan, salin ikonnya sekali:
+
+```bash
+php artisan vendor:publish --tag=lir-kit-pwa
+```
+
+lalu tambahkan satu baris di `<head>` `resources/views/app.blade.php` (proyek dari `lir-kit:install --fresh` sudah memuatnya):
+
+```blade
+@include('lir-kit::seo')
+@include('lir-kit::pwa')
+```
+
+- **Ganti ikonnya** dengan logo aplikasi: `public/pwa/icon-192.png` (192×192) dan `icon-512.png` (512×512), keduanya PNG. Manifest bawaan memakai ikon 512 juga sebagai `maskable`; ikon maskable sebaiknya berlatar penuh dan tanpa sudut transparan. `lir-kit:install` tidak menimpa ikon yang sudah ada tanpa `--force`, dan `lir-kit:update` tidak menyentuhnya.
+- **Nama** diambil dari Pengaturan > Situs bila sudah diisi, jadi mengganti nama aplikasi tidak perlu menyunting manifest. `short_name` bawaannya 12 huruf pertama nama itu; isi `pwa.short_name` untuk nama pendek sendiri.
+- **Warna:** `pwa.theme_color` null berarti warna Pengaturan > Desain (`design.color`). Tanpa warna sama sekali, `theme-color` tidak ditulis (aplikasi memakai warna CSS-nya sendiri) dan manifest memakai `#171717`.
+- **Aplikasi di subfolder:** sesuaikan `pwa.start_url` dan `pwa.scope` (mis. `/app` dan `/app`).
+- **Satu manifest per alamat (origin):** nama dan ikon tidak bisa berbeda per perusahaan. Bila tiap perusahaan punya domainnya sendiri, atur `pwa.name` dan ikonnya per domain.
+- **Mematikan:** `features.pwa => false` menghapus rute manifest, dan `@include('lir-kit::pwa')` tidak menulis apa pun. Aplikasi yang sudah terpasang tetap ada di perangkat.
+- **Batas bagian ini:** tidak ada cache offline dan tidak ada tombol install di dalam aplikasi. Untuk keduanya tambahkan service worker sendiri (mis. `vite-plugin-pwa`); `beforeinstallprompt` mensyaratkan service worker dengan `fetch` handler.
+- **Memeriksa:** DevTools > **Application > Manifest** (nama, ikon, dan `start_url` terbaca), lalu **Application > Manifest > Installability**. Di `http://namaprojek.test` (Laragon tanpa SSL) tombol Install biasanya tidak muncul; buka lewat `https://` atau `http://localhost`.
 
 ## 7. Sesuaikan tampilan ke aplikasi Anda: `adapters.ts`
 

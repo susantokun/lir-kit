@@ -12,6 +12,7 @@ const FEATURE_ROUTES = [
     Features::ACCESS => ['lir-kit.users.index', 'lir-kit.roles.index'],
     Features::AUDIT => ['lir-kit.audit-log.index', 'lir-kit.audit-log.verify'],
     Features::SITE => ['lir-kit.site.show', 'lir-kit.site.asset'],
+    Features::PWA => ['lir-kit.manifest'],
     Features::LICENSE => ['lir-kit.license.show', 'lir-kit.license.activate'],
     Features::LOCALE => ['lir-kit.locale.update'],
     Features::DESIGN => ['lir-kit.design.show', 'lir-kit.design.update'],
@@ -47,7 +48,7 @@ it('resolves a chosen list to the full map and reports what it added', function 
     $result = Features::resolve(['otp', 'audit']);
 
     expect($result['features'])->toBe([
-        'otp' => true, 'mail' => true, 'menu' => false, 'access' => false, 'audit' => true, 'site' => false, 'license' => false, 'locale' => false, 'design' => false, 'sso' => false, 'sessions' => false, 'health' => false, 'notifications' => false, 'integrations' => false, 'commands' => false, 'docs' => false,
+        'otp' => true, 'mail' => true, 'menu' => false, 'access' => false, 'audit' => true, 'site' => false, 'pwa' => false, 'license' => false, 'locale' => false, 'design' => false, 'sso' => false, 'sessions' => false, 'health' => false, 'notifications' => false, 'integrations' => false, 'commands' => false, 'docs' => false,
     ])->and($result['added'])->toBe(['mail']);
 
     expect(Features::resolve(['mail', 'nama-ngawur'])['features']['mail'])->toBeTrue()

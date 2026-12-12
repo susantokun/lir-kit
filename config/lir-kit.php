@@ -11,6 +11,7 @@ return [
     |   access        : pengguna, peran, dan hak akses
     |   audit         : log audit
     |   site          : pengaturan situs (nama, logo, favicon)
+    |   pwa           : install seperti aplikasi (manifest /site.webmanifest dan ikon di public/pwa)
     |   license       : license aplikasi (tidak membatasi apa pun sebelum `license.enforce` dinyalakan)
     |   locale        : pilihan bahasa per pengguna
     |   design        : desain aplikasi (warna, huruf, tata letak)
@@ -29,6 +30,7 @@ return [
         'access' => true,
         'audit' => true,
         'site' => true,
+        'pwa' => true,
         'license' => true,
         'locale' => true,
         'design' => true,
@@ -101,6 +103,35 @@ return [
         'card_style' => null,
         'auth_layout' => null,
         'auth_background' => null,
+    ],
+
+    /*
+    | Install seperti aplikasi (bagian `pwa`). Chrome dan Edge menampilkan tombol Install di address bar saat
+    | /site.webmanifest terbaca, ikon 192px dan 512px bisa diambil, dan aplikasi dibuka lewat HTTPS (atau localhost);
+    | service worker tidak diperlukan untuk itu. Pasang tag-nya di <head> dengan @include('lir-kit::pwa').
+    |   name             : null = nama dari Pengaturan > Situs, lalu APP_NAME
+    |   short_name       : null = nama yang dipendekkan; itulah yang tampil di bawah ikon layar utama
+    |   start_url, scope : alamat dan cakupan aplikasi terpasang; ubah bila aplikasi ada di subfolder
+    |   display          : standalone (tanpa address bar), minimal-ui, fullscreen, atau browser
+    |   theme_color      : null = warna dari Pengaturan > Desain (design.color); tanpa warna, tidak ada meta theme-color
+    |   background_color : warna layar pembuka sebelum aplikasi tergambar
+    |   icons            : ikon aplikasi, PNG 192x192 dan 512x512. Berkas bawaannya di public/pwa; ganti dengan logo
+    |                      aplikasi Anda (nama berkas boleh tetap). `purpose` maskable untuk ikon yang tahan dipotong
+    |                      bentuk bulat atau persegi di layar utama.
+    */
+    'pwa' => [
+        'name' => null,
+        'short_name' => null,
+        'start_url' => '/',
+        'scope' => '/',
+        'display' => 'standalone',
+        'theme_color' => null,
+        'background_color' => '#ffffff',
+        'icons' => [
+            ['src' => '/pwa/icon-192.png', 'sizes' => '192x192', 'type' => 'image/png'],
+            ['src' => '/pwa/icon-512.png', 'sizes' => '512x512', 'type' => 'image/png'],
+            ['src' => '/pwa/icon-512.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'maskable'],
+        ],
     ],
 
     /*

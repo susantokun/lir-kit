@@ -14,6 +14,7 @@ use Lir\Kit\Features;
 use Lir\Kit\Support\FreshSetup;
 use Lir\Kit\Support\McpServers;
 use Lir\Kit\Support\MissingDatabase;
+use Lir\Kit\Support\PwaIcons;
 use Lir\Kit\Support\StarterSetup;
 use Lir\Kit\Support\ThemeColor;
 use Symfony\Component\Console\Output\BufferedOutput;
@@ -32,7 +33,7 @@ use function Laravel\Prompts\text;
 class InstallCommand extends Command
 {
     protected $signature = 'lir-kit:install
-        {--only= : Bagian yang dipasang, dipisah koma (otp,mail,menu,access,audit,site,license,locale,design,sso,sessions,health,notifications,integrations,commands,docs)}
+        {--only= : Bagian yang dipasang, dipisah koma (otp,mail,menu,access,audit,site,pwa,license,locale,design,sso,sessions,health,notifications,integrations,commands,docs)}
         {--all : Pasang semua bagian}
         {--color= : Warna utama (blue,green,teal,violet,rose,red,orange, "#rrggbb", atau default)}
         {--username : Terbitkan migrasi kolom username untuk masuk dengan username}
@@ -124,9 +125,10 @@ class InstallCommand extends Command
         $color = $this->chosenColor();
         $realtime = $this->chosenRealtime($features);
         $starter = $this->wantsStarter();
+        $pwa = $features[Features::PWA] ?? false;
         // Di production migrate meminta konfirmasi, jadi tidak bisa berjalan di dalam baris langkah.
         $migrateInStep = ! $this->option('no-migrate') && ! $this->laravel->isProduction();
-        $this->steps = 2 + (int) $migrateInStep + (int) ! $this->option('no-js') + (int) $starter;
+        $this->steps = 2 + (int) $migrateInStep + (int) ! $this->option('no-js') + (int) $starter + (int) $pwa;
         $this->newLine();
 
         $done = $this->step('Menyimpan pilihan di config/lir-kit.php', function () use ($files, $features, $color, $realtime): bool {
@@ -170,6 +172,7 @@ class InstallCommand extends Command
 
                 return true;
             }))
+            && (! $pwa || $this->step('Menyiapkan ikon install (PWA)', fn (): bool => $this->publishPwaIcons($files)))
             && $this->step('Menyiapkan asisten AI (.mcp.json)', function (): bool {
                 $this->installMcpServers();
 
@@ -829,6 +832,33 @@ class InstallCommand extends Command
     }
 
     /**
+     * Menyalin ikon install bawaan kit ke public/pwa. Berkas yang sudah ada tidak ditimpa tanpa --force, karena
+     * sesudah disalin ikonnya milik proyek (biasanya sudah diganti dengan logo aplikasi).
+     */
+    private function publishPwaIcons(Filesystem $files): bool
+    {
+        $result = PwaIcons::publish($files, public_path(), force: (bool) $this->option('force'));
+
+        if ($result['skipped'] !== []) {
+            $this->notes[] = ['info', 'Ikon install: '.count($result['copied']).' berkas disalin, '.count($result['skipped'])
+                .' dilewati karena sudah ada di public/pwa (pakai --force untuk kembali ke ikon bawaan kit).'];
+        }
+
+        return true;
+    }
+
+    /**
+     * Sudahkah app.blade.php memasang tag manifest? Proyek yang belum memasangnya diberi satu langkah manual, karena
+     * berkas itu milik aplikasi dan tidak ditulis ulang oleh installer.
+     */
+    private function pwaHeadInstalled(): bool
+    {
+        $path = resource_path('views/app.blade.php');
+
+        return is_file($path) && str_contains((string) file_get_contents($path), 'lir-kit::pwa');
+    }
+
+    /**
      * Mengarahkan halaman akun ke rute yang dimiliki aplikasi ini.
      */
     private function adaptAccountEndpoints(Filesystem $files, string $path): void
@@ -904,6 +934,10 @@ class InstallCommand extends Command
 
         if ($features[Features::SITE]) {
             $steps[] = "Situs: bagikan 'site' => fn () => \\Lir\\Kit\\LirKit::site(), lalu pasang @include('lir-kit::seo') di <head> app.blade.php.";
+        }
+
+        if ($features[Features::PWA] && (! $this->pwaHeadInstalled() || ! PwaIcons::installed(public_path()))) {
+            $steps[] = "Install aplikasi: pasang @include('lir-kit::pwa') di <head> app.blade.php, dan salin ikon bawaannya (php artisan vendor:publish --tag=lir-kit-pwa) lalu ganti public/pwa/icon-192.png dan icon-512.png dengan logo aplikasi (docs/REFERENSI.md bagian 6h).";
         }
 
         if ($features[Features::NOTIFICATIONS] && config('lir-kit.notifications.realtime', false)) {

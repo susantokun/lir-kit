@@ -18,6 +18,7 @@
         </script>
 
         @include('lir-kit::seo')
+        @include('lir-kit::pwa')
 
         @viteReactRefresh
         @vite(['resources/css/app.css', 'resources/js/app.tsx'])

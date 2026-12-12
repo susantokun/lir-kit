@@ -18,7 +18,7 @@ afterAll(fn () => TestCase::$features = null);
 it('registers no routes of a part that is off', function () {
     foreach (['lir.otp.send', 'lir.otp.verify', 'lir-kit.login-method.show', 'lir-kit.mail-settings.show', 'lir-kit.menu.show',
         'lir-kit.users.index', 'lir-kit.roles.index', 'lir-kit.audit-log.index', 'lir-kit.site.show', 'lir-kit.site.asset',
-        'lir-kit.license.show'] as $name) {
+        'lir-kit.manifest', 'lir-kit.license.show'] as $name) {
         expect(Route::has($name))->toBeFalse("Rute {$name} tidak boleh ada.");
     }
 });
@@ -30,6 +30,7 @@ it('answers 404, not 403, for a part that is off', function () {
     $this->getJson('/lir-kit/audit-log')->assertNotFound();
     $this->getJson('/lir-kit/menu')->assertNotFound();
     $this->postJson('/login/otp/send', ['email' => 'a@b.co'])->assertNotFound();
+    $this->get('/site.webmanifest')->assertNotFound();
 });
 
 it('registers only the commands of the parts that are on', function () {

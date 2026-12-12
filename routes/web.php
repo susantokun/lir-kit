@@ -5,6 +5,7 @@ use Lir\Kit\Features;
 use Lir\Kit\Http\Controllers\EmailChangeLinkController;
 use Lir\Kit\Http\Controllers\InvitationController;
 use Lir\Kit\Http\Controllers\LocaleController;
+use Lir\Kit\Http\Controllers\ManifestController;
 use Lir\Kit\Http\Controllers\OtpLoginController;
 use Lir\Kit\Http\Controllers\PaymentNotificationController;
 use Lir\Kit\Http\Controllers\PreferenceController;
@@ -42,6 +43,13 @@ if (Features::enabled(Features::SSO)) {
 if (Features::enabled(Features::SITE)) {
     Route::middleware('web')->get(trim((string) config('lir-kit.routes.api_prefix'), '/').'/site/{kind}', [SiteSettingsController::class, 'asset'])
         ->whereIn('kind', ['logo', 'favicon'])->name('lir-kit.site.asset');
+}
+
+/*
+| Manifest install seperti aplikasi (PWA). Terbuka untuk siapa saja: browser mengambilnya sebelum orang masuk.
+*/
+if (Features::enabled(Features::PWA)) {
+    Route::get('site.webmanifest', ManifestController::class)->name('lir-kit.manifest');
 }
 
 /*

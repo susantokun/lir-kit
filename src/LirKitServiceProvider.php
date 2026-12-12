@@ -254,6 +254,10 @@ class LirKitServiceProvider extends ServiceProvider
             $this->publishes([__DIR__.'/../resources/views' => resource_path('views/vendor/lir-kit')], 'lir-kit-views');
             $this->publishes([__DIR__.'/../resources/js' => resource_path('js/lir-kit')], 'lir-kit-js');
 
+            // Ikon install (PWA): dua PNG yang disalin ke public/pwa dan menjadi milik proyek, supaya browser mau
+            // menawarkan Install. Ganti dengan logo aplikasi; berkasnya tidak ikut diperbarui oleh lir-kit:update.
+            $this->publishes([__DIR__.'/../stubs/pwa' => public_path('pwa')], 'lir-kit-pwa');
+
             // Publish yang menyalin semua berkas (dari installer, atau dengan --force) mencatat versinya, agar lir-kit:update
             // dan pemeriksaan kesiapan tahu versinya dari mana pun berkas itu datang.
             Event::listen(VendorTagPublished::class, function (VendorTagPublished $event): void {

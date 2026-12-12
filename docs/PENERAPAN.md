@@ -337,6 +337,10 @@ php artisan vendor:publish --tag=lir-kit-config
 php artisan vendor:publish --tag=lir-kit-js
 ```
 
+Ingin tombol **Install** di address bar browser? Salin ikon bawaannya (`php artisan vendor:publish --tag=lir-kit-pwa`) dan pasang
+`@include('lir-kit::pwa')` di `<head>` `app.blade.php`, lalu ganti ikon di `public/pwa` dengan logo aplikasi
+(docs/REFERENSI.md bagian 6h).
+
 ### 3. Izin
 
 Definisikan Gate `lir-kit.manage`. Bila sudah punya sistem peran sendiri, petakan ke Gate Anda; tidak wajib memakai `lir_roles`.
