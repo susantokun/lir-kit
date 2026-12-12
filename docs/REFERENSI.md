@@ -618,23 +618,79 @@ hitungan detik, nyalakan realtime lewat **Laravel Reverb** — server WebSocket 
 Kit hanya menumpang di broadcasting aplikasi. Yang tetap milik proyek: paket `laravel/reverb`, proses `reverb:start`, kredensial
 `REVERB_*`, dan `window.Echo` di frontend. Kit yang menyediakan event, izin kanal, dan cara lonceng mendengarnya.
 
-**1. Server.**
+### A. Proyek yang sudah memakai lir-kit
+
+```bash
+composer require susantokun/lir-kit:^1.1
+php artisan lir-kit:update          # menyalin ulang resources/js/lir-kit (adapters.ts dipertahankan) + migrasi
+git diff resources/js/lir-kit       # tinjau; adapters.ts milik proyek, pulihkan bila ikut berubah
+php artisan lir-kit:doctor          # baris "Notifikasi seketika" sudah muncul (masih "Mati" sebelum dinyalakan)
+```
+
+Langkah pertama **tidak boleh dilewati**: tanpa `lir-kit:update`, `notification-bell.tsx` di proyek masih versi lama yang tidak
+mengenal kanal, sehingga realtime tidak akan pernah aktif walau `REVERB_*` sudah benar.
+
+Tidak butuh realtime? Berhenti di sini. Perilaku lonceng tetap polling 60 detik, tanpa paket atau proses baru.
+
+### B. Server: pasang Reverb
 
 ```bash
 composer require laravel/reverb
-php artisan install:broadcasting --reverb   # menulis config/broadcasting.php, REVERB_* di .env, rute /broadcasting/auth
-php artisan reverb:start                    # jalankan terus di server (Supervisor/systemd)
+php artisan install:broadcasting --reverb
 ```
 
-Isi di `.env`: `BROADCAST_CONNECTION=reverb`, `REVERB_APP_ID`, `REVERB_APP_KEY`, `REVERB_APP_SECRET`, `REVERB_HOST`,
-`REVERB_PORT`, `REVERB_SCHEME`. Lalu nyalakan saklar kit: `LIR_NOTIFY_REALTIME=true` (atau `'realtime' => true` di
-`config/lir-kit.php`). **Mati secara bawaan**, jadi proyek yang tidak butuh realtime tidak perlu memasang apa pun.
+Yang ditulis perintah itu (semuanya milik proyek):
 
-Proses pengiriman event broadcaster tetap antrean: `BROADCAST_CONNECTION=reverb` dengan antrean non-`sync` butuh worker
-(`php artisan queue:work`) yang berjalan, sama seperti email dan webhook.
+- `config/broadcasting.php` (koneksi `reverb`), `config/reverb.php`
+- `routes/channels.php` dan `channels:` di `bootstrap/app.php` → rute `/broadcasting/auth`
+- `.env`: `BROADCAST_CONNECTION=reverb`, `REVERB_APP_ID`, `REVERB_APP_KEY`, `REVERB_APP_SECRET`, `REVERB_HOST`,
+  `REVERB_PORT`, `REVERB_SCHEME`, serta pasangannya `VITE_REVERB_*` untuk browser
+- paket npm `laravel-echo` dan `pusher-js` (di proyek React juga `@laravel/echo-react`), lalu build
 
-**2. Frontend.** Kit tidak memasang `laravel-echo`/`pusher-js`; buat `window.Echo` di proyek (stub di bawah), lalu
-`NotificationBell` mendengarkan kanal privatnya sendiri.
+`routes/channels.php` **tidak perlu diisi**: kanal `lir-kit.user.{id}` didaftarkan kit sendiri. Jangan daftarkan ulang.
+
+**Dari mana nilainya.** Tidak ada dashboard Reverb. `REVERB_APP_ID` (angka acak), `REVERB_APP_KEY` dan `REVERB_APP_SECRET`
+(string acak) dibuat sendiri — `reverb:install` membuatkannya. `REVERB_HOST/PORT/SCHEME` adalah alamat server Reverb:
+`localhost`/`8080`/`http` untuk lokal, domain/`443`/`https` di produksi. `REVERB_APP_KEY` (server) harus **sama** dengan
+`VITE_REVERB_APP_KEY` (browser); `REVERB_APP_SECRET` hanya untuk server dan jangan pernah dipakai di `VITE_*`.
+
+### C. Nyalakan saklar kit
+
+```php
+// config/lir-kit.php milik proyek, di dalam 'notifications' => [...]
+'realtime' => env('LIR_NOTIFY_REALTIME', true),
+```
+```dotenv
+# .env
+LIR_NOTIFY_REALTIME=true
+```
+
+Config proyek yang dipublikasikan versi lama **belum memuat kunci ini**, dan `lir-kit:update` tidak menyentuh config. Jadi
+menaruh `LIR_NOTIFY_REALTIME=true` saja di `.env` belum berefek sebelum baris di atas ada. (Alternatif:
+`php artisan lir-kit:install --realtime` — tetapi installer juga menulis ulang blok `features`.)
+
+### D. Frontend: sambungkan `window.Echo`
+
+`NotificationBell` membaca **`window.Echo`**, karena kit tidak memasang paket npm apa pun. Buat di `resources/js/app.tsx`
+(entry Vite proyek), **di level modul** — bukan di dalam komponen — karena lonceng membaca nilainya saat mount.
+
+**D1. Proyek React hasil `install:broadcasting`** (paling umum). Perintah itu menyisipkan `configureEcho()` yang **tidak**
+membuat `window.Echo`, jadi tambahkan satu baris:
+
+```tsx
+import { configureEcho, echo } from '@laravel/echo-react';
+
+configureEcho({
+    broadcaster: 'reverb',
+});
+
+// Lonceng lir-kit mendengarkan kanal privatnya lewat window.Echo.
+(window as unknown as { Echo: unknown }).Echo = echo();
+```
+
+Urutannya penting: `echo()` harus dipanggil **setelah** `configureEcho()`, dan sebelum `void createInertiaApp({...})`.
+
+**D2. Proyek tanpa `@laravel/echo-react`** — pakai Echo klasik:
 
 ```bash
 npm install --save-dev laravel-echo pusher-js
@@ -657,34 +713,146 @@ window.Echo = new Echo({
 });
 ```
 
-**3. Yang dikirim kit.** Setelah pemberitahuan tersimpan (dan setelah transaksi database selesai), kit menyiarkan event
+### E. Jalankan servernya
+
+```bash
+php artisan reverb:start     # development
+```
+
+Produksi — **systemd** (proses ini harus hidup terus, seperti worker antrean). Berkas unit `/etc/systemd/system/lir-reverb.service`:
+
+```ini
+[Unit]
+Description=Laravel Reverb (lir-kit notifications)
+After=network.target
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/app
+# Path PHP absolut: systemd tidak memakai PATH shell Anda.
+ExecStart=/usr/bin/php /var/www/app/artisan reverb:start --host=127.0.0.1 --port=8080
+Restart=always
+RestartSec=3
+KillSignal=SIGTERM
+TimeoutStopSec=10
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now lir-reverb
+sudo systemctl status lir-reverb
+journalctl -u lir-reverb -f        # log langsung
+```
+
+Ingin log di berkas seperti cara lama? Ganti dua baris terakhir dengan
+`StandardOutput=append:/var/www/app/storage/logs/reverb.log` dan `StandardError=append:/var/www/app/storage/logs/reverb.log`.
+
+Tiga hal yang sering terlewat: **path PHP absolut** (`/usr/bin/php` atau `/usr/bin/php8.3`), `WorkingDirectory` adalah akar
+proyek karena systemd tidak membaca `.env` (Laravel yang membacanya), dan bind ke `127.0.0.1` saja lalu biarkan Nginx
+mem-proxy — port `8080` tidak perlu terbuka ke internet. Jangan jalankan sebagai `root`.
+
+Nginx, supaya browser bisa WebSocket lewat domain yang sama (HTTPS):
+
+```nginx
+location ~ ^/(app|apps) {
+    proxy_pass http://127.0.0.1:8080;
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "upgrade";
+    proxy_set_header Host $host;
+    proxy_read_timeout 60s;
+}
+```
+
+Di produksi isi `REVERB_HOST=domain-anda`, `REVERB_PORT=443`, `REVERB_SCHEME=https` (dan `VITE_REVERB_*` yang sama), lalu
+`php artisan config:cache` saat deploy.
+
+**Worker antrean wajib berjalan.** Event broadcaster dikirim lewat antrean, bukan langsung dari request yang menyimpan
+notifikasi. Tanpa worker, lonceng tidak berbunyi walau WebSocket tersambung. Unit kedua, `/etc/systemd/system/lir-queue.service`:
+
+```ini
+[Unit]
+Description=Laravel queue worker (lir-kit)
+After=network.target
+
+[Service]
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/app
+# --max-time + Restart=always = worker didaur ulang tiap jam (mencegah bocor memori).
+ExecStart=/usr/bin/php /var/www/app/artisan queue:work --sleep=1 --tries=3 --max-time=3600
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Setelah mengubah `.env` atau men-deploy: `php artisan config:cache && sudo systemctl restart lir-reverb lir-queue`.
+`php artisan reverb:restart` hanya menulis penanda di cache (berguna untuk banyak server dengan cache bersama); untuk satu
+server, `systemctl restart` adalah cara paling pasti.
+
+### F. Yang dikirim kit
+
+Setelah pemberitahuan tersimpan (dan setelah transaksi database selesai), kit menyiarkan event
 `notice.sent` ke kanal privat `lir-kit.user.{id}`, hanya ke pemiliknya (izin didaftarkan `Broadcast::channel()`; rute
 `/broadcasting/auth` milik aplikasi). Isinya **hanya kanal**: lonceng lalu mengambil daftar dari `GET /lir-kit/notifications`,
 sehingga judul dan pesan tampil dalam bahasa pembaca dan status terbaca tidak basi. Pemberitahuan yang sudah pernah diterima
 (dedupe) tidak disiarkan dua kali.
 
-**Memeriksa.** Kesiapan Sistem (dan `php artisan lir-kit:doctor`) punya pemeriksaan **Notifikasi seketika**: memberi peringatan
-bila saklarnya menyala tetapi `BROADCAST_CONNECTION` masih `null`/`log`, atau rute `/broadcasting/auth` belum ada. Selama itu,
-lonceng tetap memakai polling — realtime yang salah setel tidak membuat notifikasi hilang.
+### G. Memeriksa
 
-**Mematikan.** `LIR_NOTIFY_REALTIME=false` (atau hapus kuncinya): rute tidak berubah, kanal tidak didaftarkan, lonceng kembali
-ke polling 60 detik. Untuk mematikan loncengnya sekalian: `features.notifications => false`.
+```bash
+php artisan lir-kit:doctor                    # baris "Notifikasi seketika" → OK
+php artisan route:list | grep broadcasting    # ada GET|POST broadcasting/auth
+```
 
-**Bila gagal: `Pusher\Pusher::__construct(): Argument #1 ($auth_key) must be of type string, null given`.** Ini bukan galat
-Reverb, melainkan kunci yang belum terbaca. Sejak `install:broadcasting`, `routes/channels.php` **dijalankan setiap boot** dan
-memanggil `Broadcast::channel()`, sehingga driver broadcaster dibuat sebelum perintah apa pun berjalan — termasuk
-`php artisan lir-kit:doctor`. Karena itu aplikasi bisa mati total hanya gara-gara `.env` belum terbaca. Urutan perbaikannya:
+Di browser: Console `window.Echo` **bukan** `undefined`; Network → filter **WS** menunjukkan koneksi
+`ws://localhost:8080/app/<key>` dengan status `101 Switching Protocols`.
 
-1. Lihat apa yang dibaca aplikasi: `php artisan tinker --execute="dump(config('broadcasting.connections.reverb'));"`.
-   `key`, `secret`, dan `app_id` harus terisi.
-2. Bila kosong, periksa `.env` yang benar-benar dipakai (dengan `--env=production`, berkasnya `.env.production`).
-   `reverb:install` **melewati** variabel yang sudah ada di berkas — termasuk baris kosong seperti `REVERB_APP_KEY=`.
-3. `php artisan config:clear`. Config yang ter-cache menyimpan nilai `env()` lama (null) sampai dibersihkan; ini penyebab
-   paling sering ketika `php artisan optimize` pernah dijalankan sebelum `install:broadcasting`.
-4. Setelah terisi: `php artisan optimize` (cache ulang) lalu `php artisan lir-kit:doctor`.
+Uji notifikasi tanpa reload (pilih satu):
 
-Kit sendiri (sejak 1.1.1) tidak membuat driver broadcaster bila kunci itu kosong, jadi lonceng hanya kembali ke polling dan
-Kesiapan Sistem menyebut variabel yang kurang. Yang tetap menuntut kunci adalah `routes/channels.php` milik aplikasi.
+```bash
+php artisan tinker
+>>> \Lir\Kit\LirKit::notify(\App\Models\User::first()->id, 'Tes realtime', 'Cek lonceng', '/dashboard');
+```
+
+```bash
+php artisan tinker --execute='\Lir\Kit\LirKit::notify(\App\Models\User::first()->id, "Tes realtime", "Cek lonceng", "/dashboard");'
+```
+
+Badge lonceng harus berubah dalam ±2 detik untuk user yang sedang login di browser. Perhatikan: `>>>` adalah prompt Tinker,
+bukan bagian perintah — jangan digabung dengan `php artisan tinker` dalam satu baris.
+
+### H. Bila gagal
+
+| Gejala | Sebab | Perbaikan |
+|---|---|---|
+| `Pusher\Pusher::__construct(): Argument #1 ($auth_key) must be of type string, null given` — di **semua** perintah artisan | Kunci `REVERB_*` belum terbaca. Sejak `install:broadcasting`, `routes/channels.php` dijalankan **setiap boot** dan memanggil `Broadcast::channel()`, jadi driver broadcaster dibuat sebelum perintah apa pun berjalan | 1) `php artisan tinker --execute="dump(config('broadcasting.connections.reverb'));"` — `key`/`secret`/`app_id` harus terisi. 2) Isi `.env` yang benar-benar dipakai (dengan `--env=production`, berkasnya `.env.production`). 3) `php artisan config:clear` — config ter-cache menyimpan nilai `env()` lama (null) sampai dibersihkan |
+| Baris `REVERB_APP_KEY=` ada tetapi kosong, dan `reverb:install` tidak mengisinya | `reverb:install` **melewati** variabel yang sudah ada di `.env`, termasuk baris kosong | Hapus baris `REVERB_*`/`VITE_REVERB_*` yang kosong lalu jalankan `php artisan reverb:install`; atau isi manual — nilainya dibuat sendiri, bebas, yang penting konsisten |
+| `php artisan reverb:install` seperti menggantung | `config/reverb.php` sudah ada, dan `vendor:publish` di dalamnya menunggu jawaban "overwrite?" yang **tidak ditampilkan** | `Ctrl+C` (aman). Ulangi dengan `php artisan reverb:install -n`, atau hapus `config/reverb.php` lebih dulu |
+| `> was unexpected at this time.` | `>>>` dianggap bagian perintah; `>` adalah redireksi di PowerShell/cmd | Ketik `php artisan tinker` dulu, baru perintahnya di prompt `>>>` (bagian G) |
+| `window.Echo` = `undefined` di Console | Baris D1/D2 belum ditambahkan, atau build lama | Tambahkan di `resources/js/app.tsx`, lalu `npm run build` |
+| Koneksi WS ditolak / `403` di `/broadcasting/auth` | Rute izin kanal tidak memakai sesi login yang sama, atau pengunjung tamu | Pastikan `/broadcasting/auth` berada di middleware `web` dan guard-nya sama dengan `LIR_GUARD` (bawaan `web`) |
+| WS tersambung (`101`) tetapi badge tidak berubah | Worker antrean mati, `LIR_NOTIFY_REALTIME` belum terbaca, atau `notification-bell.tsx` masih versi lama | Jalankan `php artisan queue:work`; cek `config('lir-kit.notifications.realtime')`; jalankan `php artisan lir-kit:update` |
+| `reverb:start` gagal karena port dipakai | Port `8080` dipakai proses lain | Ganti `REVERB_PORT` **dan** `VITE_REVERB_PORT` dengan nilai sama, lalu `php artisan config:clear` dan build ulang |
+
+Kesiapan Sistem (dan `php artisan lir-kit:doctor`) punya pemeriksaan **Notifikasi seketika** yang menyebut penyebabnya: saklar
+mati, `BROADCAST_CONNECTION` masih `null`/`log`, kunci broadcaster kosong, atau rute `/broadcasting/auth` belum ada. Selama itu,
+lonceng tetap memakai polling — realtime yang salah setel tidak membuat notifikasi hilang. Kit sendiri (sejak 1.1.1) tidak
+membuat driver broadcaster bila kunci kosong; yang tetap menuntut kunci adalah `routes/channels.php` milik aplikasi.
+
+### I. Mematikan
+
+`LIR_NOTIFY_REALTIME=false` (atau hapus kuncinya): kanal tidak didaftarkan, lonceng kembali ke polling 60 detik. Paket Reverb
+boleh tetap terpasang; cukup hentikan proses `reverb:start`. Untuk mematikan loncengnya sekalian: `features.notifications => false`.
 
 ## 5. Pakai layar pengaturan
 

@@ -40,8 +40,9 @@ Kit punya dua lapis:
 - [ ] Untuk server sungguhan: **worker antrean** (`php artisan queue:work`, dijaga Supervisor atau systemd) dan **cron** `* * * * * php artisan schedule:run`.
   Tanpanya email antrean, webhook, notifikasi, dan pembersihan otomatis tidak jalan, dan halaman Kesiapan Sistem melaporkannya
 - [ ] Opsional, **notifikasi seketika**: `laravel/reverb`, `BROADCAST_CONNECTION=reverb` dan `REVERB_*` di `.env`, proses
-  `php artisan reverb:start` (Supervisor), serta `window.Echo` di frontend. Tanpa itu lonceng bertanya sendiri tiap 60 detik
-  ([REFERENSI](REFERENSI.md) bagian 4i)
+  `php artisan reverb:start` (dijaga systemd; Supervisor juga bisa), serta `window.Echo` di frontend. Tanpa itu lonceng
+  bertanya sendiri tiap 60 detik. Langkah lengkap, termasuk masalah umum (kunci `REVERB_*` kosong, `reverb:install` yang
+  menggantung, `window.Echo` tidak ada), ada di [REFERENSI](REFERENSI.md) bagian 4i
 
 ---
 

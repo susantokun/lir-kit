@@ -3,6 +3,18 @@
 Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis dengan bagian
 **Backend**, **Frontend** (apakah perlu `vendor:publish --tag=lir-kit-js --force`), dan **Upgrade** (langkah khusus).
 
+## [1.1.2] - 2026-12-12
+
+### Docs
+- **Tutorial notifikasi seketika (Laravel Reverb)** di `docs/REFERENSI.md` bagian 4i kini lengkap: langkah untuk proyek yang
+  sudah memakai kit, apa saja yang ditulis `install:broadcasting`, saklar `notifications.realtime`, dua cara menyambungkan
+  `window.Echo` (termasuk `@laravel/echo-react` yang tidak membuat global), unit **systemd** untuk Reverb dan worker antrean,
+  Nginx, cara memeriksa, dan tabel masalah yang sering muncul (`Pusher ... $auth_key ... null given`, `reverb:install` yang
+  seperti menggantung, `>>>` Tinker yang dikira bagian perintah, port bentrok).
+
+### Upgrade
+- Tidak ada langkah khusus.
+
 ## [1.1.1] - 2026-12-12
 
 ### Backend
