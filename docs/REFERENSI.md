@@ -683,18 +683,26 @@ menaruh `LIR_NOTIFY_REALTIME=true` saja di `.env` belum berefek sebelum baris di
 `NotificationBell` membaca **`window.Echo`**, karena kit tidak memasang paket npm apa pun. Buat di `resources/js/app.tsx`
 (entry Vite proyek), **di level modul** — bukan di dalam komponen — karena lonceng membaca nilainya saat mount.
 
+Bungkus seluruh setup dengan **guard `VITE_REVERB_APP_KEY`** (pola yang sama dengan playground): bila variabel itu kosong,
+Echo tidak dibuat sama sekali dan lonceng memakai polling. Dengan begitu menyalakan dan mematikan realtime di browser
+**cukup lewat `.env`** — isi atau hapus `VITE_REVERB_APP_KEY`, lalu `npm run build` — tanpa menyentuh kode lagi. Tanpa
+guard, `new Echo()` tetap membuka koneksi WebSocket walau server sudah berhenti menyiarkan (bagian I).
+
 **D1. Proyek React hasil `install:broadcasting`** (paling umum). Perintah itu menyisipkan `configureEcho()` yang **tidak**
-membuat `window.Echo`, jadi tambahkan satu baris:
+membuat `window.Echo`. Ganti sisipannya dengan blok berikut — sama isinya, plus guard:
 
 ```tsx
 import { configureEcho, echo } from '@laravel/echo-react';
 
-configureEcho({
-    broadcaster: 'reverb',
-});
+// Guard VITE_REVERB_APP_KEY: kosong = realtime mati di browser, tanpa koneksi WebSocket (bagian I).
+if (import.meta.env.VITE_REVERB_APP_KEY) {
+    configureEcho({
+        broadcaster: 'reverb',
+    });
 
-// Lonceng lir-kit mendengarkan kanal privatnya lewat window.Echo.
-(window as unknown as { Echo: unknown }).Echo = echo();
+    // Lonceng lir-kit mendengarkan kanal privatnya lewat window.Echo.
+    (window as unknown as { Echo: unknown }).Echo = echo();
+}
 ```
 
 Urutannya penting: `echo()` harus dipanggil **setelah** `configureEcho()`, dan sebelum `void createInertiaApp({...})`.
@@ -711,15 +719,18 @@ import Echo from 'laravel-echo';
 import Pusher from 'pusher-js';
 window.Pusher = Pusher;
 
-window.Echo = new Echo({
-    broadcaster: 'reverb',
-    key: import.meta.env.VITE_REVERB_APP_KEY,
-    wsHost: import.meta.env.VITE_REVERB_HOST,
-    wsPort: import.meta.env.VITE_REVERB_PORT ?? 80,
-    wssPort: import.meta.env.VITE_REVERB_PORT ?? 443,
-    forceTLS: (import.meta.env.VITE_REVERB_SCHEME ?? 'https') === 'https',
-    enabledTransports: ['ws', 'wss'],
-});
+// Guard VITE_REVERB_APP_KEY: kosong = realtime mati di browser, tanpa koneksi WebSocket (bagian I).
+if (import.meta.env.VITE_REVERB_APP_KEY) {
+    window.Echo = new Echo({
+        broadcaster: 'reverb',
+        key: import.meta.env.VITE_REVERB_APP_KEY,
+        wsHost: import.meta.env.VITE_REVERB_HOST,
+        wsPort: import.meta.env.VITE_REVERB_PORT ?? 80,
+        wssPort: import.meta.env.VITE_REVERB_PORT ?? 443,
+        forceTLS: (import.meta.env.VITE_REVERB_SCHEME ?? 'https') === 'https',
+        enabledTransports: ['ws', 'wss'],
+    });
+}
 ```
 
 ### E. Jalankan servernya
@@ -853,7 +864,8 @@ php artisan route:list | grep broadcasting    # ada GET|POST broadcasting/auth
 ```
 
 Di browser: Console `window.Echo` **bukan** `undefined`; Network → filter **WS** menunjukkan koneksi
-`ws://localhost:8080/app/<key>` dengan status `101 Switching Protocols`.
+`ws://localhost:8080/app/<key>` dengan status `101 Switching Protocols`. (`window.Echo` = `undefined` juga sah **bila**
+memang dimatikan lewat `VITE_REVERB_APP_KEY` kosong — itu saklarnya, bukan gejala — lihat bagian I.)
 
 Uji notifikasi tanpa reload (pilih satu):
 
@@ -877,7 +889,7 @@ bukan bagian perintah — jangan digabung dengan `php artisan tinker` dalam satu
 | Baris `REVERB_APP_KEY=` ada tetapi kosong, dan `reverb:install` tidak mengisinya | `reverb:install` **melewati** variabel yang sudah ada di `.env`, termasuk baris kosong | Hapus baris `REVERB_*`/`VITE_REVERB_*` yang kosong lalu jalankan `php artisan reverb:install`; atau isi manual — nilainya dibuat sendiri, bebas, yang penting konsisten |
 | `php artisan reverb:install` seperti menggantung | `config/reverb.php` sudah ada, dan `vendor:publish` di dalamnya menunggu jawaban "overwrite?" yang **tidak ditampilkan** | `Ctrl+C` (aman). Ulangi dengan `php artisan reverb:install -n`, atau hapus `config/reverb.php` lebih dulu |
 | `> was unexpected at this time.` | `>>>` dianggap bagian perintah; `>` adalah redireksi di PowerShell/cmd | Ketik `php artisan tinker` dulu, baru perintahnya di prompt `>>>` (bagian G) |
-| `window.Echo` = `undefined` di Console | Baris D1/D2 belum ditambahkan, atau build lama | Tambahkan di `resources/js/app.tsx`, lalu `npm run build` |
+| `window.Echo` = `undefined` di Console | Baris D1/D2 belum ditambahkan, build lama, atau `VITE_REVERB_APP_KEY` kosong (saklar bagian I) | Tambahkan di `resources/js/app.tsx` lalu `npm run build`; isi kuncinya bila realtime dimaukan |
 | Koneksi WS ditolak / `403` di `/broadcasting/auth` | Rute izin kanal tidak memakai sesi login yang sama, atau pengunjung tamu | Pastikan `/broadcasting/auth` berada di middleware `web` dan guard-nya sama dengan `LIR_GUARD` (bawaan `web`) |
 | WS tersambung (`101`) tetapi badge tidak berubah | Worker antrean mati, `LIR_NOTIFY_REALTIME` belum terbaca, atau `notification-bell.tsx` masih versi lama | Jalankan `php artisan queue:work`; cek `config('lir-kit.notifications.realtime')`; jalankan `php artisan lir-kit:update` |
 | `reverb:start` gagal karena port dipakai | Port `8080` dipakai proses lain | Ganti `REVERB_PORT` **dan** `VITE_REVERB_PORT` dengan nilai sama, lalu `php artisan config:clear` dan build ulang |
@@ -889,8 +901,30 @@ membuat driver broadcaster bila kunci kosong; yang tetap menuntut kunci adalah `
 
 ### I. Mematikan
 
-`LIR_NOTIFY_REALTIME=false` (atau hapus kuncinya): kanal tidak didaftarkan, lonceng kembali ke polling 60 detik. Paket Reverb
-boleh tetap terpasang; cukup hentikan proses `reverb:start`. Untuk mematikan loncengnya sekalian: `features.notifications => false`.
+Nyala-mati realtime cukup lewat `.env` — dua saklar, satu untuk tiap sisi:
+
+```dotenv
+LIR_NOTIFY_REALTIME=false
+VITE_REVERB_APP_KEY=
+```
+
+`LIR_NOTIFY_REALTIME=false` (atau hapus barisnya): server berhenti mendaftarkan kanal dan mengirim event, Kesiapan Sistem
+kembali "Mati", lonceng memakai polling. `VITE_REVERB_APP_KEY` dikosongkan (atau barisnya dihapus — di contoh produksi
+bagian E berarti menghapus `VITE_REVERB_APP_KEY="${REVERB_APP_KEY}"`): guard di D1/D2 membuat Echo tidak dibuat, jadi
+browser tidak membuka koneksi WebSocket sama sekali. `BROADCAST_CONNECTION` tidak perlu diubah — dengan saklar server
+mati, kit memang tidak mengirim apa pun; driver `reverb` maupun `log` sama-sama diam.
+
+Tiga langkah penerapannya, dan dua jebakannya:
+
+```bash
+npm run build                    # nilai VITE_* ditempel saat build, bukan saat halaman dibuka
+php artisan config:clear         # config ter-cache mengabaikan seluruh perubahan .env; cache ulang bila deploy memakai cache
+php artisan octane:reload        # aplikasi di Octane/FrankenPHP menahan config lama di memori; bila driver tidak mendukung, restart layanannya
+```
+
+Setelah itu proses `reverb:start` boleh dihentikan — `sudo systemctl disable --now lir-reverb` (nama unit milik Anda) —
+karena tidak ada yang menyambung lagi; atau dibiarkan menyala tanpa pemakai. Paket Reverb boleh tetap terpasang. Untuk
+mematikan loncengnya sekalian: `features.notifications => false`.
 
 ## 5. Pakai layar pengaturan
 
