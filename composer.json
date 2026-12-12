@@ -29,6 +29,7 @@
         "laravel/fortify": "Halaman auth starter memakai URL bawaan Fortify (login, lupa kata sandi, 2FA)."
     },
     "require-dev": {
+        "laravel/reverb": "^1.15",
         "orchestra/testbench": "^10.0|^11.0",
         "orchestra/workbench": "^11.3",
         "pestphp/pest": "^3.0|^4.0",
@@ -79,7 +80,11 @@
         ],
         "dev": [
             "Composer\\Config::disableProcessTimeout",
-            "pnpm exec concurrently -c \"#93c5fd,#fdba74,#86efac\" --names=server,vite,worker --kill-others \"composer serve\" \"pnpm dev\" \"composer background\""
+            "pnpm exec concurrently -c \"#93c5fd,#fdba74,#86efac,#c4b5fd\" --names=server,vite,worker,reverb --kill-others \"composer serve\" \"pnpm dev\" \"composer background\" \"composer reverb\""
+        ],
+        "reverb": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php vendor/bin/testbench reverb:start"
         ],
         "background": [
             "Composer\\Config::disableProcessTimeout",

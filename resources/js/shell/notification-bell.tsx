@@ -43,6 +43,18 @@ const LOOKS: Record<string, { icon: LucideIcon; tone: Tone }> = {
 
 const FALLBACK = { icon: BellIcon, tone: 'neutral' as Tone };
 
+/**
+ * Bentuk minimal Laravel Echo yang dipakai lonceng. Kit tidak memasang `laravel-echo`/`pusher-js`; proyek yang
+ * menyalakan realtime membuat `window.Echo` sendiri (docs/REFERENSI.md, "Notifikasi").
+ */
+type EchoLike = {
+  private: (channel: string) => { listen: (event: string, handler: () => void) => void };
+  leave: (channel: string) => void;
+};
+
+/** Nama event dari `Lir\Kit\Services\Realtime::EVENT`. Titik di depan = nama lengkap, bukan nama kelas PHP. */
+const NOTICE_EVENT = '.notice.sent';
+
 /** Seberapa sering lonceng bertanya lagi, dan berapa lama setelah tanda terakhir orangnya ada. */
 const EVERY = 60_000;
 const IDLE_AFTER = 5 * 60_000;
@@ -54,14 +66,17 @@ const IDLE_AFTER = 5 * 60_000;
 export function NotificationBell() {
   const [notices, setNotices] = useState<Notice[]>([]);
   const [unread, setUnread] = useState(0);
+  // Kanal privat dari server; null selama realtime mati, dan lonceng memakai polling.
+  const [channel, setChannel] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const seen = useRef(Date.now());
 
   const load = useCallback(async () => {
     try {
-      const result = await api<{ unread: number; data: Notice[] }>('/notifications');
+      const result = await api<{ unread: number; data: Notice[]; channel?: string | null }>('/notifications');
       setNotices(result.data);
       setUnread(result.unread);
+      setChannel(result.channel ?? null);
     } catch {
       /* Pemberitahuan hanya pelengkap: tidak perlu dilaporkan bila gagal diambil. */
     }
@@ -90,6 +105,23 @@ export function NotificationBell() {
       stop();
     };
   }, [load]);
+
+  /*
+   * Realtime (Laravel Reverb): server hanya mengabarkan bahwa ada yang baru, daftarnya tetap diambil dari
+   * /notifications supaya teksnya dalam bahasa pembaca dan status terbaca tidak basi. Tanpa `window.Echo` — atau saat
+   * proyek mematikan realtime — polling di atas yang bekerja.
+   */
+  useEffect(() => {
+    const echo = (window as unknown as { Echo?: EchoLike }).Echo;
+
+    if (!echo || channel === null) {
+      return;
+    }
+
+    echo.private(channel).listen(NOTICE_EVENT, () => void load());
+
+    return () => echo.leave(channel);
+  }, [channel, load]);
 
   const markAll = async () => {
     await api('/notifications/read', { method: 'POST', body: {} }).catch(() => undefined);

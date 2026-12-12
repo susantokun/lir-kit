@@ -104,6 +104,33 @@ it('refuses a file that is not a config array', function () {
     expect(InstallCommand::applyToConfig('<?php echo 1;', ['otp' => true]))->toBeNull();
 });
 
+it('writes the realtime switch wherever the config keeps its notifications', function () {
+    $current = "<?php\n\nreturn [\n    'notifications' => [\n        'realtime' => env('LIR_NOTIFY_REALTIME', false),\n        'keep_days' => 90,\n    ],\n];\n";
+
+    $on = InstallCommand::applyRealtimeToConfig($current, true);
+    expect($on)->toContain("'realtime' => env('LIR_NOTIFY_REALTIME', true),")
+        ->and(substr_count((string) $on, "'realtime'"))->toBe(1)
+        ->and($on)->toContain("'keep_days' => 90,");
+
+    // Config lama: grupnya ada tanpa saklar ini, dan nilainya ditulis tangan (bukan env()).
+    $older = InstallCommand::applyRealtimeToConfig("<?php\n\nreturn [\n    'notifications' => [\n        'keep_days' => 90,\n    ],\n];\n", false);
+    expect($older)->toContain("'realtime' => env('LIR_NOTIFY_REALTIME', false),");
+
+    $handwritten = InstallCommand::applyRealtimeToConfig("<?php\n\nreturn [\n    'notifications' => [\n        'realtime' => true,\n    ],\n];\n", false);
+    expect($handwritten)->toContain("'realtime' => env('LIR_NOTIFY_REALTIME', false),")
+        ->and(substr_count((string) $handwritten, "'realtime'"))->toBe(1);
+
+    // Config yang belum punya grupnya sama sekali.
+    $without = InstallCommand::applyRealtimeToConfig("<?php\n\nreturn [\n    'ability' => 'lir-kit.manage',\n];\n", true);
+    $path = tempnam(sys_get_temp_dir(), 'lir');
+    file_put_contents($path, $without);
+    $config = include $path;
+    unlink($path);
+
+    expect($config['notifications'])->toHaveKey('realtime')
+        ->and($config['ability'])->toBe('lir-kit.manage');
+});
+
 it('knows every starter page, and every one it lists exists', function () {
     $root = __DIR__.'/../stubs/starter/js';
     $listed = array_merge(...array_values(InstallCommand::STARTER));

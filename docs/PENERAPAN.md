@@ -20,6 +20,7 @@ cara memakai aplikasinya (untuk admin dan klien) di `PANDUAN_PENGGUNA.md`.
 | **Gate / ability** | Aturan "boleh atau tidak" milik Laravel, mis. `lir-kit.manage`. Hak akses di kit = nama ability |
 | **Superadmin** | Peran yang memegang semua hak; satu-satunya yang boleh melihat daftar perintah artisan | <!-- superadmin -->
 | **Worker** | Proses `php artisan queue:work` yang mengerjakan antrean (email, webhook, notifikasi) |
+| **Reverb** | Server WebSocket milik Laravel untuk notifikasi lonceng seketika; opsional, tanpa langganan |
 | **Penjadwal** | Cron `php artisan schedule:run` tiap menit yang menjalankan tugas berkala |
 | **Tenant / perusahaan** | Bila satu aplikasi dipakai banyak perusahaan (SaaS), datanya dipisah per perusahaan |
 
@@ -38,6 +39,9 @@ Kit punya dua lapis:
 - [ ] Tag versi terbaru sudah terbit di Packagist dan `CHANGELOG.md` mencakup fitur yang ingin dipakai
 - [ ] Untuk server sungguhan: **worker antrean** (`php artisan queue:work`, dijaga Supervisor atau systemd) dan **cron** `* * * * * php artisan schedule:run`.
   Tanpanya email antrean, webhook, notifikasi, dan pembersihan otomatis tidak jalan, dan halaman Kesiapan Sistem melaporkannya
+- [ ] Opsional, **notifikasi seketika**: `laravel/reverb`, `BROADCAST_CONNECTION=reverb` dan `REVERB_*` di `.env`, proses
+  `php artisan reverb:start` (Supervisor), serta `window.Echo` di frontend. Tanpa itu lonceng bertanya sendiri tiap 60 detik
+  ([REFERENSI](REFERENSI.md) bagian 4i)
 
 ---
 

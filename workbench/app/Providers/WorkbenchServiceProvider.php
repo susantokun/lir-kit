@@ -3,6 +3,7 @@
 namespace Workbench\App\Providers;
 
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\ServiceProvider;
 use Workbench\App\Console\PlaygroundActivity;
 
@@ -23,6 +24,10 @@ class WorkbenchServiceProvider extends ServiceProvider
 
         // Halaman playground dan starter, sama dengan yang dimuat app.tsx; kit memeriksanya saat mendaftarkan halaman error.
         config(['inertia.pages.paths' => [dirname(__DIR__, 2).'/resources/js/pages', dirname(__DIR__, 3).'/stubs/starter/js/pages']]);
+
+        // Lonceng seketika di playground lewat Laravel Reverb (`composer dev` menjalankan reverb:start). Proyek memilih
+        // sendiri di config 'lir-kit.notifications.realtime'; pengaturan ini hanya milik playground.
+        config(['broadcasting.default' => 'reverb', 'lir-kit.notifications.realtime' => true]);
     }
 
     public function boot(): void
@@ -58,6 +63,9 @@ class WorkbenchServiceProvider extends ServiceProvider
         // Isi folder lang aplikasi baru: Bahasa Indonesia untuk pesan Laravel dan Fortify.
         $this->app['translation.loader']->addPath(dirname(__DIR__, 3).'/stubs/fresh/lang');
         $this->loadJsonTranslationsFrom(dirname(__DIR__, 3).'/stubs/fresh/lang');
+
+        // Izin kanal Echo. Proyek memakai `php artisan install:broadcasting`, yang mendaftarkan rute yang sama.
+        Broadcast::routes(['middleware' => ['web']]);
 
         $this->loadRoutesFrom(__DIR__.'/../../routes/web.php');
     }

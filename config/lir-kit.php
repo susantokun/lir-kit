@@ -43,10 +43,15 @@ return [
 
     /*
     | Notifikasi lonceng.
+    |   realtime    : lonceng menyala seketika lewat Laravel Reverb (WebSocket). Butuh `laravel/reverb`,
+    |                 `php artisan install:broadcasting --reverb`, BROADCAST_CONNECTION=reverb dan REVERB_* di .env,
+    |                 proses `php artisan reverb:start`, serta `window.Echo` di frontend (docs/REFERENSI.md, "Notifikasi").
+    |                 Mati = lonceng bertanya sendiri tiap 60 detik; tidak ada proses atau paket tambahan.
     |   remind_days : pengingat langganan dikirim saat sisa harinya mencapai angka ini
     |   keep_days   : notifikasi yang lebih lama dihapus (0 = disimpan terus)
     */
     'notifications' => [
+        'realtime' => env('LIR_NOTIFY_REALTIME', false),
         'remind_days' => [14, 7, 1],
         'keep_days' => 90,
     ],

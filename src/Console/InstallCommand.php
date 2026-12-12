@@ -38,6 +38,7 @@ class InstallCommand extends Command
         {--username : Terbitkan migrasi kolom username untuk masuk dengan username}
         {--phone : Terbitkan migrasi kolom nomor telepon}
         {--starter : Terbitkan halaman starter untuk bagian yang dipilih}
+        {--realtime : Lonceng notifikasi menyala seketika lewat Laravel Reverb (butuh install:broadcasting --reverb)}
         {--no-migrate : Jangan jalankan migrasi}
         {--no-js : Jangan salin komponen React}
         {--force : Timpa berkas yang sudah ada (komponen dan halaman starter)}
@@ -121,19 +122,24 @@ class InstallCommand extends Command
         }
 
         $color = $this->chosenColor();
+        $realtime = $this->chosenRealtime($features);
         $starter = $this->wantsStarter();
         // Di production migrate meminta konfirmasi, jadi tidak bisa berjalan di dalam baris langkah.
         $migrateInStep = ! $this->option('no-migrate') && ! $this->laravel->isProduction();
         $this->steps = 2 + (int) $migrateInStep + (int) ! $this->option('no-js') + (int) $starter;
         $this->newLine();
 
-        $done = $this->step('Menyimpan pilihan di config/lir-kit.php', function () use ($files, $features, $color): bool {
+        $done = $this->step('Menyimpan pilihan di config/lir-kit.php', function () use ($files, $features, $color, $realtime): bool {
             if (! $this->writeConfig($files, $features)) {
                 return false;
             }
 
             if ($color !== null) {
                 $this->writeColor($files, $color);
+            }
+
+            if ($realtime !== null) {
+                $this->writeRealtime($files, $realtime);
             }
 
             foreach (['username', 'phone'] as $column) {
@@ -643,6 +649,67 @@ class InstallCommand extends Command
         return null;
     }
 
+    /**
+     * Realtime dari --realtime, atau dari pertanyaan (hanya bila bagian notifikasi dipilih dan tidak ada --only/--all);
+     * null membiarkan pengaturan apa adanya.
+     */
+    private function chosenRealtime(array $features): ?bool
+    {
+        if ($this->option('realtime')) {
+            return true;
+        }
+
+        if (! $features[Features::NOTIFICATIONS] || ! $this->input->isInteractive() || $this->option('all') || $this->option('only') !== null) {
+            return null;
+        }
+
+        return (bool) confirm(
+            'Lonceng notifikasi menyala seketika lewat Laravel Reverb?',
+            default: (bool) config('lir-kit.notifications.realtime', false),
+            hint: 'Butuh php artisan install:broadcasting --reverb, proses reverb:start, dan window.Echo.',
+        );
+    }
+
+    private function writeRealtime(Filesystem $files, bool $on): void
+    {
+        $path = config_path('lir-kit.php');
+        $updated = self::applyRealtimeToConfig($files->get($path), $on);
+
+        if ($updated === null) {
+            $this->notes[] = ['warn', 'Notifikasi seketika belum disimpan. Tambahkan ke .env: LIR_NOTIFY_REALTIME='.($on ? 'true' : 'false')];
+
+            return;
+        }
+
+        $files->put($path, $updated);
+        config(['lir-kit.notifications.realtime' => $on]);
+        $this->notes[] = ['info', 'Notifikasi seketika '.($on ? 'menyala' : 'mati').' di config/lir-kit.php (LIR_NOTIFY_REALTIME di .env tetap didahulukan).'];
+    }
+
+    /**
+     * Teks berkas config dengan saklar realtime terpasang (barisnya, atau seluruh grup `notifications` bila config lama
+     * belum punya); null bila teksnya bukan array config yang bisa diisi. LIR_NOTIFY_REALTIME tetap menang.
+     */
+    public static function applyRealtimeToConfig(string $contents, bool $on): ?string
+    {
+        $line = "'realtime' => env('LIR_NOTIFY_REALTIME', ".($on ? 'true' : 'false').'),';
+        $existing = "/^[ \\t]*'realtime'\\s*=>.*$/m";
+
+        if (preg_match($existing, $contents) === 1) {
+            return preg_replace_callback($existing, fn () => '        '.$line, $contents, 1);
+        }
+
+        if (preg_match("/'notifications'\\s*=>\\s*\\[\\R/", $contents) === 1) {
+            return preg_replace_callback("/'notifications'\\s*=>\\s*\\[\\R/", fn (array $m) => $m[0].'        '.$line."\n", $contents, 1);
+        }
+
+        if (preg_match('/return \\[\\R/', $contents) === 1) {
+            return preg_replace_callback('/return \\[\\R/', fn (array $m) => $m[0]."    'notifications' => [\n        {$line}\n    ],\n\n", $contents, 1);
+        }
+
+        return null;
+    }
+
     private function wantsStarter(): bool
     {
         if ($this->option('starter')) {
@@ -837,6 +904,10 @@ class InstallCommand extends Command
 
         if ($features[Features::SITE]) {
             $steps[] = "Situs: bagikan 'site' => fn () => \\Lir\\Kit\\LirKit::site(), lalu pasang @include('lir-kit::seo') di <head> app.blade.php.";
+        }
+
+        if ($features[Features::NOTIFICATIONS] && config('lir-kit.notifications.realtime', false)) {
+            $steps[] = 'Notifikasi seketika: php artisan install:broadcasting --reverb, isi REVERB_* di .env, buat window.Echo di frontend, lalu jalankan php artisan reverb:start di server (docs/REFERENSI.md bagian 4i).';
         }
 
         if ($features[Features::LICENSE]) {

@@ -59,6 +59,9 @@ class TestCase extends Orchestra
         $app['config']->set('session.driver', 'array');
         // .env skeleton memilih queue database tanpa tabelnya; tes yang membutuhkannya menyiapkan sendiri.
         $app['config']->set('queue.default', 'sync');
+        // Lonceng seketika hanya menyala di tes yang memintanya; testbench.yaml milik playground boleh menyalakannya.
+        $app['config']->set('broadcasting.default', 'null');
+        $app['config']->set('lir-kit.notifications.realtime', false);
         $app['config']->set('lir-kit.user_model', TestUser::class);
         $app['config']->set('app.key', 'base64:'.base64_encode(str_repeat('k', 32)));
         $app['config']->set('app.name', 'Contoh App');

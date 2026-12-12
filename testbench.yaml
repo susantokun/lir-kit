@@ -45,6 +45,13 @@ env:
   CACHE_STORE: file
   QUEUE_CONNECTION: database
   MAIL_MAILER: log
+  # Lonceng seketika (Laravel Reverb). `composer dev` ikut menjalankan reverb:start; tanpa itu lonceng memakai polling.
+  REVERB_APP_ID: 1
+  REVERB_APP_KEY: lir-kit-playground
+  REVERB_APP_SECRET: playground-secret
+  REVERB_HOST: 127.0.0.1
+  REVERB_PORT: 8080
+  REVERB_SCHEME: http
   LIR_USER_MODEL: Workbench\App\Models\User
   LIR_REGISTER_GATE: true
   LIR_LICENSE_SERVER_URL:

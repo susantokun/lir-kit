@@ -86,6 +86,12 @@ milik tiap perusahaan (diisi di Pengaturan > Integrasi). Yang ada di `.env` hany
 | `LIR_WEBHOOKS_QUEUE` | kosong | Nama antrean pengirim webhook. Kosong = antrean bawaan. Pakai antrean sungguhan di server |
 | `LIR_WEBHOOKS_ALLOW_PRIVATE` | `false` | Boleh mengirim ke alamat jaringan lokal atau `http`. **Hanya untuk development** |
 
+## Notifikasi lonceng
+
+| Variabel | Bawaan | Fungsi |
+|---|---|---|
+| `LIR_NOTIFY_REALTIME` | `false` | Lonceng menyala seketika lewat Laravel Reverb (WebSocket): event `notice.sent` di kanal privat `lir-kit.user.{id}`. Butuh `laravel/reverb`, `php artisan install:broadcasting --reverb`, `BROADCAST_CONNECTION=reverb` dan `REVERB_*`, proses `reverb:start`, serta `window.Echo` di frontend ([REFERENSI](REFERENSI.md) bagian 4i). Mati = lonceng bertanya sendiri tiap 60 detik, tanpa paket atau proses tambahan |
+
 ## Antrean dan jadwal
 
 | Variabel | Bawaan | Fungsi |

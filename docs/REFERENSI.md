@@ -33,7 +33,7 @@ Komponen ini ikut diperbarui lewat `vendor:publish --tag=lir-kit-js --force`. `@
 
 **Isian formulir.** Beri `required` atau `aria-required` pada kontrol di dalam `<Field>`: tanda `*` merah muncul di labelnya (untuk `SearchSelect` dan `DatePicker` pakai prop `required`). Tanggal memakai `DatePicker` / `DateTimePicker` (`@/lir-kit/date-picker`, nilai `yyyy-mm-dd`), dan pratinjau gambar bisa dibungkus `ImageZoom` (`@/lir-kit/image-zoom`) agar bisa diperbesar.
 
-**Notifikasi.** Lonceng di bilah atas (`NotificationBell`, dipasang starter di `headerActions`). Kit sudah mengirim notifikasi untuk undangan, keanggotaan, langganan, keamanan akun, license, dan log audit. Untuk kejadian aplikasi Anda: `LirKit::notify($userId, 'Tagihan baru', 'Tagihan :number menunggu.', '/tagihan', ['number' => 'INV-1'])`. Pengingat harian (`lir-kit:notify`) butuh scheduler (`php artisan schedule:work` atau cron). Matikan dengan `features.notifications`.
+**Notifikasi.** Lonceng di bilah atas (`NotificationBell`, dipasang starter di `headerActions`). Kit sudah mengirim notifikasi untuk undangan, keanggotaan, langganan, keamanan akun, license, dan log audit. Untuk kejadian aplikasi Anda: `LirKit::notify($userId, 'Tagihan baru', 'Tagihan :number menunggu.', '/tagihan', ['number' => 'INV-1'])`. Pengingat harian (`lir-kit:notify`) butuh scheduler (`php artisan schedule:work` atau cron). Matikan dengan `features.notifications`. Lonceng bisa menyala seketika lewat Laravel Reverb bila proyek menyalakannya — lihat [4i](#4i-notifikasi-lonceng-seketika-laravel-reverb).
 
 ## 0. Proyek baru dari nol
 
@@ -608,6 +608,67 @@ Tanpa parameter perusahaan, yang dipakai perusahaan aktif; di job antrean tanpa 
   | Pengaturan .env (`docs/PENGATURAN_ENV.md`, semua `LIR_*`) | `docs_env_ability` | `lir-kit.docs.env`, khusus superadmin |
 
   Hak khusus superadmin tidak tampil di editor peran bagi admin dan tidak bisa diberikan atau dicabut admin.
+
+## 4i. Notifikasi lonceng seketika (Laravel Reverb)
+
+Bawaan: lonceng bertanya sendiri tiap 60 detik (`GET /lir-kit/notifications`), dan berhenti bertanya saat tab tidak terlihat
+atau 5 menit tidak ada aktivitas. Tidak ada paket, proses, atau langganan tambahan. Bila notifikasi baru harus muncul dalam
+hitungan detik, nyalakan realtime lewat **Laravel Reverb** — server WebSocket milik Laravel sendiri, tanpa biaya/langganan.
+
+Kit hanya menumpang di broadcasting aplikasi. Yang tetap milik proyek: paket `laravel/reverb`, proses `reverb:start`, kredensial
+`REVERB_*`, dan `window.Echo` di frontend. Kit yang menyediakan event, izin kanal, dan cara lonceng mendengarnya.
+
+**1. Server.**
+
+```bash
+composer require laravel/reverb
+php artisan install:broadcasting --reverb   # menulis config/broadcasting.php, REVERB_* di .env, rute /broadcasting/auth
+php artisan reverb:start                    # jalankan terus di server (Supervisor/systemd)
+```
+
+Isi di `.env`: `BROADCAST_CONNECTION=reverb`, `REVERB_APP_ID`, `REVERB_APP_KEY`, `REVERB_APP_SECRET`, `REVERB_HOST`,
+`REVERB_PORT`, `REVERB_SCHEME`. Lalu nyalakan saklar kit: `LIR_NOTIFY_REALTIME=true` (atau `'realtime' => true` di
+`config/lir-kit.php`). **Mati secara bawaan**, jadi proyek yang tidak butuh realtime tidak perlu memasang apa pun.
+
+Proses pengiriman event broadcaster tetap antrean: `BROADCAST_CONNECTION=reverb` dengan antrean non-`sync` butuh worker
+(`php artisan queue:work`) yang berjalan, sama seperti email dan webhook.
+
+**2. Frontend.** Kit tidak memasang `laravel-echo`/`pusher-js`; buat `window.Echo` di proyek (stub di bawah), lalu
+`NotificationBell` mendengarkan kanal privatnya sendiri.
+
+```bash
+npm install --save-dev laravel-echo pusher-js
+```
+
+```js
+// resources/js/app.tsx (atau bootstrap.ts)
+import Echo from 'laravel-echo';
+import Pusher from 'pusher-js';
+window.Pusher = Pusher;
+
+window.Echo = new Echo({
+    broadcaster: 'reverb',
+    key: import.meta.env.VITE_REVERB_APP_KEY,
+    wsHost: import.meta.env.VITE_REVERB_HOST,
+    wsPort: import.meta.env.VITE_REVERB_PORT ?? 80,
+    wssPort: import.meta.env.VITE_REVERB_PORT ?? 443,
+    forceTLS: (import.meta.env.VITE_REVERB_SCHEME ?? 'https') === 'https',
+    enabledTransports: ['ws', 'wss'],
+});
+```
+
+**3. Yang dikirim kit.** Setelah pemberitahuan tersimpan (dan setelah transaksi database selesai), kit menyiarkan event
+`notice.sent` ke kanal privat `lir-kit.user.{id}`, hanya ke pemiliknya (izin didaftarkan `Broadcast::channel()`; rute
+`/broadcasting/auth` milik aplikasi). Isinya **hanya kanal**: lonceng lalu mengambil daftar dari `GET /lir-kit/notifications`,
+sehingga judul dan pesan tampil dalam bahasa pembaca dan status terbaca tidak basi. Pemberitahuan yang sudah pernah diterima
+(dedupe) tidak disiarkan dua kali.
+
+**Memeriksa.** Kesiapan Sistem (dan `php artisan lir-kit:doctor`) punya pemeriksaan **Notifikasi seketika**: memberi peringatan
+bila saklarnya menyala tetapi `BROADCAST_CONNECTION` masih `null`/`log`, atau rute `/broadcasting/auth` belum ada. Selama itu,
+lonceng tetap memakai polling — realtime yang salah setel tidak membuat notifikasi hilang.
+
+**Mematikan.** `LIR_NOTIFY_REALTIME=false` (atau hapus kuncinya): rute tidak berubah, kanal tidak didaftarkan, lonceng kembali
+ke polling 60 detik. Untuk mematikan loncengnya sekalian: `features.notifications => false`.
 
 ## 5. Pakai layar pengaturan
 

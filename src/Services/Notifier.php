@@ -41,12 +41,24 @@ class Notifier
                 'url' => $this->safeUrl($url),
             ];
 
+            /** @var list<string> $fresh Orang yang benar-benar mendapat pemberitahuan baru kali ini. */
+            $fresh = [];
+
             foreach (collect(is_iterable($userIds) ? $userIds : [$userIds])->map(fn ($id) => (string) $id)->unique() as $userId) {
-                if ($dedupe === null) {
-                    UserNotice::query()->create(['user_id' => $userId] + $attributes);
-                } else {
-                    UserNotice::query()->firstOrCreate(['user_id' => $userId, 'dedupe' => mb_substr($dedupe, 0, 120)], $attributes);
+                $notice = $dedupe === null
+                    ? UserNotice::query()->create(['user_id' => $userId] + $attributes)
+                    : UserNotice::query()->firstOrCreate(['user_id' => $userId, 'dedupe' => mb_substr($dedupe, 0, 120)], $attributes);
+
+                // Yang sudah pernah menerima pemberitahuan yang sama tidak dikabari lagi (terutama oleh pengingat harian).
+                if ($notice->wasRecentlyCreated) {
+                    $fresh[] = $userId;
                 }
+            }
+
+            $realtime = app(Realtime::class);
+
+            foreach ($fresh as $userId) {
+                $realtime->ping($userId);
             }
         } catch (Throwable $e) {
             report($e);

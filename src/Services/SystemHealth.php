@@ -73,6 +73,10 @@ class SystemHealth
         $checks[] = $this->run('scheduler', __('Penjadwal (cron)'), fn () => $this->scheduler($production));
         $checks[] = $this->run('mailer', __('Pengiriman email'), fn () => $this->mailer($production));
 
+        if (Features::enabled(Features::NOTIFICATIONS)) {
+            $checks[] = $this->run('realtime', __('Notifikasi seketika'), fn () => $this->realtime());
+        }
+
         if (Features::enabled(Features::AUDIT)) {
             $checks[] = $this->run('audit', __('Integritas log audit'), fn () => $this->auditChain());
         }
@@ -217,6 +221,31 @@ class SystemHealth
             now()->timestamp - (int) $beat < 300 ? 'ok' : ($production ? 'fail' : 'warn'),
             __('Detak terakhir :time.', ['time' => now()->setTimestamp((int) $beat)->diffForHumans()]),
         ];
+    }
+
+    /**
+     * Notifikasi lonceng seketika (config 'lir-kit.notifications.realtime'). Yang menyala tetapi tidak sampai ke browser
+     * lebih membingungkan daripada yang mati, karena loncengnya tampak rusak.
+     *
+     * @return array{0: 'ok'|'warn'|'fail', 1: string}
+     */
+    private function realtime(): array
+    {
+        $realtime = app(Realtime::class);
+
+        if (! $realtime->enabled()) {
+            return ['ok', __('Mati: lonceng bertanya sendiri tiap 60 detik.')];
+        }
+
+        if ($realtime->silent()) {
+            return ['warn', __('Menyala, tetapi BROADCAST_CONNECTION=:driver tidak mengirim apa pun. Isi BROADCAST_CONNECTION=reverb.', ['driver' => $realtime->driver()])];
+        }
+
+        if (! $realtime->hasAuthRoute()) {
+            return ['warn', __('Rute /broadcasting/auth belum ada: jalankan php artisan install:broadcasting --reverb.')];
+        }
+
+        return ['ok', __('Menyala lewat :driver; pastikan php artisan reverb:start berjalan.', ['driver' => $realtime->driver()])];
     }
 
     private function auditChain(): array

@@ -53,6 +53,7 @@ use Lir\Kit\Services\EmailChanges;
 use Lir\Kit\Support\EloquentUserDirectory;
 use Lir\Kit\Http\Middleware\EnsurePasswordLoginAllowed;
 use Lir\Kit\Services\MailSettings;
+use Lir\Kit\Services\Realtime;
 use Lir\Kit\Services\Tenancy;
 use Lir\Kit\Services\ApiTokens;
 use Lir\Kit\Services\TaskControl;
@@ -178,6 +179,9 @@ class LirKitServiceProvider extends ServiceProvider
         }
 
         if (Features::enabled(Features::NOTIFICATIONS)) {
+            // Lonceng seketika (Laravel Reverb): izin kanal privat per orang. Tanpa izin ini klien tidak bisa berlangganan.
+            $this->app->make(Realtime::class)->register();
+
             $this->callAfterResolving(Schedule::class, function (Schedule $schedule) {
                 $schedule->command('lir-kit:notify')->dailyAt('07:00');
             });

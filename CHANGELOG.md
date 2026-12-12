@@ -3,6 +3,29 @@
 Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis dengan bagian
 **Backend**, **Frontend** (apakah perlu `vendor:publish --tag=lir-kit-js --force`), dan **Upgrade** (langkah khusus).
 
+## [1.1.0] - 2026-12-12
+
+### Backend
+- **Notifikasi seketika (Laravel Reverb):** lonceng tidak lagi menunggu polling 60 detik bila proyek menyalakannya lewat
+  `LIR_NOTIFY_REALTIME=true` / `notifications.realtime`. Kit menyiarkan event `notice.sent` ke kanal privat `lir-kit.user.{id}`
+  sesudah transaksi database selesai; isinya hanya kanal, teksnya tetap diambil lonceng dari `GET /lir-kit/notifications`
+  (bahasa pembaca, status terbaca akurat). **Mati secara bawaan**, jadi proyek tanpa Reverb berjalan persis seperti sebelumnya.
+- Izin kanal hanya untuk pemiliknya (`Broadcast::channel()`); `GET /lir-kit/notifications` menyebut kanal itu pada `channel`.
+- Pemberitahuan yang sudah pernah diterima (dedupe, mis. pengingat harian) tidak lagi menggetarkan lonceng dua kali.
+- **Kesiapan Sistem:** pemeriksaan **Notifikasi seketika** memperingatkan bila saklarnya menyala tetapi `BROADCAST_CONNECTION`
+  masih `null`/`log`, atau rute `/broadcasting/auth` belum ada.
+- `lir-kit:install --realtime` (atau pertanyaan sesudah memilih bagian notifikasi) menulis saklar itu ke `config/lir-kit.php`.
+
+### Frontend
+- `NotificationBell` berlangganan `window.Echo` (kanal dari `/notifications`) bila ada, dan tetap memakai polling bila tidak.
+  Kit **tidak** memasang `laravel-echo`/`pusher-js`; proyek membuat `window.Echo` sendiri (REFERENSI bagian 4i).
+- Perlu `vendor:publish --tag=lir-kit-js --force` (atau `php artisan lir-kit:update`), lalu pulihkan `adapters.ts`.
+
+### Upgrade
+- Tidak ada perubahan wajib. Untuk realtime: `composer require laravel/reverb`, `php artisan install:broadcasting --reverb`,
+  isi `REVERB_*` di `.env`, jalankan `php artisan reverb:start` (Supervisor), buat `window.Echo`, lalu `LIR_NOTIFY_REALTIME=true`.
+  Worker antrean tetap dibutuhkan karena event broadcaster dikirim lewat antrean.
+
 ## [1.0.3] - 2026-12-11
 
 ### Backend

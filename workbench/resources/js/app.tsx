@@ -1,6 +1,9 @@
 import { createInertiaApp } from '@inertiajs/react';
 import type { ComponentType } from 'react';
 
+// Lonceng notifikasi playground mendengar Reverb lewat window.Echo (lihat echo.ts).
+import './echo';
+
 // Halaman milik playground, ditambah halaman starter (stubs/starter/js/pages): berkas yang sama dengan yang diterbitkan proyek.
 const playgroundPages = import.meta.glob<{ default: ComponentType }>('./pages/**/*.tsx', {
     eager: true,

@@ -6,7 +6,7 @@ Paket Laravel + Inertia + React berisi bagian siap pakai untuk aplikasi bisnis. 
 - **Pengguna dan akses:** pengguna, peran, hak akses berbasis Gate, profil, dan bahasa per pengguna.
 - **Perusahaan (multi-tenant):** perusahaan dengan slug, undangan, pengaturan per perusahaan, dan langganan (opsional).
 - **Pengaturan dari UI:** email pengirim dan template, situs, desain, editor menu, License.
-- **Operasional:** log audit, kesiapan sistem, antrean dan jadwal, notifikasi, REST API dan webhook, dokumentasi di dalam aplikasi.
+- **Operasional:** log audit, kesiapan sistem, antrean dan jadwal, notifikasi lonceng (opsional seketika lewat Laravel Reverb), REST API dan webhook, dokumentasi di dalam aplikasi.
 - **Integrasi:** WhatsApp, Telegram, dan payment gateway (Midtrans, Xendit).
 - **Tampilan:** shell aplikasi, halaman auth, dan komponen berbasis shadcn/ui (Base UI).
 
