@@ -656,6 +656,13 @@ Yang ditulis perintah itu (semuanya milik proyek):
 `localhost`/`8080`/`http` untuk lokal, domain/`443`/`https` di produksi. `REVERB_APP_KEY` (server) harus **sama** dengan
 `VITE_REVERB_APP_KEY` (browser); `REVERB_APP_SECRET` hanya untuk server dan jangan pernah dipakai di `VITE_*`.
 
+Di VPS ada **dua pasang alamat** yang jangan tertukar. `REVERB_HOST/PORT/SCHEME` adalah alamat yang dipakai **backend** saat
+mengirim event dan **browser** saat menyambung. Selain itu ada `REVERB_SERVER_HOST`/`REVERB_SERVER_PORT`: alamat yang
+**di-bind** proses `reverb:start` itu sendiri (bawaan `0.0.0.0:8080`). Isi yang kedua dengan `127.0.0.1` dan biarkan Nginx
+yang mem-proxy (bagian E), supaya port WebSocket tidak terekspos langsung ke internet. Bila `reverb:start` diberi `--host`/
+`--port` di baris perintah — seperti unit systemd di bagian E — nilai baris perintah yang menang atas keduanya; anggap
+`REVERB_SERVER_*` sebagai cadangan bila proses dinyalakan tanpa argumen.
+
 ### C. Nyalakan saklar kit
 
 ```php
@@ -756,6 +763,10 @@ journalctl -u lir-reverb -f        # log langsung
 Ingin log di berkas seperti cara lama? Ganti dua baris terakhir dengan
 `StandardOutput=append:/var/www/app/storage/logs/reverb.log` dan `StandardError=append:/var/www/app/storage/logs/reverb.log`.
 
+Unit di atas menunggu jaringan saja (`After=network.target`). Bila server juga menjalankan Redis untuk antrean dan ingin
+Reverb menyala sesudah Redis siap, ganti baris itu menjadi `After=network.target redis-server.service` dan tambahkan
+`Wants=redis-server.service` di bawahnya. Tanpa itu keduanya tetap jalan; urutan ini hanya menjamin Redis siap lebih dulu.
+
 Tiga hal yang sering terlewat: **path PHP absolut** (`/usr/bin/php` atau `/usr/bin/php8.3`), `WorkingDirectory` adalah akar
 proyek karena systemd tidak membaca `.env` (Laravel yang membacanya), dan bind ke `127.0.0.1` saja lalu biarkan Nginx
 mem-proxy — port `8080` tidak perlu terbuka ke internet. Jangan jalankan sebagai `root`.
@@ -773,8 +784,33 @@ location ~ ^/(app|apps) {
 }
 ```
 
-Di produksi isi `REVERB_HOST=domain-anda`, `REVERB_PORT=443`, `REVERB_SCHEME=https` (dan `VITE_REVERB_*` yang sama), lalu
-`php artisan config:cache` saat deploy.
+Bentuk akhir blok Reverb di `.env` VPS — tiga baris kredensialnya hasil `reverb:install` di proyek, `domain-anda` diganti
+domain aplikasi, sisanya boleh disalin apa adanya:
+
+```dotenv
+BROADCAST_CONNECTION=reverb
+
+REVERB_APP_ID=456789
+REVERB_APP_KEY=9f8e7d6c5b4a3210fedcba98
+REVERB_APP_SECRET=5a4b3c2d1e0f9a8b7c6d5e4f3a2b1c0d
+REVERB_HOST="domain-anda"
+REVERB_PORT=443
+REVERB_SCHEME=https
+REVERB_SERVER_HOST=127.0.0.1
+REVERB_SERVER_PORT=8080
+
+VITE_REVERB_APP_KEY="${REVERB_APP_KEY}"
+VITE_REVERB_HOST="${REVERB_HOST}"
+VITE_REVERB_PORT="${REVERB_PORT}"
+VITE_REVERB_SCHEME="${REVERB_SCHEME}"
+```
+
+`REVERB_HOST/PORT/SCHEME` diisi domain publik karena itu alamat yang dipakai backend saat mengirim event (Nginx di atas
+mem-proxy `/apps/...` juga, bukan hanya `/app/...` milik browser) dan browser saat menyambung. `REVERB_SERVER_HOST/PORT`
+menahan proses Reverb di `127.0.0.1:8080`. Ekspansi `${REVERB_APP_KEY}` di `.env` valid: itulah bentuk yang ditulis
+`reverb:install` (pola yang sama dengan `VITE_APP_NAME="${APP_NAME}"` bawaan Laravel), dan Vite pun memakai dotenv-expand
+saat `npm run build` membaca `VITE_*` — satu nilai kunci untuk server dan browser, tanpa celah salah ketik. Sesudah
+mengubah `.env`: `php artisan config:cache` saat deploy.
 
 **Worker antrean wajib berjalan.** Event broadcaster dikirim lewat antrean, bukan langsung dari request yang menyimpan
 notifikasi. Tanpa worker, lonceng tidak berbunyi walau WebSocket tersambung. Unit kedua, `/etc/systemd/system/lir-queue.service`:
