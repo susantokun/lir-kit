@@ -14,11 +14,11 @@ use Lir\Kit\Services\EmailChanges;
  */
 class GuardEmailChange
 {
-    public function __construct(private EmailChanges $changes) {}
-
     public function handle(Model $user): void
     {
-        if (! EmailChanges::enabled() || $this->changes->applying() || ! $user->isDirty('email')) {
+        // Diambil di sini, bukan lewat constructor: di Octane pendengar event dibuat dari aplikasi induk worker, yang
+        // EmailChanges-nya bukan milik permintaan ini.
+        if (! EmailChanges::enabled() || app(EmailChanges::class)->applying() || ! $user->isDirty('email')) {
             return;
         }
 

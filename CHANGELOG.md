@@ -3,6 +3,16 @@
 Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis dengan bagian
 **Backend**, **Frontend** (apakah perlu `vendor:publish --tag=lir-kit-js --force`), dan **Upgrade** (langkah khusus).
 
+## [1.2.3] - 2026-12-27
+
+### Backend
+- **Ganti email di Laravel Octane:** konfirmasi email baru oleh orang yang sedang masuk tidak lagi ditolak dengan pesan
+  "Email sudah dipakai" pada worker yang baru menyala. Mengganti email sendiri tanpa konfirmasi tetap ditolak.
+  Aplikasi di PHP-FPM tidak terpengaruh.
+
+### Upgrade
+- `composer update susantokun/lir-kit`, lalu `php artisan octane:reload` di server. Tidak ada berkas React yang berubah.
+
 ## [1.2.2] - 2026-12-27
 
 ### Backend

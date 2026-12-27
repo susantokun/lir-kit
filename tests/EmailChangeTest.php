@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Container\Container;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Notification;
@@ -8,6 +9,7 @@ use Inertia\ServiceProvider as InertiaServiceProvider;
 use Lir\Kit\Models\EmailChange;
 use Lir\Kit\Notifications\EmailChangedNotification;
 use Lir\Kit\Notifications\EmailChangeLinkNotification;
+use Lir\Kit\Services\EmailChanges;
 use Lir\Kit\Tests\TestUser;
 
 beforeEach(function () {
@@ -174,6 +176,49 @@ it('stops people from changing their own email directly', function () {
     $this->actingAs($this->person)
         ->putJson("/lir-kit/users/{$this->person->id}", ['name' => 'Budi', 'email' => 'budi.baru@contoh.co.id'])
         ->assertJsonValidationErrors('email');
+
+    expect($this->person->refresh()->email)->toBe('budi@contoh.co.id');
+});
+
+/**
+ * Seperti Laravel Octane: permintaan memakai salinan aplikasi dengan layanannya sendiri, sedangkan pendengar event tetap
+ * dibuat dari aplikasi induk.
+ */
+function inOctaneRequest(Closure $request): void
+{
+    $worker = app();
+    $sandbox = clone $worker;
+    $sandbox->forgetInstance(EmailChanges::class);
+    $worker->forgetInstance(EmailChanges::class);
+    Container::setInstance($sandbox);
+
+    try {
+        $request($sandbox);
+    } finally {
+        Container::setInstance($worker);
+    }
+}
+
+it('confirms a new email of someone who is logged in on an octane worker that has just started', function () {
+    askForNewEmail();
+    $token = basename(linkIn(EmailChangeLinkNotification::class, 'budi.baru@contoh.co.id'));
+
+    inOctaneRequest(function (Container $app) use ($token) {
+        $changes = $app->make(EmailChanges::class);
+        [$change, , $user] = $changes->open($token);
+        $changes->confirm($change, $user);
+    });
+
+    expect($this->person->refresh()->email)->toBe('budi.baru@contoh.co.id');
+    Notification::assertSentOnDemandTimes(EmailChangedNotification::class, 1);
+});
+
+it('still stops people from changing their own email directly on an octane worker', function () {
+    $this->actingAs($this->person);
+
+    inOctaneRequest(function () {
+        expect(fn () => $this->person->update(['email' => 'budi.baru@contoh.co.id']))->toThrow(ValidationException::class);
+    });
 
     expect($this->person->refresh()->email)->toBe('budi@contoh.co.id');
 });
