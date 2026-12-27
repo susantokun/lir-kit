@@ -2,6 +2,7 @@
 
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 use Inertia\ServiceProvider as InertiaServiceProvider;
 use Lir\Kit\Support\StarterSetup;
 
@@ -97,4 +98,12 @@ it('registers the page routes of the parts that are on', function () {
 
     expect($uris)->toContain('access/users', 'access/roles', 'access/audit', 'settings/design', 'settings/site', 'settings/menu')
         ->not->toContain('settings/license');
+});
+
+it('prints the text of a field description outside a labelled field', function () {
+    $source = (string) file_get_contents(dirname(__DIR__).'/resources/js/ui/field.tsx');
+    $component = Str::between($source, 'function FieldDescription(', 'function FieldSeparator(');
+
+    expect($component)->toContain('data-slot="field-description"')
+        ->and(Str::after($component, 'data-slot="field-description"'))->toContain('{children}');
 });

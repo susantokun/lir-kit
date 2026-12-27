@@ -3,6 +3,17 @@
 Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis dengan bagian
 **Backend**, **Frontend** (apakah perlu `vendor:publish --tag=lir-kit-js --force`), dan **Upgrade** (langkah khusus).
 
+## [1.2.1] - 2026-12-27
+
+### Frontend
+- **Keterangan formulir yang hilang tampil lagi:** `FieldDescription` di luar `Field` yang punya label (misalnya langsung di
+  dalam `FieldSet`) tidak mencetak isinya. Yang berada di `Field` berlabel tetap menjadi ikon "?" seperti sebelumnya.
+- Perlu `vendor:publish --tag=lir-kit-js --force`, lalu pulihkan `adapters.ts` (`php artisan lir-kit:update` melakukan keduanya).
+
+### Upgrade
+- `composer update susantokun/lir-kit` lalu `php artisan lir-kit:update`. Periksa formulir yang memakai `FieldDescription`
+  di dalam `FieldSet`: teks yang selama ini tidak terlihat akan muncul.
+
 ## [1.2.0] - 2026-12-12
 
 ### Backend

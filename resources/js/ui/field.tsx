@@ -200,7 +200,9 @@ function FieldDescription({ className, children, ...props }: React.ComponentProp
         className
       )}
       {...props}
-    />
+    >
+      {children}
+    </p>
   )
 }
 
