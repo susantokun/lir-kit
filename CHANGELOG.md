@@ -3,6 +3,17 @@
 Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis dengan bagian
 **Backend**, **Frontend** (apakah perlu `vendor:publish --tag=lir-kit-js --force`), dan **Upgrade** (langkah khusus).
 
+## [1.2.2] - 2026-12-27
+
+### Backend
+- **Tautan di email teks biasa berfungsi lagi:** versi teks dari email sistem kit menulis `&` di tautan sebagai `&amp;`, sehingga
+  tautan verifikasi email yang dibuka atau disalin dari sana selalu ditolak dengan pesan kedaluwarsa atau tidak valid. Nama yang
+  memuat tanda petik juga tampil apa adanya. Versi HTML tidak berubah.
+
+### Upgrade
+- `composer update susantokun/lir-kit`. Tidak ada berkas React yang berubah. Hapus
+  `resources/views/vendor/lir-kit/mail/system-text.blade.php` bila Anda sempat menggantinya sendiri untuk masalah ini.
+
 ## [1.2.1] - 2026-12-27
 
 ### Frontend

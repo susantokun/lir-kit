@@ -69,6 +69,20 @@ it('sends the verification and reset emails in the kit template and language', f
         ->and($reset->viewData['body'])->toContain('Budi,');
 });
 
+it('writes links and names as they are in the plain text mail, and escapes them in the html one', function () {
+    Route::get('email/verify/{id}/{hash}', fn () => '')->name('verification.verify');
+    app('router')->getRoutes()->refreshNameLookups();
+    $person = TestUser::query()->create(['name' => "Donna <b>O'Neil</b>", 'email' => 'donna@contoh.co.id']);
+
+    $mail = (new VerifyEmail)->toMail($person);
+    [$html, $text] = array_map(fn (string $view) => view($view, $mail->viewData)->render(), $mail->view);
+    $url = $mail->viewData['action']['url'];
+
+    expect($url)->toContain('&signature=')
+        ->and($text)->toContain("Donna <b>O'Neil</b>,")->toContain($url)
+        ->and($html)->toContain('href="'.e($url).'"')->not->toContain('<b>');
+});
+
 it('makes the tenant columns text when the app uses string tenant ids', function () {
     config(['lir-kit.tenant_key' => 'string']);
     Schema::create('uji_tenant', fn (Blueprint $table) => TenantKey::column($table));
