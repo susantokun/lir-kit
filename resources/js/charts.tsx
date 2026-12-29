@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useId, useState, type PointerEvent, type ReactNode } from 'react';
+import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { useTween } from './use-tween';
 
 /**
@@ -64,6 +64,82 @@ function ChartTooltip({ left, label, rows }: { left: number; label: string; rows
           </Fragment>
         ))}
       </div>
+    </div>
+  );
+}
+
+/** Jarak minimal antarlabel sumbu (px). */
+const LABEL_GAP = 6;
+
+/**
+ * Label di bawah grafik, tepat di bawah datanya. Bila tidak muat, hanya setiap label ke-n yang tampil: jaraknya dihitung
+ * dari lebar grafik dan label terlebar, dan dihitung ulang saat ukurannya berubah atau hurufnya selesai dimuat.
+ * `edges` sama dengan di useHover: titik pertama dan terakhir di tepi, dan labelnya rata ke tepi agar tidak keluar grafik.
+ */
+function AxisLabels({ labels, edges = false }: { labels: string[]; edges?: boolean }) {
+  const axis = useRef<HTMLDivElement>(null);
+  const widest = useRef<HTMLSpanElement>(null);
+  const [step, setStep] = useState(1);
+  const count = labels.length;
+  const atEdges = edges && count > 1;
+  // Label tepi rata ke dalam, jadi memakan satu setengah lebar label sampai label berikutnya.
+  const share = atEdges ? 2 / 3 : 1;
+
+  useLayoutEffect(() => {
+    if (!axis.current || !widest.current) {
+      return;
+    }
+
+    const box = axis.current;
+    const label = widest.current;
+    const measure = () => {
+      const column = box.clientWidth / (atEdges ? count - 1 : count);
+
+      if (column > 0) {
+        setStep(Math.min(count, Math.max(1, Math.ceil((label.offsetWidth + LABEL_GAP) / (column * share)))));
+      }
+    };
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(box);
+    observer.observe(label);
+
+    return () => observer.disconnect();
+  }, [count, atEdges, share]);
+
+  const last = count - 1;
+  const shown = (i: number) =>
+    atEdges
+      ? i === 0 || (i === last && last >= step) || (i % step === 0 && last - i >= step)
+      : i % step === Math.floor(step / 2) && (step === count || last - i >= Math.floor(step / 2));
+  const columns = atEdges ? `minmax(0, 1fr) repeat(${count - 2}, minmax(0, 2fr)) minmax(0, 1fr)` : `repeat(${count}, minmax(0, 1fr))`;
+
+  return (
+    <div ref={axis} className="relative grid text-[10px] text-muted-foreground" style={{ gridTemplateColumns: count === 2 && atEdges ? 'repeat(2, minmax(0, 1fr))' : columns }}>
+      {/* Semua label bertumpuk tanpa terlihat: lebarnya sama dengan kata terlebar. */}
+      <span ref={widest} aria-hidden className="pointer-events-none invisible absolute grid w-min">
+        {labels.map((label, i) => (
+          <span key={i} className="col-start-1 row-start-1">
+            {label}
+          </span>
+        ))}
+      </span>
+      {labels.map((label, i) => {
+        const first = atEdges && i === 0;
+        const end = atEdges && i === last;
+
+        return (
+          <span key={i} className={`flex ${first ? 'justify-start text-left' : end ? 'justify-end text-right' : 'justify-center text-center'}`}>
+            {shown(i) && (
+              // Kolom tepi setengah lebar kolom lain, jadi persentasenya dua kali.
+              <span className="shrink-0" style={{ width: `${step * share * (first || end ? 2 : 1) * 100}%` }}>
+                {label}
+              </span>
+            )}
+          </span>
+        );
+      })}
     </div>
   );
 }
@@ -140,13 +216,7 @@ export function BarChart({ labels, series, values, height = 200, format = plain 
           />
         )}
       </div>
-      <div className="grid text-center text-[10px] text-muted-foreground" style={{ gridTemplateColumns: `repeat(${labels.length}, minmax(0, 1fr))` }}>
-        {labels.map((label, i) => (
-          <span key={`${label}-${i}`} className={labels.length > 14 && i % 2 !== 0 ? 'hidden sm:block' : ''}>
-            {label}
-          </span>
-        ))}
-      </div>
+      <AxisLabels labels={labels} />
       <Legend items={series.map((s) => ({ label: s.name, color: s.color }))} />
     </div>
   );
@@ -306,13 +376,7 @@ export function AreaChart({ labels, series, values, height = 200, format = plain
           />
         )}
       </div>
-      <div className="grid text-center text-[10px] text-muted-foreground" style={{ gridTemplateColumns: `repeat(${labels.length}, minmax(0, 1fr))` }}>
-        {labels.map((label, i) => (
-          <span key={`${label}-${i}`} className={labels.length > 14 && i % 2 !== 0 ? 'hidden sm:block' : ''}>
-            {label}
-          </span>
-        ))}
-      </div>
+      <AxisLabels labels={labels} edges />
       <Legend items={series.map((s) => ({ label: s.name, color: s.color }))} />
     </div>
   );

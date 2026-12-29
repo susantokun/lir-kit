@@ -13,6 +13,9 @@ Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis d
 - **Tema siap pakai Hacker** di Pengaturan > Desain: hijau terminal di atas hitam, langsung gelap, sudut siku, huruf
   JetBrains Mono, dan hujan kode biner di latar isi serta halaman masuk (diam bila animasi dikurangi). Warna, huruf, dan
   latar "Hujan kode" juga bisa dipilih sendiri-sendiri untuk tema lain.
+- **Label sumbu grafik tidak lagi berimpitan:** `BarChart` dan `AreaChart` menampilkan label sebanyak yang muat di lebar grafik,
+  tepat di bawah datanya. Sebelumnya label bertumpuk pada rentang panjang dan bergeser dari datanya di layar kecil. Label
+  yang tidak tampil tetap terbaca di keterangan saat grafik disorot atau disentuh. Cara memakai komponennya tidak berubah.
 - Perlu `vendor:publish --tag=lir-kit-js --force`, lalu pulihkan `adapters.ts` (`php artisan lir-kit:update` melakukan keduanya).
 
 ### Upgrade
