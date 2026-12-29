@@ -3,6 +3,21 @@
 Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis dengan bagian
 **Backend**, **Frontend** (apakah perlu `vendor:publish --tag=lir-kit-js --force`), dan **Upgrade** (langkah khusus).
 
+## [1.3.0] - 2026-12-29
+
+### Backend
+- **Nilai desain baru:** warna `hacker`, huruf `mono` (JetBrains Mono), latar isi `binary`, dan latar halaman masuk `binary`.
+  Halaman undangan ikut memakai latar `binary`. Desain yang sudah tersimpan tidak berubah.
+
+### Frontend
+- **Tema siap pakai Hacker** di Pengaturan > Desain: hijau terminal di atas hitam, langsung gelap, sudut siku, huruf
+  JetBrains Mono, dan hujan kode biner di latar isi serta halaman masuk (diam bila animasi dikurangi). Warna, huruf, dan
+  latar "Hujan kode" juga bisa dipilih sendiri-sendiri untuk tema lain.
+- Perlu `vendor:publish --tag=lir-kit-js --force`, lalu pulihkan `adapters.ts` (`php artisan lir-kit:update` melakukan keduanya).
+
+### Upgrade
+- `composer update susantokun/lir-kit` lalu `php artisan lir-kit:update`. Tidak ada migrasi atau config yang wajib diubah.
+
 ## [1.2.3] - 2026-12-27
 
 ### Backend

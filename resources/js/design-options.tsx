@@ -5,7 +5,7 @@
 import { CheckIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { t } from './adapters';
-import { FONTS, type Design } from './design';
+import { FONTS, motif, type Design } from './design';
 
 export type DesignKey = keyof Design;
 
@@ -360,6 +360,25 @@ export const DESIGN_THEMES: {
       auth_background: 'aurora',
     },
   },
+  {
+    name: t('Hacker'),
+    description: t('Hijau terminal di atas hitam dengan hujan kode biner, untuk programmer dan tim keamanan.'),
+    swatch: ['#39ff6a', '#14532d', '#09090b'],
+    values: {
+      color: 'hacker',
+      font: 'mono',
+      font_size: 'normal',
+      radius: 'none',
+      appearance: 'dark',
+      sidebar_style: 'plain',
+      sidebar_variant: 'sidebar',
+      content_width: 'full',
+      background: 'binary',
+      card_style: 'bordered',
+      auth_layout: 'centered',
+      auth_background: 'binary',
+    },
+  },
 ];
 
 /** Gambar mini halaman: kotak sebagai persentase [kiri, atas, lebar, tinggi] dengan sebuah class. */
@@ -384,6 +403,12 @@ function Sketch({ boxes }: { boxes: [number, number, number, number, string][] }
     </span>
   );
 }
+
+/** Hujan kode biner sebagai mask, jadi warnanya ikut warna utama yang sedang dicoba. */
+const BINARY_MASK: React.CSSProperties = {
+  maskImage: motif('binary', '#000000', 1),
+  maskSize: '60px 80px',
+};
 
 const LINE = 'rounded-sm bg-muted-foreground/25';
 
@@ -415,20 +440,23 @@ const signIn = (panel: number | null): ReactNode => (
   />
 );
 
-const pattern = (className: string): ReactNode => (
+const pattern = (className: string, binary = false): ReactNode => (
   <span
     aria-hidden
     className={`relative block h-14 w-full overflow-hidden rounded-md bg-primary text-primary-foreground ${className}`}
-  />
+  >
+    {binary && <span className="absolute inset-0 bg-current opacity-70" style={BINARY_MASK} />}
+  </span>
 );
 
 /** Gambar mini latar isi: warna lembut primary di bawah gradasi, titik, garis, atau motif. */
-const surface = (className: string, motifName?: 'kawung' | 'geometric'): ReactNode => (
+const surface = (className: string, motifName?: 'kawung' | 'geometric' | 'binary'): ReactNode => (
   <span
     aria-hidden
     className={`relative block h-14 w-full overflow-hidden rounded-md border bg-primary/5 ${className}`}
   >
-    {motifName && (
+    {motifName === 'binary' && <span className="absolute inset-0 bg-primary opacity-60" style={BINARY_MASK} />}
+    {motifName && motifName !== 'binary' && (
       <svg className="absolute inset-0 size-full text-primary/45" aria-hidden>
         <defs>
           <pattern id={`lir-motif-${motifName}`} width={motifName === 'kawung' ? 22 : 28} height={motifName === 'kawung' ? 22 : 28} patternUnits="userSpaceOnUse">
@@ -577,6 +605,7 @@ export const CHOICES: Record<Exclude<DesignKey, 'color'>, Choice[]> = {
     },
     { value: 'kawung', label: t('Batik kawung'), art: surface('', 'kawung') },
     { value: 'geometric', label: t('Bintang geometris'), art: surface('', 'geometric') },
+    { value: 'binary', label: t('Hujan kode'), art: surface('', 'binary') },
   ],
   card_style: [
     { value: 'bordered', label: t('Bergaris'), art: cards('border border-foreground/25') },
@@ -608,6 +637,7 @@ export const CHOICES: Record<Exclude<DesignKey, 'color'>, Choice[]> = {
       label: t('Aurora'),
       art: pattern('[background-image:radial-gradient(circle_at_80%_10%,rgb(255_255_255/0.55),transparent_55%),radial-gradient(circle_at_10%_100%,rgb(0_0_0/0.35),transparent_60%)]'),
     },
+    { value: 'binary', label: t('Hujan kode'), art: pattern('', true) },
     { value: 'plain', label: t('Polos'), art: pattern('') },
   ],
 };

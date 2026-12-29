@@ -1053,22 +1053,23 @@ Pemilih bahasa muncul sendiri di menu akun (`AppShell`) dan di halaman masuk (`A
 Tiap proyek bisa punya tampilannya sendiri. Yang memegang ability di config `design_ability` (bawaan: sama dengan `lir-kit.manage`; setel `'lir-kit.design'` agar hanya Superadmin) mengaturnya di **Pengaturan > Sistem > Desain** (`<DesignSettingsCard />` dari `@/lir-kit/design-settings-card`;
 starter: `pages/settings/design.tsx`). Perubahan langsung terlihat sebelum disimpan. **Tema siap pakai** mengisi semua pengaturan sekali klik: Korporat, Modern (ungu di atas putih bersih), Elegan (abu kebiruan), Hutan, Grafit (gelap dengan aksen hijau limau), Minimal,
 tema bidang usaha Kesehatan (biru kehijauan yang bersih), Keuangan (zamrud dan emas), Pendidikan (biru dan kuning), Konstruksi (arang dan kuning keselamatan),
-Kuliner (merah tomat dan krem), Logistik (jingga dengan menu gelap), Kreatif (fuksia, huruf Bricolage Grotesque), Nusantara (batik kawung), Samudra, dan Mewah, ditambah dua tema premium Keraton (biru tua dan emas) dan Galaksi (nila dan sian, kartu kaca).
+Kuliner (merah tomat dan krem), Logistik (jingga dengan menu gelap), Kreatif (fuksia, huruf Bricolage Grotesque), Nusantara (batik kawung), Samudra, dan Mewah, ditambah dua tema premium Keraton (biru tua dan emas) dan Galaksi (nila dan sian, kartu kaca),
+serta Hacker (hijau terminal di atas hitam, huruf JetBrains Mono, hujan kode biner).
 
 | Kunci config `design.*` | Pilihan |
 |---|---|
-| `color` | `blue`, `green`, `teal`, `violet`, `rose`, `red`, `orange`, `slate`, `lime`, `health`, `finance`, `education`, `construction`, `culinary`, `logistics`, `creative`, `batik`, `ocean`, `sunset`, `gold`, `royal`, `galaxy`, `#rrggbb`, atau `default` |
-| `font` | `system`, `inter`, `jakarta`, `poppins`, `nunito`, `manrope`, `outfit`, `space` (Space Grotesk), `bricolage` (Bricolage Grotesque), `sora`, `lora` (huruf berkait) |
+| `color` | `blue`, `green`, `teal`, `violet`, `rose`, `red`, `orange`, `slate`, `lime`, `health`, `finance`, `education`, `construction`, `culinary`, `logistics`, `creative`, `batik`, `ocean`, `sunset`, `gold`, `royal`, `galaxy`, `hacker`, `#rrggbb`, atau `default` |
+| `font` | `system`, `inter`, `jakarta`, `poppins`, `nunito`, `manrope`, `outfit`, `space` (Space Grotesk), `bricolage` (Bricolage Grotesque), `sora`, `lora` (huruf berkait), `mono` (JetBrains Mono, selebar mesin tik) |
 | `font_size` | `small`, `normal`, `large` |
 | `radius` | `none`, `small`, `medium`, `large` |
 | `appearance` | `light`, `dark`, `system`: mode awal bagi yang belum memilih sendiri |
 | `sidebar_style` | `plain`, `tinted`, `dark`, `brand` |
 | `sidebar_variant` | `sidebar`, `floating`, `inset` |
 | `content_width` | `full`, `boxed` |
-| `background` | `plain`, `tinted`, `gradient`, `dots`, `grid`, `kawung`, `geometric`: latar isi; selain `plain`, latar, garis, dan warna redup diwarnai tipis warna utama |
+| `background` | `plain`, `tinted`, `gradient`, `dots`, `grid`, `kawung`, `geometric`, `binary` (hujan kode biner): latar isi; selain `plain`, latar, garis, dan warna redup diwarnai tipis warna utama |
 | `card_style` | `bordered`, `elevated`, `glass` (kaca buram, paling terlihat di atas `gradient`) |
 | `auth_layout` | `split`, `split-right`, `centered` |
-| `auth_background` | `dots`, `grid`, `aurora`, `plain` |
+| `auth_background` | `dots`, `grid`, `aurora`, `binary` (hujan kode biner yang bergerak; diam bila animasi dikurangi), `plain` |
 
 Semua bawaannya `null`, artinya halaman memakai tampilannya sendiri. Nilai di config adalah bawaan pemasangan; admin boleh menimpanya, dan pilihan **Bawaan** kembali ke config.
 

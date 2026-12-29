@@ -171,7 +171,7 @@ it('lets the design page follow the settings ability when it has none of its own
 it('accepts the named theme presets and colors emails with them', function (string $preset) {
     expect(ThemeColor::normalize($preset))->toBe($preset)
         ->and(ThemeColor::hex($preset))->toMatch('/\A#[0-9a-f]{6}\z/');
-})->with(['health', 'finance', 'education', 'construction', 'culinary', 'logistics', 'creative', 'batik', 'ocean', 'sunset', 'gold']);
+})->with(['health', 'finance', 'education', 'construction', 'culinary', 'logistics', 'creative', 'batik', 'ocean', 'sunset', 'gold', 'hacker']);
 
 it('offers the same presets with the same light colors on both sides', function () {
     $script = (string) file_get_contents(dirname(__DIR__).'/resources/js/theme-color.ts');
@@ -194,4 +194,12 @@ it('saves the page background and card style', function () {
         ->assertOk()
         ->assertJsonPath('design.background', 'kawung')
         ->assertJsonPath('design.card_style', 'glass');
+});
+
+it('saves the hacker theme with its font and code rain', function () {
+    $theme = ['color' => 'hacker', 'font' => 'mono', 'background' => 'binary', 'auth_background' => 'binary'];
+
+    $this->actingAs(colorAdmin())->putJson('/lir-kit/design', $theme)->assertOk();
+
+    expect(LirKit::design())->toMatchArray($theme);
 });

@@ -47,6 +47,8 @@ function surfaceLook(background: string | undefined, accent: string, glow: strin
         backgroundImage: motif(background, accent, 0.4),
         backgroundSize: background === 'kawung' ? '20px 20px' : '24px 24px',
       };
+    case 'binary':
+      return { background: tint, backgroundImage: motif(background, accent, 0.5), backgroundSize: '48px 64px' };
     case 'gradient':
       return {
         background: tint,

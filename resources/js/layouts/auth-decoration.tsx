@@ -1,3 +1,5 @@
+import { BINARY_TILE, motif } from '../design';
+
 const BASE = 'pointer-events-none absolute';
 
 /**
@@ -23,6 +25,9 @@ const MOTION = `
 @keyframes lir-auth-pan {
   to { transform: translate3d(var(--lir-auth-cell), var(--lir-auth-cell), 0); }
 }
+@keyframes lir-auth-fall {
+  to { transform: translate3d(0, var(--lir-auth-cell), 0); }
+}
 @keyframes lir-auth-spin {
   to { transform: rotate(1turn); }
 }
@@ -30,10 +35,11 @@ const MOTION = `
 .lir-auth-b { animation: lir-auth-drift-b 24s ease-in-out infinite; }
 .lir-auth-c { animation: lir-auth-drift-c 28s ease-in-out infinite; }
 .lir-auth-pan { animation: lir-auth-pan 6s linear infinite; }
+.lir-auth-fall { animation: lir-auth-fall 8s linear infinite; }
 .lir-auth-spin { animation: lir-auth-spin 48s linear infinite; }
-html[data-lir-motion=reduce] :is(.lir-auth-a, .lir-auth-b, .lir-auth-c, .lir-auth-pan, .lir-auth-spin) { animation: none; }
+html[data-lir-motion=reduce] :is(.lir-auth-a, .lir-auth-b, .lir-auth-c, .lir-auth-pan, .lir-auth-fall, .lir-auth-spin) { animation: none; }
 @media (prefers-reduced-motion: reduce) {
-  .lir-auth-a, .lir-auth-b, .lir-auth-c, .lir-auth-pan, .lir-auth-spin { animation: none; }
+  .lir-auth-a, .lir-auth-b, .lir-auth-c, .lir-auth-pan, .lir-auth-fall, .lir-auth-spin { animation: none; }
 }
 `;
 
@@ -53,8 +59,28 @@ function Pattern({ image, cell, seconds }: { image: string; cell: number; second
   );
 }
 
+/** Satu lapis hujan kode biner yang jatuh tepat satu petak per putaran. Warnanya warna teks, lewat mask. */
+function Rain({ scale, seconds, offset, className }: { scale: number; seconds: number; offset: number; className: string }) {
+  const width = BINARY_TILE.width * scale;
+  const height = BINARY_TILE.height * scale;
+
+  return (
+    <div
+      className={`lir-auth-fall ${BASE} inset-x-0 bottom-0 bg-current ${className}`}
+      style={{
+        top: -height,
+        maskImage: motif('binary', '#000000', 1),
+        maskSize: `${width}px ${height}px`,
+        maskPosition: `${offset}px 0`,
+        animationDuration: `${seconds}s`,
+        ['--lir-auth-cell' as string]: `${height}px`,
+      }}
+    />
+  );
+}
+
 /**
- * Latar halaman masuk: titik dengan cahaya lembut (bawaan), grid, cahaya besar ("aurora"), atau tanpa latar. Polanya
+ * Latar halaman masuk: titik dengan cahaya lembut (bawaan), grid, cahaya besar ("aurora"), hujan kode ("binary"), atau tanpa latar. Polanya
  * mengalir pelan dan cahayanya melayang; semua diam bagi yang memilih gerakan dikurangi.
  * Di panel bermerek digambar dengan warna teks panel; `onPage` untuk halaman polos di balik form tengah, digambar
  * dengan warna utama.
@@ -95,6 +121,19 @@ export function AuthDecoration({
             image="linear-gradient(currentColor 1px, transparent 1px), linear-gradient(90deg, currentColor 1px, transparent 1px)"
             seconds={9}
           />
+        </div>
+      </>
+    );
+  }
+
+  if (variant === 'binary') {
+    return (
+      <>
+        {motion}
+        <div aria-hidden className={`lir-auth-a ${BASE} -top-32 -right-24 size-[30rem] rounded-full blur-3xl ${glow}`} />
+        <div aria-hidden className={`${BASE} inset-0 overflow-hidden ${ink}`}>
+          <Rain scale={1} seconds={9} offset={0} className="opacity-15" />
+          <Rain scale={1.5} seconds={7} offset={37} className="opacity-25" />
         </div>
       </>
     );

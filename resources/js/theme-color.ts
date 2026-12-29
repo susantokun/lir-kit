@@ -37,6 +37,7 @@ export const THEME_PRESETS: Record<
   gold: preset('Emas', '#8a5a00', '#fbbf24', '#78350f'),
   royal: preset('Keraton', '#1e2b58', '#a5b4fc', '#c9a227', '#e3c25a'),
   galaxy: preset('Galaksi', '#4f46e5', '#a5b4fc', '#06b6d4'),
+  hacker: preset('Hacker', '#14532d', '#39ff6a', '#06b6d4'),
 };
 
 /** `highlight`: warna sorotan di sidebar berwarna penuh (mis. emas di atas merah), bawaannya warna teks sidebar itu. */

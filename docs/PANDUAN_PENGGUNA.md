@@ -64,7 +64,7 @@ Menu **Akses**.
 |---|---|
 | Perusahaan / Langganan | Bila aplikasi dipakai banyak perusahaan: anggota, undangan, masa langganan |
 | Email | Server dan alamat pengirim email, kirim email uji, dan CC |
-| Desain | Tema siap pakai (termasuk tema bidang usaha seperti Kesehatan, Keuangan, Pendidikan, Konstruksi, Kuliner, Logistik, dan Kreatif), warna, huruf, bentuk sudut, sidebar, latar isi, gaya kartu, dan tampilan halaman masuk |
+| Desain | Tema siap pakai (termasuk tema bidang usaha seperti Kesehatan, Keuangan, Pendidikan, Konstruksi, Kuliner, Logistik, dan Kreatif, serta Hacker yang bergaya terminal), warna, huruf, bentuk sudut, sidebar, latar isi, gaya kartu, dan tampilan halaman masuk |
 | Menu | Ubah judul, ikon, urutan, dan sembunyikan menu; tambah tautan sendiri |
 | Situs | Nama aplikasi, deskripsi, logo, dan favicon |
 

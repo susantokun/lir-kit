@@ -84,6 +84,11 @@ export const FONTS: Record<
     family: '"Lora", ui-serif, Georgia, Cambria, "Times New Roman", serif',
     google: 'Lora',
   },
+  mono: {
+    label: 'JetBrains Mono',
+    family: '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+    google: 'JetBrains+Mono',
+  },
 };
 
 export const FONT_SIZES: Record<string, string> = {
@@ -260,8 +265,36 @@ export function chartPalette(primary: string, accent?: string, surface = '#fffff
   return [primary, ...chosen.slice(1).map((color) => readableAgainst(color, surface, 3.3))];
 }
 
+/** Petak hujan kode: lebar dan tinggi (px) agar sambungannya rapat saat berulang. */
+export const BINARY_TILE = { width: 96, height: 128 };
+
+/** Kolom angka biner yang ekornya memudar ke atas, seperti layar terminal. Tiap kolom: posisi x, baris awal, angkanya. */
+const BINARY_COLUMNS: [number, number, string][] = [
+  [4, 0, '10110'],
+  [28, 3, '0100'],
+  [52, 1, '110101'],
+  [76, 5, '0011'],
+];
+
+function binaryTile(color: string, opacity: number): string {
+  const rows = BINARY_TILE.height / 16;
+  const digits = BINARY_COLUMNS.flatMap(([x, start, text]) =>
+    [...text].map((digit, i) => {
+      const fade = (opacity * (i + 1)) / text.length;
+
+      return `<text x='${x}' y='${((start + i) % rows) * 16 + 12}' fill-opacity='${fade.toFixed(3)}'>${digit}</text>`;
+    }),
+  ).join('');
+
+  return `<svg xmlns='http://www.w3.org/2000/svg' width='${BINARY_TILE.width}' height='${BINARY_TILE.height}'><g fill='${color}' font-family='Consolas,Menlo,monospace' font-size='12'>${digits}</g></svg>`;
+}
+
 /** Motif SVG berulang dengan warna garisnya, sebagai url() untuk background-image. */
 export function motif(name: string, color: string, opacity: number): string {
+  if (name === 'binary') {
+    return `url("data:image/svg+xml,${encodeURIComponent(binaryTile(color, opacity))}")`;
+  }
+
   const stroke = `fill='none' stroke='${color}' stroke-opacity='${opacity}' stroke-width='1.2'`;
   const svg =
     name === 'kawung'
@@ -348,6 +381,11 @@ function backgroundRules(name: string, color: Design['color']): string {
       css +=
         `html:root [data-slot="sidebar-inset"]{background-image:${motif(name, light, 0.13)};}` +
         `html.dark [data-slot="sidebar-inset"]{background-image:${motif(name, dark, 0.16)};}`;
+      break;
+    case 'binary':
+      css +=
+        `html:root [data-slot="sidebar-inset"]{background-image:${motif(name, light, 0.1)};}` +
+        `html.dark [data-slot="sidebar-inset"]{background-image:${motif(name, dark, 0.12)};}`;
       break;
   }
 

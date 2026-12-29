@@ -38,6 +38,7 @@ final class ThemeColor
         'gold' => '#8a5a00',
         'royal' => '#1e2b58',
         'galaxy' => '#4f46e5',
+        'hacker' => '#14532d',
     ];
 
     /**
@@ -68,6 +69,7 @@ final class ThemeColor
         'gold' => 'Emas',
         'royal' => 'Keraton',
         'galaxy' => 'Galaksi',
+        'hacker' => 'Hacker',
     ];
 
     private const HEX = '/\A#[0-9a-f]{6}\z/';

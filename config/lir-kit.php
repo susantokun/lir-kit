@@ -73,22 +73,22 @@ return [
     /*
     | Desain bawaan aplikasi ini. Admin bisa menggantinya di Pengaturan > Desain.
     |   color           : warna utama: blue, green, teal, violet, rose, red, orange, slate, lime, health,
-    |                     finance, education, construction, culinary, logistics, creative, batik, ocean, sunset, gold, royal, galaxy, kode "#rrggbb", atau "default".
+    |                     finance, education, construction, culinary, logistics, creative, batik, ocean, sunset, gold, royal, galaxy, hacker, kode "#rrggbb", atau "default".
     |                     Kosong atau "default" = warna dari CSS aplikasi sendiri. Diisi lewat
     |                     `php artisan lir-kit:install --color=blue`, di sini, atau LIR_THEME_COLOR di .env.
     | Pengaturan lain bernilai null = tampilan bawaan halaman:
-    |   font            : system, inter, jakarta, poppins, nunito, manrope, outfit, space, bricolage, sora, lora
-    |                     (selain system dimuat dari Google Fonts; lora berkait/serif)
+    |   font            : system, inter, jakarta, poppins, nunito, manrope, outfit, space, bricolage, sora, lora, mono
+    |                     (selain system dimuat dari Google Fonts; lora berkait/serif, mono JetBrains Mono)
     |   font_size       : small, normal, large
     |   radius          : none, small, medium, large (kelengkungan sudut)
     |   appearance      : light, dark, system (mode awal bagi yang belum memilih)
     |   sidebar_style   : plain, tinted, dark, brand
     |   sidebar_variant : sidebar, floating, inset
     |   content_width   : full, boxed
-    |   background      : plain, tinted, gradient, dots, grid, kawung, geometric (latar isi, diwarnai warna utama)
+    |   background      : plain, tinted, gradient, dots, grid, kawung, geometric, binary (latar isi, diwarnai warna utama)
     |   card_style      : bordered, elevated, glass (kartu bergaris, berbayang, atau kaca buram)
     |   auth_layout     : split, split-right, centered
-    |   auth_background : dots, grid, aurora, plain
+    |   auth_background : dots, grid, aurora, binary, plain
     */
     'design' => [
         'color' => env('LIR_THEME_COLOR'),

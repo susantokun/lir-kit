@@ -25,17 +25,17 @@ class DesignSettings
      * @var array<string, list<string>>
      */
     public const OPTIONS = [
-        'font' => ['system', 'inter', 'jakarta', 'poppins', 'nunito', 'manrope', 'outfit', 'space', 'bricolage', 'sora', 'lora'],
+        'font' => ['system', 'inter', 'jakarta', 'poppins', 'nunito', 'manrope', 'outfit', 'space', 'bricolage', 'sora', 'lora', 'mono'],
         'font_size' => ['small', 'normal', 'large'],
         'radius' => ['none', 'small', 'medium', 'large'],
         'appearance' => ['light', 'dark', 'system'],
         'sidebar_style' => ['plain', 'tinted', 'dark', 'brand'],
         'sidebar_variant' => ['sidebar', 'floating', 'inset'],
         'content_width' => ['full', 'boxed'],
-        'background' => ['plain', 'tinted', 'gradient', 'dots', 'grid', 'kawung', 'geometric'],
+        'background' => ['plain', 'tinted', 'gradient', 'dots', 'grid', 'kawung', 'geometric', 'binary'],
         'card_style' => ['bordered', 'elevated', 'glass'],
         'auth_layout' => ['split', 'split-right', 'centered'],
-        'auth_background' => ['dots', 'grid', 'aurora', 'plain'],
+        'auth_background' => ['dots', 'grid', 'aurora', 'binary', 'plain'],
     ];
 
     /**
