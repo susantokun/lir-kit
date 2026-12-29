@@ -3,6 +3,25 @@
 Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis dengan bagian
 **Backend**, **Frontend** (apakah perlu `vendor:publish --tag=lir-kit-js --force`), dan **Upgrade** (langkah khusus).
 
+## [1.5.0] - 2026-12-29
+
+### Backend
+- **Nilai desain baru:** warna `programmer` dan `sap`, latar isi `code` dan `window`, gaya kartu `titled`, dan latar halaman
+  masuk `code` dan `abap`. Halaman undangan ikut memakai latar `code` dan `abap`. Desain yang sudah tersimpan tidak berubah.
+
+### Frontend
+- **Tema siap pakai Programmer:** biru editor di atas abu gelap, huruf JetBrains Mono, dan simbol kode di latar isi. Panel
+  halaman masuknya jendela editor kode yang menampilkan poin unggulan dari Pengaturan > Desain, dan formnya bertab berkas.
+- **Tema siap pakai SAP Signature:** meniru tema SAP Signature di SAP GUI, dengan latar biru pucat, tombol utama dan menu
+  terpilih kuning, kartu berbilah judul, dan bilah atas seperti toolbar. Panel halaman masuknya editor ABAP (SE38) yang
+  menampilkan poin unggulan sebagai program. Tanpa logo SAP, dan hurufnya huruf sistem (tidak memuat Google Fonts).
+- Latar **Simbol kode** dan **Jendela klasik**, kartu **Berbilah judul**, serta latar halaman masuk **Editor kode** dan
+  **Editor ABAP** juga bisa dipilih sendiri-sendiri untuk tema lain.
+- Perlu `vendor:publish --tag=lir-kit-js --force`, lalu pulihkan `adapters.ts` (`php artisan lir-kit:update` melakukan keduanya).
+
+### Upgrade
+- `composer update susantokun/lir-kit` lalu `php artisan lir-kit:update`. Tidak ada migrasi atau config yang wajib diubah.
+
 ## [1.4.0] - 2026-12-29
 
 ### Frontend

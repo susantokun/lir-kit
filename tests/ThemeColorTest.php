@@ -171,7 +171,7 @@ it('lets the design page follow the settings ability when it has none of its own
 it('accepts the named theme presets and colors emails with them', function (string $preset) {
     expect(ThemeColor::normalize($preset))->toBe($preset)
         ->and(ThemeColor::hex($preset))->toMatch('/\A#[0-9a-f]{6}\z/');
-})->with(['health', 'finance', 'education', 'construction', 'culinary', 'logistics', 'creative', 'batik', 'ocean', 'sunset', 'gold', 'hacker']);
+})->with(['health', 'finance', 'education', 'construction', 'culinary', 'logistics', 'creative', 'batik', 'ocean', 'sunset', 'gold', 'hacker', 'programmer', 'sap']);
 
 it('offers the same presets with the same light colors on both sides', function () {
     $script = (string) file_get_contents(dirname(__DIR__).'/resources/js/theme-color.ts');
@@ -196,10 +196,20 @@ it('saves the page background and card style', function () {
         ->assertJsonPath('design.card_style', 'glass');
 });
 
-it('saves the hacker theme with its font and code rain', function () {
-    $theme = ['color' => 'hacker', 'font' => 'mono', 'background' => 'binary', 'auth_background' => 'binary'];
-
+it('saves the themes for technical teams with their own backgrounds and cards', function (array $theme) {
     $this->actingAs(colorAdmin())->putJson('/lir-kit/design', $theme)->assertOk();
 
     expect(LirKit::design())->toMatchArray($theme);
-});
+})->with([
+    'hacker' => [['color' => 'hacker', 'font' => 'mono', 'background' => 'binary', 'auth_background' => 'binary']],
+    'programmer' => [['color' => 'programmer', 'font' => 'mono', 'background' => 'code', 'auth_background' => 'code']],
+    'sap signature' => [['color' => 'sap', 'font' => 'system', 'background' => 'window', 'card_style' => 'titled', 'auth_background' => 'abap']],
+]);
+
+it('offers the same design values on the settings page as the server accepts', function (string $key) {
+    $script = (string) file_get_contents(dirname(__DIR__).'/resources/js/design-options.tsx');
+    preg_match('/^  '.$key.': \[$(.*?)^  \],$/ms', $script, $section);
+    preg_match_all("/value: '([\w-]+)'/", $section[1] ?? '', $matches);
+
+    expect($matches[1])->toEqualCanonicalizing(DesignSettings::OPTIONS[$key]);
+})->with(['background', 'card_style', 'auth_layout', 'auth_background']);

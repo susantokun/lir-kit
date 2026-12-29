@@ -73,7 +73,7 @@ return [
     /*
     | Desain bawaan aplikasi ini. Admin bisa menggantinya di Pengaturan > Desain.
     |   color           : warna utama: blue, green, teal, violet, rose, red, orange, slate, lime, health,
-    |                     finance, education, construction, culinary, logistics, creative, batik, ocean, sunset, gold, royal, galaxy, hacker, kode "#rrggbb", atau "default".
+    |                     finance, education, construction, culinary, logistics, creative, batik, ocean, sunset, gold, royal, galaxy, hacker, programmer, sap, kode "#rrggbb", atau "default".
     |                     Kosong atau "default" = warna dari CSS aplikasi sendiri. Diisi lewat
     |                     `php artisan lir-kit:install --color=blue`, di sini, atau LIR_THEME_COLOR di .env.
     | Pengaturan lain bernilai null = tampilan bawaan halaman:
@@ -85,10 +85,10 @@ return [
     |   sidebar_style   : plain, tinted, dark, brand
     |   sidebar_variant : sidebar, floating, inset
     |   content_width   : full, boxed
-    |   background      : plain, tinted, gradient, dots, grid, kawung, geometric, binary (latar isi, diwarnai warna utama)
-    |   card_style      : bordered, elevated, glass (kartu bergaris, berbayang, atau kaca buram)
+    |   background      : plain, tinted, gradient, dots, grid, kawung, geometric, binary, code, window (latar isi, diwarnai warna utama)
+    |   card_style      : bordered, elevated, glass, titled (kartu bergaris, berbayang, kaca buram, atau berbilah judul)
     |   auth_layout     : split, split-right, centered
-    |   auth_background : dots, grid, aurora, binary, plain
+    |   auth_background : dots, grid, aurora, binary, code, abap, plain
     */
     'design' => [
         'color' => env('LIR_THEME_COLOR'),

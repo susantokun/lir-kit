@@ -9,7 +9,8 @@ import { SwitchConfirm } from '../shell/switch-confirm';
 import { useDesign } from '../design';
 import '../form.css';
 import { AuthDecoration } from './auth-decoration';
-import { AuthTerminal, CornerMarks, terminalPanel } from './auth-terminal';
+import { AuthFormBar, authScreenPanel, AuthScreen, hasAuthScreen } from './auth-editor';
+import { CornerMarks } from './auth-terminal';
 import { SiteHead } from './site-head';
 
 /** Animasi masuk untuk tiap blok halaman auth; beri jeda bertambah lewat enter(). */
@@ -54,7 +55,8 @@ export function AuthSplitLayout({
   const centered = design.auth_layout === 'centered';
   const reversed = design.auth_layout === 'split-right';
   const background = design.auth_background ?? 'dots';
-  // Latar "Hujan kode": panel menjadi layar terminal, poin unggulannya keluaran perintah.
+  // Latar "Hujan kode", "Editor kode", dan "Editor ABAP": panel berisi layar kerja yang menampilkan poin unggulan.
+  const screen = hasAuthScreen(background);
   const terminal = background === 'binary';
   // Identitas dari Pengaturan > Situs didahulukan, seperti sidebar; nilai brand mengisi yang kosong.
   const { site } = usePage<{
@@ -125,10 +127,11 @@ export function AuthSplitLayout({
           className={cn(
             'relative hidden overflow-hidden bg-primary p-12 text-primary-foreground lg:flex lg:flex-col lg:justify-between',
             reversed && 'lg:order-last',
-            terminal && 'gap-8 border-primary-foreground/25 lg:border-r',
+            screen && 'gap-8',
+            terminal && 'border-primary-foreground/25 lg:border-r',
             terminal && reversed && 'lg:border-r-0 lg:border-l',
           )}
-          style={terminalPanel(background, design.color)}
+          style={authScreenPanel(background, design.color)}
         >
           <AuthDecoration variant={background} />
 
@@ -145,12 +148,12 @@ export function AuthSplitLayout({
                 </p>
               )}
             </div>
-            {terminal && (
+            {screen && (
               <div className={ENTER} style={enter(280)}>
-                <AuthTerminal name={name} points={points.map(({ text }) => text)} />
+                <AuthScreen background={background} name={name} points={points.map(({ text }) => text)} />
               </div>
             )}
-            {!terminal && points.length > 0 && (
+            {!screen && points.length > 0 && (
               <ul className="flex flex-col gap-4">
                 {points.map(({ icon: Icon, text }, i) => (
                   <li
@@ -177,8 +180,8 @@ export function AuthSplitLayout({
         </aside>
 
         <main className="relative flex items-center justify-center bg-muted/40 p-4 py-16 sm:p-10 sm:py-16 lg:bg-background">
-          {/* Di layar kecil panelnya tersembunyi, jadi hujannya pindah ke belakang form. */}
-          {terminal && (
+          {/* Di layar kecil panelnya tersembunyi, jadi latarnya pindah ke belakang form. */}
+          {screen && (
             <div aria-hidden className="absolute inset-0 overflow-hidden lg:hidden">
               <AuthDecoration variant={background} onPage />
             </div>
@@ -188,10 +191,17 @@ export function AuthSplitLayout({
           <div
             className={cn(
               'relative flex w-full max-w-md flex-col gap-7 rounded-2xl border bg-card p-7 shadow-sm sm:p-9',
-              terminal ? 'rounded-none lg:bg-card/60 lg:shadow-[0_0_60px_-30px_var(--primary)]' : 'lg:max-w-sm lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none',
+              terminal && 'rounded-none lg:bg-card/60 lg:shadow-[0_0_60px_-30px_var(--primary)]',
+              screen && !terminal && 'overflow-hidden rounded-lg shadow-lg',
+              !screen && 'lg:max-w-sm lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none',
             )}
           >
             {terminal && <CornerMarks />}
+            {screen && !terminal && (
+              <div className="-mx-7 -mt-7 sm:-mx-9 sm:-mt-9">
+                <AuthFormBar background={background} title={title} />
+              </div>
+            )}
             <div className="lg:hidden">{identity('size-9')}</div>
             {children}
           </div>

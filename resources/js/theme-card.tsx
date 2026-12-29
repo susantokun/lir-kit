@@ -14,7 +14,7 @@ const NEUTRAL = '#262626';
 const NIGHT = { surface: '#0b0c10', card: '#16181d', line: 'rgb(255 255 255 / 0.14)', text: 'rgb(255 255 255 / 0.8)' };
 
 /** Sidebar gambar mini: latar dan warna garisnya. */
-function sidebarLook(style: string | undefined, accent: string, dark = false, highlight = '#ffffff') {
+function sidebarLook(style: string | undefined, accent: string, dark = false, highlight = '#ffffff', selection = accent) {
   if (dark && (style === 'plain' || style === 'tinted' || style === undefined)) {
     return { background: style === 'tinted' ? `color-mix(in srgb, ${accent} 12%, ${NIGHT.surface})` : NIGHT.surface, line: NIGHT.line, active: accent };
   }
@@ -25,7 +25,7 @@ function sidebarLook(style: string | undefined, accent: string, dark = false, hi
     case 'brand':
       return { background: accent, line: 'rgb(255 255 255 / 0.45)', active: highlight };
     case 'tinted':
-      return { background: `color-mix(in srgb, ${accent} 11%, #ffffff)`, line: 'rgb(0 0 0 / 0.14)', active: accent };
+      return { background: `color-mix(in srgb, ${accent} 11%, #ffffff)`, line: 'rgb(0 0 0 / 0.14)', active: selection };
     default:
       return { background: '#f7f7f8', line: 'rgb(0 0 0 / 0.13)', active: accent };
   }
@@ -47,6 +47,10 @@ function surfaceLook(background: string | undefined, accent: string, glow: strin
         backgroundImage: motif(background, accent, 0.4),
         backgroundSize: background === 'kawung' ? '20px 20px' : '24px 24px',
       };
+    case 'code':
+      return { background: tint, backgroundImage: motif(background, accent, 0.4), backgroundSize: '56px 56px' };
+    case 'window':
+      return { background: `color-mix(in srgb, ${accent} 12%, ${dark ? NIGHT.surface : '#ffffff'})` };
     case 'binary':
       return { background: tint, backgroundImage: motif(background, accent, 0.5), backgroundSize: '48px 64px' };
     case 'gradient':
@@ -80,6 +84,11 @@ function cardLook(style: string | undefined, accent: string, dark = false): Reac
       return { background: '#ffffff', boxShadow: `0 4px 10px -4px color-mix(in srgb, ${accent} 35%, rgb(0 0 0 / 0.25))`, border: '1px solid rgb(0 0 0 / 0.04)' };
     case 'glass':
       return { background: 'rgb(255 255 255 / 0.6)', border: '1px solid rgb(255 255 255 / 0.8)', backdropFilter: 'blur(4px)' };
+    case 'titled':
+      return {
+        background: `linear-gradient(color-mix(in srgb, ${accent} 26%, #ffffff) 0 5px, #ffffff 5px)`,
+        border: `1px solid color-mix(in srgb, ${accent} 40%, #ffffff)`,
+      };
     default:
       return { background: '#ffffff', border: `1px solid color-mix(in srgb, ${accent} 14%, rgb(0 0 0 / 0.12))` };
   }
@@ -90,9 +99,11 @@ function Preview({ values }: { values: Theme['values'] }) {
   const shades = themeShades(values.color);
   const dark = values.appearance === 'dark';
   const accent = (dark ? shades?.dark.color : shades?.light.color) ?? NEUTRAL;
-  const surface = surfaceLook(values.background, accent, shades?.accent ?? accent, shades?.dark.color ?? accent, dark);
-  const card = cardLook(values.card_style, accent, dark);
-  const side = sidebarLook(values.sidebar_style, values.sidebar_style === 'brand' ? (shades?.light.color ?? accent) : accent, dark, shades?.highlight?.color);
+  const tint = (!dark && shades?.tint) || accent;
+  const button = shades?.button ? `linear-gradient(${shades.button.join(', ')})` : accent;
+  const surface = surfaceLook(values.background, tint, shades?.accent ?? accent, shades?.dark.color ?? accent, dark);
+  const card = cardLook(values.card_style, tint, dark);
+  const side = sidebarLook(values.sidebar_style, values.sidebar_style === 'brand' ? (shades?.light.color ?? accent) : values.sidebar_style === 'tinted' ? tint : accent, dark, shades?.highlight?.color, shades?.selection);
   const ink = dark ? NIGHT.text : 'rgb(0 0 0 / 0.55)';
   const radius = `calc(${RADII[values.radius ?? 'medium'] ?? RADII.medium} * 0.6)`;
   const floating = values.sidebar_variant === 'floating';
@@ -128,7 +139,7 @@ function Preview({ values }: { values: Theme['values'] }) {
       >
         <span className="flex items-center justify-between">
           <span className="h-2 w-2/5 rounded-full" style={{ background: dark ? NIGHT.text : '#262626' }} />
-          <span className="h-3 w-7" style={{ background: accent, borderRadius: radius }} />
+          <span className="h-3 w-7" style={{ background: button, borderRadius: radius, border: shades?.button && '1px solid rgb(0 0 0 / 0.35)' }} />
         </span>
         <span className="grid grid-cols-3 gap-1">
           {[0, 1, 2].map((i) => (

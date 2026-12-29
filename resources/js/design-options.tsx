@@ -379,6 +379,44 @@ export const DESIGN_THEMES: {
       auth_background: 'binary',
     },
   },
+  {
+    name: t('Programmer'),
+    description: t('Biru editor di atas abu gelap dengan simbol kode, seperti bekerja di dalam IDE.'),
+    swatch: ['#4fc1ff', '#c586c0', '#14161c'],
+    values: {
+      color: 'programmer',
+      font: 'mono',
+      font_size: 'normal',
+      radius: 'small',
+      appearance: 'dark',
+      sidebar_style: 'tinted',
+      sidebar_variant: 'inset',
+      content_width: 'full',
+      background: 'code',
+      card_style: 'bordered',
+      auth_layout: 'split',
+      auth_background: 'code',
+    },
+  },
+  {
+    name: t('SAP Signature'),
+    description: t('Biru pucat, tombol kuning, dan bilah judul seperti SAP GUI, untuk tim SAP dan ABAP.'),
+    swatch: ['#3759a7', '#fcdd82', '#eaf1f6'],
+    values: {
+      color: 'sap',
+      font: 'system',
+      font_size: 'normal',
+      radius: 'small',
+      appearance: 'light',
+      sidebar_style: 'tinted',
+      sidebar_variant: 'sidebar',
+      content_width: 'full',
+      background: 'window',
+      card_style: 'titled',
+      auth_layout: 'split',
+      auth_background: 'abap',
+    },
+  },
 ];
 
 /** Gambar mini halaman: kotak sebagai persentase [kiri, atas, lebar, tinggi] dengan sebuah class. */
@@ -404,10 +442,10 @@ function Sketch({ boxes }: { boxes: [number, number, number, number, string][] }
   );
 }
 
-/** Hujan kode biner sebagai mask, jadi warnanya ikut warna utama yang sedang dicoba. */
-const BINARY_MASK: React.CSSProperties = {
-  maskImage: motif('binary', '#000000', 1),
-  maskSize: '60px 80px',
+/** Motif huruf sebagai mask, jadi warnanya ikut warna utama yang sedang dicoba. */
+const TEXT_MASKS: Record<string, React.CSSProperties> = {
+  binary: { maskImage: motif('binary', '#000000', 1), maskSize: '60px 80px' },
+  code: { maskImage: motif('code', '#000000', 1), maskSize: '72px 72px' },
 };
 
 const LINE = 'rounded-sm bg-muted-foreground/25';
@@ -440,23 +478,35 @@ const signIn = (panel: number | null): ReactNode => (
   />
 );
 
-const pattern = (className: string, binary = false): ReactNode => (
+const pattern = (className: string, content?: ReactNode): ReactNode => (
   <span
     aria-hidden
     className={`relative block h-14 w-full overflow-hidden rounded-md bg-primary text-primary-foreground ${className}`}
   >
-    {binary && <span className="absolute inset-0 bg-current opacity-70" style={BINARY_MASK} />}
+    {content}
+  </span>
+);
+
+/** Gambar mini jendela editor untuk latar halaman masuk: [indentasi, lebar, class] tiap baris kode dalam persen. */
+const editor = (frame: string, bar: string, lines: [number, number, string][]): ReactNode => (
+  <span className={`absolute inset-x-[14%] top-[16%] bottom-[-10%] flex flex-col overflow-hidden rounded-sm border ${frame}`}>
+    <span className={`h-2 shrink-0 ${bar}`} />
+    <span className="flex flex-col gap-1 p-1.5">
+      {lines.map(([left, width, color], i) => (
+        <span key={i} className={`h-1 rounded-full ${color}`} style={{ marginLeft: `${left}%`, width: `${width}%` }} />
+      ))}
+    </span>
   </span>
 );
 
 /** Gambar mini latar isi: warna lembut primary di bawah gradasi, titik, garis, atau motif. */
-const surface = (className: string, motifName?: 'kawung' | 'geometric' | 'binary'): ReactNode => (
+const surface = (className: string, motifName?: 'kawung' | 'geometric' | 'binary' | 'code'): ReactNode => (
   <span
     aria-hidden
     className={`relative block h-14 w-full overflow-hidden rounded-md border bg-primary/5 ${className}`}
   >
-    {motifName === 'binary' && <span className="absolute inset-0 bg-primary opacity-60" style={BINARY_MASK} />}
-    {motifName && motifName !== 'binary' && (
+    {motifName && TEXT_MASKS[motifName] && <span className="absolute inset-0 bg-primary opacity-60" style={TEXT_MASKS[motifName]} />}
+    {motifName && !TEXT_MASKS[motifName] && (
       <svg className="absolute inset-0 size-full text-primary/45" aria-hidden>
         <defs>
           <pattern id={`lir-motif-${motifName}`} width={motifName === 'kawung' ? 22 : 28} height={motifName === 'kawung' ? 22 : 28} patternUnits="userSpaceOnUse">
@@ -606,6 +656,12 @@ export const CHOICES: Record<Exclude<DesignKey, 'color'>, Choice[]> = {
     { value: 'kawung', label: t('Batik kawung'), art: surface('', 'kawung') },
     { value: 'geometric', label: t('Bintang geometris'), art: surface('', 'geometric') },
     { value: 'binary', label: t('Hujan kode'), art: surface('', 'binary') },
+    { value: 'code', label: t('Simbol kode'), art: surface('', 'code') },
+    {
+      value: 'window',
+      label: t('Jendela klasik'),
+      art: surface('[background-image:linear-gradient(to_bottom,color-mix(in_oklab,var(--primary)_35%,transparent)_0_14%,color-mix(in_oklab,var(--primary)_12%,transparent)_14%)]'),
+    },
   ],
   card_style: [
     { value: 'bordered', label: t('Bergaris'), art: cards('border border-foreground/25') },
@@ -614,6 +670,11 @@ export const CHOICES: Record<Exclude<DesignKey, 'color'>, Choice[]> = {
       value: 'glass',
       label: t('Kaca buram'),
       art: cards('bg-background/60 ring-1 ring-white/60 backdrop-blur-sm', '[background-image:radial-gradient(circle_at_90%_0%,color-mix(in_oklab,var(--primary)_45%,transparent),transparent_60%)]'),
+    },
+    {
+      value: 'titled',
+      label: t('Berbilah judul'),
+      art: cards('border border-primary/35 [background-image:linear-gradient(to_bottom,color-mix(in_oklab,var(--primary)_28%,transparent)_0_28%,transparent_28%)]'),
     },
   ],
   auth_layout: [
@@ -637,7 +698,33 @@ export const CHOICES: Record<Exclude<DesignKey, 'color'>, Choice[]> = {
       label: t('Aurora'),
       art: pattern('[background-image:radial-gradient(circle_at_80%_10%,rgb(255_255_255/0.55),transparent_55%),radial-gradient(circle_at_10%_100%,rgb(0_0_0/0.35),transparent_60%)]'),
     },
-    { value: 'binary', label: t('Hujan kode'), art: pattern('', true) },
+    { value: 'binary', label: t('Hujan kode'), art: pattern('', <span className="absolute inset-0 bg-current opacity-70" style={TEXT_MASKS.binary} />) },
+    {
+      value: 'code',
+      label: t('Editor kode'),
+      art: pattern(
+        '',
+        editor('border-white/20 bg-[#14161c]', 'bg-white/15', [
+          [0, 45, 'bg-[#7fb069]'],
+          [0, 70, 'bg-[#c586c0]'],
+          [10, 55, 'bg-[#ce9178]'],
+          [10, 40, 'bg-[#9cdcfe]'],
+        ]),
+      ),
+    },
+    {
+      value: 'abap',
+      label: t('Editor ABAP'),
+      art: pattern(
+        '',
+        editor('border-[#1c397a] bg-white', 'bg-gradient-to-b from-[#4469be] to-[#1c397a]', [
+          [0, 45, 'bg-[#0000ff]/70'],
+          [0, 60, 'bg-neutral-400'],
+          [10, 65, 'bg-[#2f7a08]'],
+          [10, 50, 'bg-[#2f7a08]'],
+        ]),
+      ),
+    },
     { value: 'plain', label: t('Polos'), art: pattern('') },
   ],
 };

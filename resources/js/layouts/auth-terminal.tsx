@@ -33,7 +33,8 @@ html[data-lir-motion=reduce] .lir-term-scan { display: none; }
 }
 `;
 
-function Motion() {
+/** Gaya gerak layar kerja di panel; dipasang sekali di <head>. */
+export function TerminalMotion() {
   return (
     <style href="lir-kit-auth-terminal" precedence="default">
       {MOTION}
@@ -65,7 +66,7 @@ const COLUMNS = Array.from({ length: 56 }, (_, i) => {
 export function CodeRain({ className }: { className?: string }) {
   return (
     <>
-      <Motion />
+      <TerminalMotion />
       <div
         aria-hidden
         className={cn('pointer-events-none absolute inset-0 overflow-hidden select-none [container-type:size]', className)}
@@ -131,14 +132,14 @@ export function terminalPanel(background: string, color: string | null | undefin
 }
 
 /** Nama aplikasi sebagai nama mesin, mis. "Toko Maju" menjadi "toko-maju". */
-const host = (name: string) =>
+export const host = (name: string) =>
   name
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '') || 'app';
 
 /** Milidetik per huruf yang diketik. */
-const KEYSTROKE = 65;
+export const KEYSTROKE = 65;
 
 /**
  * Jendela terminal yang mengetik perintah lalu menampilkan poin unggulan panel sebagai keluarannya. `compact` untuk
@@ -186,7 +187,7 @@ export function AuthTerminal({ name, points, compact = false }: { name: string; 
       )}
       style={{ fontFamily: FONTS.mono.family }}
     >
-      <Motion />
+      <TerminalMotion />
       <div aria-hidden className={cn('flex items-center border-b border-primary-foreground/20 bg-primary-foreground/10', compact ? 'gap-1 px-2 py-1' : 'gap-1.5 px-3.5 py-2')}>
         {[0.9, 0.5, 0.25].map((opacity) => (
           <span key={opacity} className={cn('rounded-full bg-primary-foreground', compact ? 'size-1' : 'size-2.5')} style={{ opacity }} />

@@ -5,8 +5,8 @@ import { t } from './adapters';
 import type { AuthPageForm } from './auth-page-fields';
 import { useDesign } from './design';
 import { AuthDecoration } from './layouts/auth-decoration';
+import { AuthScreen, authScreenPanel, hasAuthScreen } from './layouts/auth-editor';
 import type { AuthBrand } from './layouts/auth-split-layout';
-import { AuthTerminal, terminalPanel } from './layouts/auth-terminal';
 import { MENU_ICONS } from './menu-icons';
 import { PreviewCard } from './preview';
 import { BrandMark } from './shell/brand-mark';
@@ -19,7 +19,7 @@ function FormSketch({ className }: { className?: string }) {
       <div className="mb-1 h-1.5 w-3/5 rounded-full bg-muted-foreground/40" />
       <div className="h-6 rounded-md border bg-background" />
       <div className="h-6 rounded-md border bg-background" />
-      <div className="h-6 rounded-md bg-primary" />
+      <div data-slot="button" className="h-6 rounded-md bg-primary" />
     </div>
   );
 }
@@ -47,7 +47,7 @@ export function AuthPagePreview({
   const description = site?.tagline || null;
   const centered = layout === 'centered';
   const variant = background ?? 'dots';
-  const terminal = variant === 'binary';
+  const screen = hasAuthScreen(variant);
   const { color } = useDesign();
   const unknown = <span className="italic opacity-70">{t('Teks bawaan aplikasi')}</span>;
 
@@ -95,7 +95,7 @@ export function AuthPagePreview({
                 'relative flex flex-col justify-between gap-4 overflow-hidden bg-primary p-5 text-primary-foreground',
                 layout === 'split-right' && 'order-last',
               )}
-              style={terminalPanel(variant, color)}
+              style={authScreenPanel(variant, color)}
             >
               <AuthDecoration variant={variant} />
               <div className="relative">{identity(true)}</div>
@@ -104,8 +104,8 @@ export function AuthPagePreview({
                   <p className="text-base leading-snug font-semibold">{headline}</p>
                   {tagline && <p className="text-[0.65rem] text-primary-foreground/75">{tagline}</p>}
                 </div>
-                {terminal && <AuthTerminal compact name={name} points={points.map(({ text }) => text)} />}
-                {!terminal && points.length > 0 && (
+                {screen && <AuthScreen compact background={variant} name={name} points={points.map(({ text }) => text)} />}
+                {!screen && points.length > 0 && (
                   <ul className="flex flex-col gap-1.5">
                     {points.map(({ icon: Icon, text }, index) => (
                       <li key={index} className="flex items-center gap-1.5 text-[0.65rem]">

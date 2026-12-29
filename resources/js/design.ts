@@ -134,17 +134,22 @@ function sidebarRules(style: string, color: Design['color']): string {
   }
 
   if (style === 'tinted') {
-    const tinted = (base: string) =>
+    const tinted = (base: string, selection?: string) =>
       vars({
         sidebar: `color-mix(in oklab,${base} 7%,var(--background))`,
         'sidebar-foreground': 'var(--foreground)',
-        'sidebar-accent': `color-mix(in oklab,${base} 16%,var(--background))`,
+        'sidebar-accent': selection ?? `color-mix(in oklab,${base} 16%,var(--background))`,
         'sidebar-accent-foreground': 'var(--foreground)',
         'sidebar-border': `color-mix(in oklab,${base} 18%,var(--background))`,
       });
     const base = (shade: Shade) => (shades ? shade.color : '#737373');
 
-    return `html:root{${tinted(base(light))}}html.dark{${tinted(base(dark))}}`;
+    const selection = shades?.selection;
+
+    return (
+      `html:root{${tinted(shades?.tint ?? base(light), selection)}}` +
+      `html.dark{${tinted(base(dark), selection && `color-mix(in oklab,${selection} 26%,var(--background))`)}}`
+    );
   }
 
   // Sorotan menu di sidebar gelap dibuat lebih terang; di sidebar warna penuh lebih pekat, agar teks putih tetap kontras.
@@ -289,10 +294,37 @@ function binaryTile(color: string, opacity: number): string {
   return `<svg xmlns='http://www.w3.org/2000/svg' width='${BINARY_TILE.width}' height='${BINARY_TILE.height}'><g fill='${color}' font-family='Consolas,Menlo,monospace' font-size='12'>${digits}</g></svg>`;
 }
 
+/** Sisi petak simbol kode (px). */
+export const CODE_TILE = 128;
+
+/** Simbol yang akrab bagi programmer, tersebar di satu petak: posisi x, garis dasar y, ukuran, simbolnya. */
+const CODE_SYMBOLS: [number, number, number, string][] = [
+  [8, 24, 17, '{ }'],
+  [70, 18, 12, '=>'],
+  [96, 46, 15, '</>'],
+  [40, 56, 12, '();'],
+  [6, 84, 13, '//'],
+  [66, 88, 17, '[ ]'],
+  [28, 116, 12, '&&'],
+  [98, 118, 13, '!='],
+];
+
+const escapeXml = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+function codeTile(color: string, opacity: number): string {
+  const symbols = CODE_SYMBOLS.map(
+    ([x, y, size, text]) => `<text x='${x}' y='${y}' font-size='${size}'>${escapeXml(text)}</text>`,
+  ).join('');
+
+  return `<svg xmlns='http://www.w3.org/2000/svg' width='${CODE_TILE}' height='${CODE_TILE}'><g fill='${color}' fill-opacity='${opacity}' font-family='Consolas,Menlo,monospace'>${symbols}</g></svg>`;
+}
+
 /** Motif SVG berulang dengan warna garisnya, sebagai url() untuk background-image. */
 export function motif(name: string, color: string, opacity: number): string {
-  if (name === 'binary') {
-    return `url("data:image/svg+xml,${encodeURIComponent(binaryTile(color, opacity))}")`;
+  if (name === 'binary' || name === 'code') {
+    const tile = name === 'binary' ? binaryTile : codeTile;
+
+    return `url("data:image/svg+xml,${encodeURIComponent(tile(color, opacity))}")`;
   }
 
   const stroke = `fill='none' stroke='${color}' stroke-opacity='${opacity}' stroke-width='1.2'`;
@@ -319,7 +351,7 @@ function backgroundRules(name: string, color: Design['color']): string {
   }
 
   const shades = themeShades(color);
-  const light = shades?.light.color ?? '#737373';
+  const light = shades?.tint ?? shades?.light.color ?? '#737373';
   const dark = shades?.dark.color ?? '#a3a3a3';
   const accent = shades?.accent ?? light;
   const vars = (list: Record<string, string>) =>
@@ -382,6 +414,40 @@ function backgroundRules(name: string, color: Design['color']): string {
         `html:root [data-slot="sidebar-inset"]{background-image:${motif(name, light, 0.13)};}` +
         `html.dark [data-slot="sidebar-inset"]{background-image:${motif(name, dark, 0.16)};}`;
       break;
+    case 'code':
+      css +=
+        `html:root [data-slot="sidebar-inset"]{background-image:${motif(name, light, 0.1)};}` +
+        `html.dark [data-slot="sidebar-inset"]{background-image:${motif(name, dark, 0.09)};}`;
+      break;
+    case 'window': {
+      // Jendela aplikasi desktop klasik: latar dan garis lebih pekat, bilah atas bergradasi seperti toolbar.
+      const toolbar = (root: string, top: string, bottom: string) =>
+        `${root} [data-slot="sidebar-inset"]>header{background-image:linear-gradient(${top},${bottom});}`;
+
+      css +=
+        `html:root{${vars({
+          background: mix(light, 10, '#ffffff'),
+          card: mix(light, 3, '#ffffff'),
+          muted: mix(light, 13, '#f7f7f7'),
+          accent: mix(light, 17, '#f7f7f7'),
+          border: mix(light, 34, '#e3e6ea'),
+          input: mix(light, 40, '#d3d6da'),
+          'muted-foreground': mix(light, 12, '#4a4e56'),
+        })}}` +
+        `html.dark{${vars({
+          background: mix(dark, 10, '#0b0d12'),
+          card: mix(dark, 11, '#15181f'),
+          popover: mix(dark, 11, '#15181f'),
+          muted: mix(dark, 15, '#1a1d24'),
+          accent: mix(dark, 19, '#1a1d24'),
+          border: mix(dark, 26, '#23262d'),
+          input: mix(dark, 32, '#23262d'),
+          'muted-foreground': mix(dark, 12, '#adb2bd'),
+        })}}` +
+        toolbar('html:root', mix(light, 5, '#ffffff'), mix(light, 20, '#ffffff')) +
+        toolbar('html.dark', mix(dark, 18, '#15181f'), mix(dark, 9, '#15181f'));
+      break;
+    }
     case 'binary':
       css +=
         `html:root [data-slot="sidebar-inset"]{background-image:${motif(name, light, 0.1)};}` +
@@ -392,7 +458,7 @@ function backgroundRules(name: string, color: Design['color']): string {
   return css;
 }
 
-/** Kartu bergaris tegas, berbayang lembut, atau kaca buram yang memperlihatkan latar di belakangnya. */
+/** Kartu bergaris tegas, berbayang lembut, kaca buram yang memperlihatkan latar di belakangnya, atau berbilah judul. */
 function cardRules(style: string): string {
   // Bayangan sorot dari motion.ts (`--tw-shadow`) ditambahkan di ujung, bukan menggantikan bayangan gaya kartu.
   const card = (root: string, rules: string) => `${root} [data-slot="card"]{${rules.replace(/;$/, ',var(--tw-shadow,0 0 #0000);')}}`;
@@ -410,9 +476,32 @@ function cardRules(style: string): string {
         card('html:root', 'background:color-mix(in oklab,var(--card) 74%,transparent);backdrop-filter:blur(14px) saturate(1.4);box-shadow:0 0 0 1px rgb(255 255 255/0.6),0 10px 30px -14px color-mix(in oklab,var(--primary) 30%,rgb(0 0 0/0.2));') +
         card('html.dark', 'background:color-mix(in oklab,var(--card) 70%,transparent);backdrop-filter:blur(14px) saturate(1.3);box-shadow:0 0 0 1px rgb(255 255 255/0.08),0 16px 36px -14px rgb(0 0 0/0.7);')
       );
+    case 'titled': {
+      // Judul kartu menjadi bilah bergradasi selebar kartu, seperti kotak grup di aplikasi desktop.
+      const header = '[data-slot="card-header"]:first-child';
+      const strip = (from: number, to: number) =>
+        `linear-gradient(${mix('var(--lir-strip,var(--primary))', from, 'var(--card)')},${mix('var(--lir-strip,var(--primary))', to, 'var(--card)')})`;
+
+      return (
+        card('html', 'box-shadow:0 0 0 1px var(--border);') +
+        `html [data-slot="card"]:has(>${header}){padding-top:0;}` +
+        `html [data-slot="card"]>${header}{padding-block:0.625rem;border-radius:0;border-bottom:1px solid var(--border);background-image:${strip(14, 24)};}` +
+        `html.dark [data-slot="card"]>${header}{background-image:${strip(20, 12)};}`
+      );
+    }
     default:
       return '';
   }
+}
+
+/** Tombol utama dengan gradasinya sendiri, untuk preset yang warna tombolnya berbeda dari warna utama. */
+function buttonRules([top, bottom]: [string, string]): string {
+  const button = 'html [data-slot="button"].bg-primary';
+
+  return (
+    `${button}{background:linear-gradient(${top},${bottom});background-clip:border-box;color:#1a1a1a;border-color:color-mix(in oklab,${bottom} 45%,#4a4a4a);}` +
+    `${button}:hover{background:linear-gradient(${bottom},color-mix(in oklab,${bottom} 88%,#b45309));}`
+  );
 }
 
 /** CSS untuk sebuah desain; kosong bila tidak ada yang diatur. */
@@ -431,6 +520,14 @@ export function designCss(design: Design): string {
         .join('');
     // "html:root" mengalahkan ":root" dan ".dark" milik aplikasi, di mana pun stylesheet-nya dimuat.
     css += `html:root{${rules(shades.light, '#ffffff')}}html.dark{${rules(shades.dark, '#131316')}}`;
+
+    if (shades.tint) {
+      css += `html:root{--lir-strip:${shades.tint};}html.dark{--lir-strip:${shades.dark.color};}`;
+    }
+
+    if (shades.button) {
+      css += buttonRules(shades.button);
+    }
   }
 
   const radius = design.radius ? RADII[design.radius] : undefined;

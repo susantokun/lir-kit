@@ -4,6 +4,14 @@
  */
 export type Shade = { color: string; foreground: string };
 
+/**
+ * Warna khusus sebuah preset, di luar warna utamanya. `tint`: pewarna latar terang; `button`: gradasi tombol utama
+ * (atas, bawah) dengan teks gelap; `selection`: menu yang dipilih di sidebar berwarna lembut.
+ */
+type Extras = { tint?: string; button?: [string, string]; selection?: string };
+
+type Shades = { light: Shade; dark: Shade; accent: string; highlight?: Shade } & Extras;
+
 const WHITE = '#ffffff';
 const INK = '#0a0a0a';
 
@@ -13,7 +21,7 @@ const INK = '#0a0a0a';
  */
 export const THEME_PRESETS: Record<
   string,
-  { label: string; light: Shade; dark: Shade; accent: string; highlight?: Shade }
+  { label: string; accent: string } & Shades
 > = {
   blue: preset('Biru', '#1d4ed8', '#60a5fa', '#0ea5e9'),
   green: preset('Hijau', '#15803d', '#4ade80', '#0d9488'),
@@ -38,16 +46,23 @@ export const THEME_PRESETS: Record<
   royal: preset('Keraton', '#1e2b58', '#a5b4fc', '#c9a227', '#e3c25a'),
   galaxy: preset('Galaksi', '#4f46e5', '#a5b4fc', '#06b6d4'),
   hacker: preset('Hacker', '#14532d', '#39ff6a', '#06b6d4'),
+  programmer: preset('Programmer', '#005fb8', '#4fc1ff', '#c586c0'),
+  sap: preset('SAP Signature', '#3759a7', '#9db8ea', '#f0ab00', '#fcdd82', {
+    tint: '#2d73a5',
+    button: ['#fff5c4', '#ffe88f'],
+    selection: '#fcdd82',
+  }),
 };
 
 /** `highlight`: warna sorotan di sidebar berwarna penuh (mis. emas di atas merah), bawaannya warna teks sidebar itu. */
-function preset(label: string, light: string, dark: string, accent: string, highlight?: string) {
+function preset(label: string, light: string, dark: string, accent: string, highlight?: string, extras: Extras = {}) {
   return {
     label,
     light: { color: light, foreground: WHITE },
     dark: { color: dark, foreground: INK },
     accent,
     ...(highlight ? { highlight: { color: highlight, foreground: INK } } : {}),
+    ...extras,
   };
 }
 
@@ -118,7 +133,7 @@ const lighten = (hex: string, amount: number) =>
 /** Dua gradasi dan warna pendamping (warna sendiri: warna itu juga) untuk nama preset atau "#rrggbb"; null untuk lainnya (tidak ada yang di-override). */
 export function themeShades(
   value: string | null | undefined,
-): { light: Shade; dark: Shade; accent: string; highlight?: Shade } | null {
+): Shades | null {
   if (!value) {
     return null;
   }

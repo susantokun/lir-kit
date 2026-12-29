@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react';
+import { CODE_TILE, motif } from '../design';
 import { CodeRain, Scanlines } from './auth-terminal';
 
 const BASE = 'pointer-events-none absolute';
@@ -40,14 +42,19 @@ html[data-lir-motion=reduce] :is(.lir-auth-a, .lir-auth-b, .lir-auth-c, .lir-aut
 `;
 
 /** Pola yang bergeser tepat satu sel per putaran, jadi tampak mengalir tanpa lompatan. */
-function Pattern({ image, cell, seconds }: { image: string; cell: number; seconds: number }) {
+function Pattern({ image, cell, seconds, mask = false }: { image: string; cell: number; seconds: number; mask?: boolean }) {
+  const size = `${cell}px ${cell}px`;
+  // Gambar SVG tidak mengenal currentColor, jadi dipakai sebagai mask di atas warna teks.
+  const fill: CSSProperties = mask
+    ? { backgroundColor: 'currentColor', maskImage: image, maskSize: size }
+    : { backgroundImage: image, backgroundSize: size };
+
   return (
     <div
       className={`lir-auth-pan ${BASE}`}
       style={{
         inset: -cell,
-        backgroundImage: image,
-        backgroundSize: `${cell}px ${cell}px`,
+        ...fill,
         animationDuration: `${seconds}s`,
         ['--lir-auth-cell' as string]: `${cell}px`,
       }}
@@ -56,8 +63,9 @@ function Pattern({ image, cell, seconds }: { image: string; cell: number; second
 }
 
 /**
- * Latar halaman masuk: titik dengan cahaya lembut (bawaan), grid, cahaya besar ("aurora"), hujan kode ("binary"), atau tanpa latar. Polanya
- * mengalir pelan dan cahayanya melayang; semua diam bagi yang memilih gerakan dikurangi.
+ * Latar halaman masuk: titik dengan cahaya lembut (bawaan), grid, cahaya besar ("aurora"), hujan kode ("binary"),
+ * simbol kode ("code"), bidang biru bergradasi ("abap"), atau tanpa latar. Polanya mengalir pelan dan cahayanya
+ * melayang; semua diam bagi yang memilih gerakan dikurangi.
  * Di panel bermerek digambar dengan warna teks panel; `onPage` untuk halaman polos di balik form tengah, digambar
  * dengan warna utama.
  */
@@ -114,6 +122,42 @@ export function AuthDecoration({
           {!onPage && <div className={`${BASE} inset-0 bg-gradient-to-r from-primary via-primary/70 to-transparent`} />}
           {!onPage && <Scanlines />}
         </div>
+      </>
+    );
+  }
+
+  if (variant === 'code') {
+    return (
+      <>
+        {motion}
+        <div aria-hidden className={`${BASE} inset-0 overflow-hidden ${onPage ? ink : 'text-(--lir-bright)'}`}>
+          <div className={`lir-auth-a ${BASE} -top-32 -right-24 size-[32rem] rounded-full bg-current opacity-20 blur-3xl`} />
+          <div className={`lir-auth-b ${BASE} -bottom-48 -left-32 size-[30rem] rounded-full bg-[#c586c0] opacity-15 blur-3xl`} />
+          <div className={`${BASE} inset-0 ${onPage ? 'opacity-15' : 'opacity-[0.13]'}`}>
+            <Pattern cell={CODE_TILE} image={motif('code', '#000000', 1)} seconds={26} mask />
+          </div>
+        </div>
+      </>
+    );
+  }
+
+  if (variant === 'abap') {
+    return (
+      <>
+        {motion}
+        <div
+          aria-hidden
+          className={`${BASE} inset-0 ${
+            onPage
+              ? 'bg-[linear-gradient(to_bottom,color-mix(in_oklab,var(--primary)_22%,transparent),transparent_60%)]'
+              : 'bg-[linear-gradient(to_bottom,color-mix(in_oklab,var(--primary)_84%,white),var(--primary)_40%,color-mix(in_oklab,var(--primary)_62%,black))]'
+          }`}
+        />
+        <div aria-hidden className={`${BASE} inset-0 overflow-hidden`}>
+          <div className={`lir-auth-a ${BASE} -top-32 -right-24 size-[32rem] rounded-full blur-3xl ${onPage ? glow : 'bg-[#9cc8ee]/35'}`} />
+          <div className={`lir-auth-b ${BASE} -bottom-48 -left-32 size-[30rem] rounded-full blur-3xl ${onPage ? 'bg-[#f0ab00]/20' : 'bg-[#9cc8ee]/20'}`} />
+        </div>
+        {!onPage && <div aria-hidden className={`${BASE} inset-x-0 top-0 h-1 bg-[#f0ab00]`} />}
       </>
     );
   }

@@ -1054,11 +1054,12 @@ Tiap proyek bisa punya tampilannya sendiri. Yang memegang ability di config `des
 starter: `pages/settings/design.tsx`). Perubahan langsung terlihat sebelum disimpan. **Tema siap pakai** mengisi semua pengaturan sekali klik: Korporat, Modern (ungu di atas putih bersih), Elegan (abu kebiruan), Hutan, Grafit (gelap dengan aksen hijau limau), Minimal,
 tema bidang usaha Kesehatan (biru kehijauan yang bersih), Keuangan (zamrud dan emas), Pendidikan (biru dan kuning), Konstruksi (arang dan kuning keselamatan),
 Kuliner (merah tomat dan krem), Logistik (jingga dengan menu gelap), Kreatif (fuksia, huruf Bricolage Grotesque), Nusantara (batik kawung), Samudra, dan Mewah, ditambah dua tema premium Keraton (biru tua dan emas) dan Galaksi (nila dan sian, kartu kaca),
-serta Hacker (hijau terminal di atas hitam, huruf JetBrains Mono, hujan kode biner, dan halaman masuk dengan panel terminal).
+Hacker (hijau terminal di atas hitam, huruf JetBrains Mono, hujan kode biner, dan halaman masuk dengan panel terminal),
+Programmer (biru editor di atas abu gelap, simbol kode, dan halaman masuk dengan jendela editor kode), serta SAP Signature (biru pucat, tombol dan menu terpilih kuning, kartu berbilah judul, dan halaman masuk dengan editor ABAP, meniru tema SAP Signature di SAP GUI).
 
 | Kunci config `design.*` | Pilihan |
 |---|---|
-| `color` | `blue`, `green`, `teal`, `violet`, `rose`, `red`, `orange`, `slate`, `lime`, `health`, `finance`, `education`, `construction`, `culinary`, `logistics`, `creative`, `batik`, `ocean`, `sunset`, `gold`, `royal`, `galaxy`, `hacker`, `#rrggbb`, atau `default` |
+| `color` | `blue`, `green`, `teal`, `violet`, `rose`, `red`, `orange`, `slate`, `lime`, `health`, `finance`, `education`, `construction`, `culinary`, `logistics`, `creative`, `batik`, `ocean`, `sunset`, `gold`, `royal`, `galaxy`, `hacker`, `programmer`, `sap` (tombol utamanya kuning), `#rrggbb`, atau `default` |
 | `font` | `system`, `inter`, `jakarta`, `poppins`, `nunito`, `manrope`, `outfit`, `space` (Space Grotesk), `bricolage` (Bricolage Grotesque), `sora`, `lora` (huruf berkait), `mono` (JetBrains Mono, selebar mesin tik) |
 | `font_size` | `small`, `normal`, `large` |
 | `radius` | `none`, `small`, `medium`, `large` |
@@ -1066,10 +1067,10 @@ serta Hacker (hijau terminal di atas hitam, huruf JetBrains Mono, hujan kode bin
 | `sidebar_style` | `plain`, `tinted`, `dark`, `brand` |
 | `sidebar_variant` | `sidebar`, `floating`, `inset` |
 | `content_width` | `full`, `boxed` |
-| `background` | `plain`, `tinted`, `gradient`, `dots`, `grid`, `kawung`, `geometric`, `binary` (hujan kode biner): latar isi; selain `plain`, latar, garis, dan warna redup diwarnai tipis warna utama |
-| `card_style` | `bordered`, `elevated`, `glass` (kaca buram, paling terlihat di atas `gradient`) |
+| `background` | `plain`, `tinted`, `gradient`, `dots`, `grid`, `kawung`, `geometric`, `binary` (hujan kode biner), `code` (simbol kode), `window` (lebih pekat, bilah atas bergradasi seperti aplikasi desktop): latar isi; selain `plain`, latar, garis, dan warna redup diwarnai tipis warna utama |
+| `card_style` | `bordered`, `elevated`, `glass` (kaca buram, paling terlihat di atas `gradient`), `titled` (judul kartu menjadi bilah bergradasi) |
 | `auth_layout` | `split`, `split-right`, `centered` |
-| `auth_background` | `dots`, `grid`, `aurora`, `binary` (hujan kode biner; pada tata letak dua sisi panelnya menjadi layar terminal hitam yang mengetik poin unggulan; diam bila animasi dikurangi), `plain` |
+| `auth_background` | `dots`, `grid`, `aurora`, `binary` (hujan kode biner; pada tata letak dua sisi panelnya menjadi layar terminal hitam yang mengetik poin unggulan; diam bila animasi dikurangi), `code` dan `abap` (sama, tetapi panelnya berisi jendela editor kode atau editor ABAP bergaya SAP GUI), `plain` |
 
 Semua bawaannya `null`, artinya halaman memakai tampilannya sendiri. Nilai di config adalah bawaan pemasangan; admin boleh menimpanya, dan pilihan **Bawaan** kembali ke config.
 

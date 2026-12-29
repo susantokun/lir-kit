@@ -39,6 +39,8 @@ final class ThemeColor
         'royal' => '#1e2b58',
         'galaxy' => '#4f46e5',
         'hacker' => '#14532d',
+        'programmer' => '#005fb8',
+        'sap' => '#3759a7',
     ];
 
     /**
@@ -70,6 +72,8 @@ final class ThemeColor
         'royal' => 'Keraton',
         'galaxy' => 'Galaksi',
         'hacker' => 'Hacker',
+        'programmer' => 'Programmer',
+        'sap' => 'SAP Signature',
     ];
 
     private const HEX = '/\A#[0-9a-f]{6}\z/';

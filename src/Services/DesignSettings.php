@@ -32,10 +32,10 @@ class DesignSettings
         'sidebar_style' => ['plain', 'tinted', 'dark', 'brand'],
         'sidebar_variant' => ['sidebar', 'floating', 'inset'],
         'content_width' => ['full', 'boxed'],
-        'background' => ['plain', 'tinted', 'gradient', 'dots', 'grid', 'kawung', 'geometric', 'binary'],
-        'card_style' => ['bordered', 'elevated', 'glass'],
+        'background' => ['plain', 'tinted', 'gradient', 'dots', 'grid', 'kawung', 'geometric', 'binary', 'code', 'window'],
+        'card_style' => ['bordered', 'elevated', 'glass', 'titled'],
         'auth_layout' => ['split', 'split-right', 'centered'],
-        'auth_background' => ['dots', 'grid', 'aurora', 'binary', 'plain'],
+        'auth_background' => ['dots', 'grid', 'aurora', 'binary', 'code', 'abap', 'plain'],
     ];
 
     /**
