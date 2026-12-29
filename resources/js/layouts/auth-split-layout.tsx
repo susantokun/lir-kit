@@ -1,6 +1,7 @@
 import { usePage } from '@inertiajs/react';
 import { CircleCheckIcon, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { cn } from '@/lib/utils';
 import { MENU_ICONS } from '../menu-icons';
 import { BrandMark } from '../shell/brand-mark';
 import { LanguageSwitch } from '../shell/language';
@@ -8,6 +9,7 @@ import { SwitchConfirm } from '../shell/switch-confirm';
 import { useDesign } from '../design';
 import '../form.css';
 import { AuthDecoration } from './auth-decoration';
+import { AuthTerminal, CornerMarks, terminalPanel } from './auth-terminal';
 import { SiteHead } from './site-head';
 
 /** Animasi masuk untuk tiap blok halaman auth; beri jeda bertambah lewat enter(). */
@@ -52,6 +54,8 @@ export function AuthSplitLayout({
   const centered = design.auth_layout === 'centered';
   const reversed = design.auth_layout === 'split-right';
   const background = design.auth_background ?? 'dots';
+  // Latar "Hujan kode": panel menjadi layar terminal, poin unggulannya keluaran perintah.
+  const terminal = background === 'binary';
   // Identitas dari Pengaturan > Situs didahulukan, seperti sidebar; nilai brand mengisi yang kosong.
   const { site } = usePage<{
     site?: {
@@ -118,7 +122,13 @@ export function AuthSplitLayout({
       <SiteHead title={title} description={description || tagline} indexable={indexable} />
       <div className="grid min-h-screen lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
         <aside
-          className={`relative hidden overflow-hidden bg-primary p-12 text-primary-foreground lg:flex lg:flex-col lg:justify-between ${reversed ? 'lg:order-last' : ''}`}
+          className={cn(
+            'relative hidden overflow-hidden bg-primary p-12 text-primary-foreground lg:flex lg:flex-col lg:justify-between',
+            reversed && 'lg:order-last',
+            terminal && 'gap-8 border-primary-foreground/25 lg:border-r',
+            terminal && reversed && 'lg:border-r-0 lg:border-l',
+          )}
+          style={terminalPanel(background, design.color)}
         >
           <AuthDecoration variant={background} />
 
@@ -126,7 +136,7 @@ export function AuthSplitLayout({
 
           <div className="relative flex max-w-lg flex-col gap-8">
             <div className={`flex flex-col gap-3 ${ENTER}`} style={enter(120)}>
-              <h2 className="text-4xl leading-tight font-semibold">
+              <h2 className={cn('text-4xl leading-tight font-semibold', terminal && '[text-shadow:0_0_24px_color-mix(in_oklab,currentColor_55%,transparent)]')}>
                 {headline}
               </h2>
               {tagline && (
@@ -135,7 +145,12 @@ export function AuthSplitLayout({
                 </p>
               )}
             </div>
-            {points.length > 0 && (
+            {terminal && (
+              <div className={ENTER} style={enter(280)}>
+                <AuthTerminal name={name} points={points.map(({ text }) => text)} />
+              </div>
+            )}
+            {!terminal && points.length > 0 && (
               <ul className="flex flex-col gap-4">
                 {points.map(({ icon: Icon, text }, i) => (
                   <li
@@ -162,9 +177,21 @@ export function AuthSplitLayout({
         </aside>
 
         <main className="relative flex items-center justify-center bg-muted/40 p-4 py-16 sm:p-10 sm:py-16 lg:bg-background">
+          {/* Di layar kecil panelnya tersembunyi, jadi hujannya pindah ke belakang form. */}
+          {terminal && (
+            <div aria-hidden className="absolute inset-0 overflow-hidden lg:hidden">
+              <AuthDecoration variant={background} onPage />
+            </div>
+          )}
           <LanguageSwitch className="absolute top-3 right-3" />
           <SwitchConfirm />
-          <div className="flex w-full max-w-md flex-col gap-7 rounded-2xl border bg-card p-7 shadow-sm sm:p-9 lg:max-w-sm lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
+          <div
+            className={cn(
+              'relative flex w-full max-w-md flex-col gap-7 rounded-2xl border bg-card p-7 shadow-sm sm:p-9',
+              terminal ? 'rounded-none lg:bg-card/60 lg:shadow-[0_0_60px_-30px_var(--primary)]' : 'lg:max-w-sm lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none',
+            )}
+          >
+            {terminal && <CornerMarks />}
             <div className="lg:hidden">{identity('size-9')}</div>
             {children}
           </div>

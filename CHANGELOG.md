@@ -3,6 +3,21 @@
 Mengikuti [Semantic Versioning](https://semver.org/lang/id/). Tulis tiap rilis dengan bagian
 **Backend**, **Frontend** (apakah perlu `vendor:publish --tag=lir-kit-js --force`), dan **Upgrade** (langkah khusus).
 
+## [1.4.0] - 2026-12-29
+
+### Frontend
+- **Halaman masuk tema Hacker lebih hidup:** formnya kini di sisi kanan, bukan di tengah, dan panel kirinya menjadi layar
+  terminal hitam: hujan kode yang jatuh per kolom, garis pindai, serta jendela terminal yang mengetik dan menampilkan poin
+  unggulan dari Pengaturan > Desain. Di layar kecil hujannya tampil di belakang form. Semua diam bila animasi dikurangi.
+- Berlaku untuk latar halaman masuk **Hujan kode** dengan warna utama apa pun, juga di halaman galat dan pratinjau di
+  Pengaturan > Desain. Latar lain tidak berubah.
+- Perlu `vendor:publish --tag=lir-kit-js --force`, lalu pulihkan `adapters.ts` (`php artisan lir-kit:update` melakukan keduanya).
+
+### Upgrade
+- `composer update susantokun/lir-kit` lalu `php artisan lir-kit:update`. Tidak ada migrasi atau config yang berubah.
+- Aplikasi yang sudah menyimpan tema Hacker dari 1.3.0 tetap memakai form di tengah. Pilih lagi temanya, atau ubah
+  **Halaman masuk > Tata letak** menjadi **Panel di kiri**, lalu simpan.
+
 ## [1.3.0] - 2026-12-29
 
 ### Backend

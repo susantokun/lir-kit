@@ -266,7 +266,7 @@ export function chartPalette(primary: string, accent?: string, surface = '#fffff
 }
 
 /** Petak hujan kode: lebar dan tinggi (px) agar sambungannya rapat saat berulang. */
-export const BINARY_TILE = { width: 96, height: 128 };
+const BINARY_TILE = { width: 96, height: 128 };
 
 /** Kolom angka biner yang ekornya memudar ke atas, seperti layar terminal. Tiap kolom: posisi x, baris awal, angkanya. */
 const BINARY_COLUMNS: [number, number, string][] = [

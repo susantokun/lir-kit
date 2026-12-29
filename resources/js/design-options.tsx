@@ -375,7 +375,7 @@ export const DESIGN_THEMES: {
       content_width: 'full',
       background: 'binary',
       card_style: 'bordered',
-      auth_layout: 'centered',
+      auth_layout: 'split',
       auth_background: 'binary',
     },
   },

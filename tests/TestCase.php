@@ -52,6 +52,11 @@ class TestCase extends Orchestra
         $files->ensureDirectoryExists(dirname($mcp));
         $files->delete($mcp);
         $app->instance(McpServers::class, new McpServers($files, $mcp));
+        // Folder public juga: aset build playground di sana mengubah versi Inertia, sehingga permintaan Inertia dijawab 409.
+        $public = sys_get_temp_dir().'/lir-kit-testing/public-'.getmypid();
+        $files->deleteDirectory($public);
+        $files->ensureDirectoryExists($public);
+        $app->usePublicPath($public);
         $app['config']->set('mail.default', 'array');
         // Log yang sengaja dipicu tes (kunci enkripsi salah, layanan luar mati) tidak masuk ke laravel.log playground.
         $app['config']->set('logging.default', 'null');
